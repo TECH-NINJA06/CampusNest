@@ -8,7 +8,7 @@ import (
 	"os"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
-	"github.com/joho/godotenv" 
+	//"github.com/joho/godotenv" 
 )
 
 var Client *mongo.Client 
@@ -36,7 +36,7 @@ func ConnectDB() {
 	}
 	fmt.Println("Connected to MongoDB!")
 }
-func main() {
+/*func main() {
 	err:= godotenv.Load()
 	if err != nil {
 		log.Fatal("Error loading .env file")
@@ -50,3 +50,4 @@ func main() {
 		fmt.Println("Disconnected from MongoDB!")
 	}()
 }
+*/	

@@ -11,7 +11,7 @@ type User struct {
 	Password string          `bson:"password"`
 	Role string             `bson:"role"`
 	CreatedAt time.Time      `bson:"created_at"`
-	Profile interface{}		`bson:"profile"` 
+	Profile interface{}		`bson:"profile"`  //Can be student or TPO
 }
 type TPOProfile struct {
 	ContactNo string `bson:"contact_no,omitempty"`

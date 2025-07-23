@@ -18,7 +18,7 @@ type PlacementDrive struct {
 	Eligibility Eligibility `bson:"eligibility"`
 	ApplicationDeadline time.Time `bson:"application_deadline"`
 	DriveDate time.Time `bson:"drive_date"`
-	PostedBy primitive.ObjectID `bson:"posted_by,omitempty"`
+	PostedBy primitive.ObjectID `bson:"posted_by,omitempty"` // TPO or Recruiter ID
 	Applicants []primitive.ObjectID `bson:"applicants,omitempty"`
 	Shortlisted []primitive.ObjectID `bson:"shortlisted,omitempty"`
 	Selected []primitive.ObjectID `bson:"selected,omitempty"`
