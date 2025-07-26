@@ -16,6 +16,5 @@ type Resume struct {
 	FileURL string `bson:"file_url"`
 	OCRText string `bson:"ocr_text,omitempty"`
 	ParsedData ParsedResume `bson:"parsed_data"`
-	Tags []string `bson:"tags,omitempty"`
 	UploadedAt time.Time `bson:"uploaded_at"`
 }

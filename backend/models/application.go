@@ -6,8 +6,9 @@ import (
 )
 type Application struct {
 	ID primitive.ObjectID `bson:"_id,omitempty"`
+	JobID primitive.ObjectID `bson:"job_id"`
 	StudentID primitive.ObjectID `bson:"student_id"`
-	DriveID primitive.ObjectID `bson:"drive_id"`
+	ResumeID primitive.ObjectID `bson:"resume_id"`
 	Status string `bson:"status"` // applied, shortlisted, selected, rejected
 	AppliedOn time.Time `bson:"applied_on"`
 	UpdatedOn time.Time `bson:"updated_on"`
