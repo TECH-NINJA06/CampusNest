@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"context"
@@ -11,43 +11,32 @@ import (
 	//"github.com/joho/godotenv" 
 )
 
-var Client *mongo.Client 
-
-func ConnectDB() {
+func ConnectDB() (*mongo.Client, error) {
 	uri := os.Getenv("MONGO_URI")
 	if uri == "" {
 		log.Fatal("MONGO_URI environment variable is not set")
 	}
 
 	fmt.Printf("Connecting to MongoDB at %s...\n", uri)
+
+	// Set up client options with the Server API version.
 	serverAPI := options.ServerAPI(options.ServerAPIVersion1)
 	clientOptions := options.Client().ApplyURI(uri).SetServerAPIOptions(serverAPI)
 
+	// Create a context with a 10-second timeout for the connection attempt.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	var err error
-	Client, err = mongo.Connect(ctx, clientOptions)
+	// Connect to MongoDB.
+	client, err := mongo.Connect(ctx, clientOptions)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
-	if err := Client.Ping(ctx, nil); err != nil {
-		log.Fatal("Failed to connect to MongoDB:", err)
+
+	// Ping the primary server to verify that the client is connected.	
+	if err := client.Ping(ctx, nil); err != nil {
+		return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
 	}
-	fmt.Println("Connected to MongoDB!")
+	fmt.Println("CONNECTED TO MONGODB!")
+	return client, nil
 }
-/*func main() {
-	err:= godotenv.Load()
-	if err != nil {
-		log.Fatal("Error loading .env file")
-	}
-	
-	ConnectDB()
-	defer func() {
-		if err := Client.Disconnect(context.Background()); err != nil {
-			log.Fatal("Failed to disconnect from MongoDB:", err)
-		}
-		fmt.Println("Disconnected from MongoDB!")
-	}()
-}
-*/	
