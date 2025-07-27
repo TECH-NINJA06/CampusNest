@@ -2,7 +2,7 @@ package routes
 
 import (
 	"backend/controllers"
-	"backend/middleware" 
+	"backend/middleware"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -14,6 +14,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 
 	// Instantiate controllers
 	authController := controllers.NewAuthController(db)
+	resumeController := controllers.NewResumeController(db)
 
 	// --- Public Routes ---
 	public := router.Group("/api/v1/auth")
@@ -23,9 +24,15 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 
 	// --- Protected Routes ---
 	protected := router.Group("/api/v1")
+	// Resume Upload and View
+	protected.POST("/resume/upload", resumeController.UploadResume)
+	protected.GET("/resume/me", resumeController.GetMyResume)
+
 	protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter")) // Allow all roles for now
 	{
 		// Add a route to get the current user's profile
 		protected.GET("/profile", authController.GetMyProfile)
+		protected.POST("/resume/upload", resumeController.UploadResume)
+		protected.GET("/resume/me", resumeController.GetMyResume)
 	}
 }
