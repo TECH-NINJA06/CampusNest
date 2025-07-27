@@ -27,12 +27,10 @@ func NewResumeController(db *mongo.Database) *ResumeController {
 	}
 }
 
-// UploadResume handles resume upload and parsing
 func (rc *ResumeController) UploadResume(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// Get student ID from context (set by AuthMiddleware)
 	userIDRaw, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized: no user ID in context"})
@@ -58,7 +56,6 @@ func (rc *ResumeController) UploadResume(c *gin.Context) {
 		return
 	}
 
-	// Run Python script
 	cmd := exec.Command("python3", "ML/models/resume.py", savePath)
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
@@ -70,24 +67,21 @@ func (rc *ResumeController) UploadResume(c *gin.Context) {
 		return
 	}
 
-	// Parse JSON output from Python
 	var parsed models.ParsedResume
 	if err := json.Unmarshal(stdout.Bytes(), &parsed); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to parse Python output"})
 		return
 	}
 
-	// Build Resume document
 	resume := models.Resume{
 		ID:         primitive.NewObjectID(),
 		StudentID:  userID,
-		FileURL:    savePath, // or cloud URL if hosted
-		OCRText:    "",       // Optional: if your parser returns OCR text, add here
+		FileURL:    savePath, 
+		OCRText:    "",     
 		ParsedData: parsed,
 		UploadedAt: time.Now(),
 	}
 
-	// Insert into MongoDB
 	_, err = rc.Collection.InsertOne(ctx, resume)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save resume in DB"})

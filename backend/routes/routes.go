@@ -28,7 +28,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	protected.POST("/resume/upload", resumeController.UploadResume)
 	protected.GET("/resume/me", resumeController.GetMyResume)
 
-	protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter")) // Allow all roles for now
+	protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter")) 
 	{
 		// Add a route to get the current user's profile
 		protected.GET("/profile", authController.GetMyProfile)

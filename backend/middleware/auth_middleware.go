@@ -34,7 +34,6 @@ func AuthMiddleware(allowedRoles ...string) gin.HandlerFunc {
 			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
-			// Return the secret key for validation.
 			return []byte(os.Getenv("JWT_SECRET")), nil
 		})
 
@@ -43,9 +42,7 @@ func AuthMiddleware(allowedRoles ...string) gin.HandlerFunc {
 			return
 		}
 
-		// 3. Check if the token is valid and extract claims.
 		if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-			// 4. Check user role against the allowed roles for the route.
 			userRole := claims["role"].(string)
 			isAllowed := false
 			for _, role := range allowedRoles {
@@ -60,9 +57,8 @@ func AuthMiddleware(allowedRoles ...string) gin.HandlerFunc {
 				return
 			}
 
-			// 5. If everything is valid, set the user's ID in the context for later use.
 			c.Set("userID", claims["sub"])
-			c.Next() // Proceed to the next handler in the chain.
+			c.Next() 
 		} else {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
 		}
