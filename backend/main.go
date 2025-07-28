@@ -90,10 +90,13 @@ func main() {
 	//Initialize Gin router
 	r := gin.Default()
 	//CORS configuration
-	cors_config := cors.DefaultConfig()
-	cors_config.AllowOrigins = []string{"http://localhost:3000"}
-	cors_config.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
-	cors_config.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
+	cors_config := cors.Config{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+	}
 	r.Use(cors.New(cors_config))
 
 	//Setup routes
