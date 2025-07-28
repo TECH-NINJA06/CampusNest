@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-//	"fmt"
+	//	"fmt"
 	"log"
 
 	"backend/config"
@@ -11,72 +11,72 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
-
 )
+
 /*
-func createTestUser(userCollection *mongo.Collection) {
-    fmt.Println("--- Running Test User Seeder ---")
+	func createTestUser(userCollection *mongo.Collection) {
+	    fmt.Println("--- Running Test User Seeder ---")
 
-    // Check if the user already exists
-    var existingUser models.User
-    err := userCollection.FindOne(context.Background(), bson.M{"email": "student@test.com"}).Decode(&existingUser)
+	    // Check if the user already exists
+	    var existingUser models.User
+	    err := userCollection.FindOne(context.Background(), bson.M{"email": "student@test.com"}).Decode(&existingUser)
 
-    // mongo.ErrNoDocuments means the user doesn't exist, which is what we want.
-    if err != nil && err != mongo.ErrNoDocuments {
-        log.Fatalf("Error checking for existing user: %v", err)
-        return
-    }
+	    // mongo.ErrNoDocuments means the user doesn't exist, which is what we want.
+	    if err != nil && err != mongo.ErrNoDocuments {
+	        log.Fatalf("Error checking for existing user: %v", err)
+	        return
+	    }
 
-    // If the user was found (err == nil)
-    if err == nil {
-        fmt.Println("Test user 'student@test.com' already exists. Seeder finished.")
-        fmt.Println("---------------------------------")
-        return
-    }
+	    // If the user was found (err == nil)
+	    if err == nil {
+	        fmt.Println("Test user 'student@test.com' already exists. Seeder finished.")
+	        fmt.Println("---------------------------------")
+	        return
+	    }
 
-    fmt.Println("Test user not found. Creating a new one...")
+	    fmt.Println("Test user not found. Creating a new one...")
 
-    // Hash the password
-    hashedPassword, err := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
-    if err != nil {
-        log.Fatal("Failed to hash password:", err)
-    }
+	    // Hash the password
+	    hashedPassword, err := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
+	    if err != nil {
+	        log.Fatal("Failed to hash password:", err)
+	    }
 
-    // Create the new user object
-    testUser := models.User{
-        ID:           primitive.NewObjectID(),
-        FirstName:    "Test",
-        LastName:     "Student",
-        Email:        "student@test.com",
-        PasswordHash: string(hashedPassword),
-        Role:         "student",
-        // Add CreatedAt and UpdatedAt if they are required fields in your model
-        CreatedAt:    time.Now(),
-        UpdatedAt:    time.Now(),
-    }
+	    // Create the new user object
+	    testUser := models.User{
+	        ID:           primitive.NewObjectID(),
+	        FirstName:    "Test",
+	        LastName:     "Student",
+	        Email:        "student@test.com",
+	        PasswordHash: string(hashedPassword),
+	        Role:         "student",
+	        // Add CreatedAt and UpdatedAt if they are required fields in your model
+	        CreatedAt:    time.Now(),
+	        UpdatedAt:    time.Now(),
+	    }
 
-    // Insert the user into the database
-    _, err = userCollection.InsertOne(context.Background(), testUser)
-    if err != nil {
-        log.Fatal("Failed to create test user:", err)
-    }
+	    // Insert the user into the database
+	    _, err = userCollection.InsertOne(context.Background(), testUser)
+	    if err != nil {
+	        log.Fatal("Failed to create test user:", err)
+	    }
 
-    fmt.Println("✅ Test user 'student@test.com' created successfully!")
-    fmt.Println("---------------------------------")
-}
+	    fmt.Println("✅ Test user 'student@test.com' created successfully!")
+	    fmt.Println("---------------------------------")
+	}
 */
-func main(){
+func main() {
 	//load Environment Variables
 	if err := godotenv.Load(); err != nil {
 		log.Fatal("Error loading .env file")
 	}
 
 	//connect DB
-	client,err := config.ConnectDB()
+	client, err := config.ConnectDB()
 	if err != nil {
 		log.Fatal("Error connecting to database:", err)
 	}
-	defer func(){
+	defer func() {
 		if err = client.Disconnect(context.TODO()); err != nil {
 			log.Fatal("Error disconnecting from database:", err)
 		}
@@ -84,20 +84,23 @@ func main(){
 	log.Println("Database connection established successfully")
 
 	//test
-/*	userCollection := client.Database("campusNestDB").Collection("users")
-    createTestUser(userCollection) // Call the seeder function
-*/
+	/*	userCollection := client.Database("campusNestDB").Collection("users")
+		createTestUser(userCollection) // Call the seeder function
+	*/
 	//Initialize Gin router
 	r := gin.Default()
 	//CORS configuration
-	cors_config := cors.DefaultConfig()
-	cors_config.AllowOrigins = []string{"http://localhost:3000"}
-	cors_config.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
-	cors_config.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
+	cors_config := cors.Config{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+	}
 	r.Use(cors.New(cors_config))
 
 	//Setup routes
-	routes.SetupRoutes(r,client)
+	routes.SetupRoutes(r, client)
 
 	//Start the server
 	if err := r.Run(":8080"); err != nil {
