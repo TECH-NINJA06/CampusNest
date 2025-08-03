@@ -653,7 +653,7 @@ class ProfileScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.montserrat(
               fontSize: 14,
-              color: grayColor,
+              color: primaryColor,
             ),
           ),
           const SizedBox(height: 16),

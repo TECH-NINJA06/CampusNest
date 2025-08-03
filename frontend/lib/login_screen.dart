@@ -5,6 +5,8 @@ import 'package:frontend/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -35,38 +37,46 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> loginUser(String email, String password) async {
-    try {
-      final url = Uri.parse(backendUrl);
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'password': password}),
+  try {
+    final url = Uri.parse(backendUrl);
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final token = data['token']; // adjust this key according to your backend's response
+
+      // ✅ Save token locally
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_token', token);
+
+      print('Token stored: $token');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login Successful')),
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        print('Login success: $data');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login Successful')),
-        );
-        Navigator.pushReplacement(
+      Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
       );
-        // TODO: Navigate to next screen
-      } else {
-        print('Login failed: ${response.body}');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login Failed')),
-        );
-      }
-    } catch (e) {
-      print('Error: $e');
+    } else {
+      print('Login failed: ${response.body}');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong')),
+        const SnackBar(content: Text('Login Failed')),
       );
     }
+  } catch (e) {
+    print('Error: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Something went wrong')),
+    );
   }
+}
+
 
   @override
   Widget build(BuildContext context) {
