@@ -1,6 +1,7 @@
 // ignore_for_file: use_super_parameters, deprecated_member_use, avoid_print
 
 import 'package:flutter/material.dart';
+import 'package:frontend/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -48,6 +49,10 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Login Successful')),
         );
+        Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+      );
         // TODO: Navigate to next screen
       } else {
         print('Login failed: ${response.body}');

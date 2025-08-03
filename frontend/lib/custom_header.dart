@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+
+class CustomAppHeader extends StatelessWidget {
+  final VoidCallback? onProfileTap;
+  final Color primaryColor;
+  final Color darkColor;
+  final Color lightColor;
+
+  const CustomAppHeader({
+    super.key,
+    required this.onProfileTap,
+    required this.primaryColor,
+    required this.darkColor,
+    required this.lightColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: primaryColor,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Image.asset(
+                  'assets/images/campusnest_logo.png',
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'CAMPUSNEST',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: darkColor,
+                ),
+              ),
+            ],
+          ),
+          GestureDetector(
+            onTap: onProfileTap,
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: darkColor,
+              child: Text(
+                'SN',
+                style: TextStyle(
+                  color: lightColor,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
