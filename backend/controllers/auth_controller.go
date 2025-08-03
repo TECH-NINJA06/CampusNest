@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"backend/models" // Make sure this path is correct
+	"backend/models" 
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -26,7 +26,7 @@ type AuthController struct {
 // LoginRequest defines the structure for the login request body.
 type LoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password"binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 // --- Constructor ---
@@ -94,9 +94,31 @@ func (ac *AuthController) Login(c *gin.Context) {
 		},
 	})
 }
+func (ac *AuthController) GetProfileByRole(c *gin.Context) {
+	// Get role from the URL parameter
+	roleFromURL := c.Param("role")
+	
+	// Get role from the secure JWT token (set by middleware)
+	roleFromToken, exists := c.Get("userRole")
+	if !exists || roleFromURL != roleFromToken.(string) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "You are not authorized to access this role's data"})
+		return
+	}
 
-// GetMyProfile retrieves the profile of the currently logged-in user.
-func (ac *AuthController) GetMyProfile(c *gin.Context) {
+	// Use a switch to call the appropriate function based on the validated role
+	switch roleFromURL {
+	case "student":
+		ac.getStudentProfile(c)
+	case "tpo":
+		ac.getTpoProfile(c)
+	case "recruiter":
+		ac.getRecruiterProfile(c)
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
+	}
+}
+// getStudentProfile fetches the detailed profile for a student.
+func (ac *AuthController) getStudentProfile(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -135,4 +157,12 @@ func (ac *AuthController) GetMyProfile(c *gin.Context) {
 		"skills":       user.Skills,
 		"rollNumber":   user.RollNumber,
 	})
+}
+func (ac *AuthController) getTpoProfile(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"message": "Welcome, TPO! "})
+}
+
+// getRecruiterProfile (Placeholder for future development)
+func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter! "})
 }

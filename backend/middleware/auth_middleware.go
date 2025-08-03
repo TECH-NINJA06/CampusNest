@@ -62,6 +62,7 @@ func AuthMiddleware(allowedRoles ...string) gin.HandlerFunc {
 
 			// 5. If everything is valid, set the user's ID in the context for later use.
 			c.Set("userID", claims["sub"])
+			c.Set("userRole", userRole) // Store the role in context for later use
 			c.Next() // Proceed to the next handler in the chain.
 		} else {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
