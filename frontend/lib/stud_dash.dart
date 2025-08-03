@@ -1,0 +1,789 @@
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'profile_screen.dart';
+import 'custom_header.dart';
+
+class StudentDashboardScreen extends StatefulWidget {
+  @override
+  _StudentDashboardScreenState createState() => _StudentDashboardScreenState();
+}
+
+class _StudentDashboardScreenState extends State<StudentDashboardScreen>
+    with TickerProviderStateMixin {
+  int _selectedIndex = 0;
+  late AnimationController _animationController;
+  late AnimationController _cardAnimationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  final Color primaryColor = const Color(0xFF5D9493);
+  final Color secondaryColor = const Color(0xFF8CA1A4);
+  final Color darkColor = const Color(0xFF21464E);
+  final Color lightColor = const Color(0xFFF8F9F9);
+  final Color grayColor = const Color(0xFFA1B5B7);
+
+  final List<Map<String, dynamic>> jobs = [
+    {
+      'company': 'Tech Corp',
+      'position': 'Software Developer',
+      'location': 'San Francisco, CA',
+      'salary': '\$90,000',
+      'type': 'Full-time',
+      'logo': 'T',
+      'color': Colors.blue,
+      'experience': '2-4 years',
+      'posted': '2 days ago'
+    },
+    {
+      'company': 'Innovate Inc',
+      'position': 'Data Analyst',
+      'location': 'New York, NY',
+      'salary': '\$75,000',
+      'type': 'Full-time',
+      'logo': 'I',
+      'color': Colors.orange,
+      'experience': '1-3 years',
+      'posted': '4 days ago'
+    },
+    {
+      'company': 'NextGen',
+      'position': 'Product Manager',
+      'location': 'Austin, TX',
+      'salary': '\$105,000',
+      'type': 'Full-time',
+      'logo': 'N',
+      'color': Colors.purple,
+      'experience': '3-5 years',
+      'posted': '1 week ago'
+    },
+    {
+      'company': 'DataFlow',
+      'position': 'ML Engineer',
+      'location': 'Seattle, WA',
+      'salary': '\$95,000',
+      'type': 'Remote',
+      'logo': 'D',
+      'color': Colors.green,
+      'experience': '2-4 years',
+      'posted': '3 days ago'
+    },
+  ];
+
+  final List<Widget> _screens = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: Duration(milliseconds: 1200),
+      vsync: this,
+    );
+    _cardAnimationController = AnimationController(
+      duration: Duration(milliseconds: 800),
+      vsync: this,
+    );
+    
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+    
+    _slideAnimation = Tween<Offset>(
+      begin: Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _cardAnimationController,
+      curve: Curves.elasticOut,
+    ));
+
+    _animationController.forward();
+    Future.delayed(Duration(milliseconds: 300), () {
+      _cardAnimationController.forward();
+    });
+
+    _screens.addAll([
+      _buildMainContent(),
+      _buildPlaceholderScreen('Search', Icons.search),
+      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
+      _buildPlaceholderScreen('Notifications', Icons.notifications),
+      ProfileScreen(),
+    ]);
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _cardAnimationController.dispose();
+    super.dispose();
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      extendBody: true,
+      body: Stack(
+        children: [
+          _screens[_selectedIndex],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: _buildFloatingNavBar(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderScreen(String title, IconData icon) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [secondaryColor, grayColor, primaryColor],
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: 150,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
+                ),
+              ),
+            ),
+            CustomAppHeader(
+              onProfileTap: () => setState(() => _selectedIndex = 4),
+              primaryColor: primaryColor,
+              darkColor: darkColor,
+              lightColor: lightColor,
+            ),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: lightColor.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 60, color: lightColor),
+                    ),
+                    SizedBox(height: 24),
+                    Text(
+                      title,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: lightColor,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Coming Soon',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 16,
+                        color: lightColor.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+    Widget _buildFloatingNavBar() {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 25),
+      padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildNavIcon(Icons.home, 0),
+          _buildNavIcon(Icons.search, 1),
+          _buildNavIcon(Icons.bookmark_border, 2),
+          _buildNavIcon(Icons.notifications_none, 3),
+          _buildNavIcon(Icons.person_outline, 4),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavIcon(IconData icon, int index) {
+    return GestureDetector(
+      onTap: () => _onItemTapped(index),
+      child: Icon(
+        icon,
+        size: 28,
+        color: _selectedIndex == index ? primaryColor : Colors.grey,
+      ),
+    );
+  }
+
+  Widget _buildMainContent() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [secondaryColor, grayColor, primaryColor],
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: 150,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
+                ),
+              ),
+            ),
+            CustomAppHeader(
+              onProfileTap: () => setState(() => _selectedIndex = 4),
+              primaryColor: primaryColor,
+              darkColor: darkColor,
+              lightColor: lightColor,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(bottom: 100),
+                child: Column(
+                  children: [
+                    _buildWelcomeCard(),
+                    _buildSummarySection(),
+                    _buildDeadlinesSection(),
+                    _buildJobsSection(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeCard() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Container(
+          margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [primaryColor, darkColor],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: darkColor.withOpacity(0.3),
+                blurRadius: 15,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -20,
+                right: -10,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -15,
+                left: -5,
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(Icons.waving_hand, color: Colors.amber, size: 24),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Welcome Back, SN!',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: lightColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'Track your placement journey and discover new opportunities',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: lightColor.withOpacity(0.9),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.trending_up, color: Colors.greenAccent, size: 16),
+                            SizedBox(width: 4),
+                            Text(
+                              'Active Status',
+                              style: GoogleFonts.montserrat(
+                                color: Colors.greenAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionCard(String title, IconData icon, Color color) {
+    return GestureDetector(
+      onTap: () {}, // Add navigation logic
+      child: Container(
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: lightColor.withOpacity(0.9),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.2),
+              blurRadius: 8,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            SizedBox(height: 8),
+            Text(
+              title,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: darkColor,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummarySection() {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: _buildSummaryCard('Applications', '12', Icons.send, Colors.blue)),
+          SizedBox(width: 12),
+          Expanded(child: _buildSummaryCard('Interviews', '3', Icons.calendar_today, Colors.orange)),
+          SizedBox(width: 12),
+          Expanded(child: _buildSummaryCard('Offers', '1', Icons.local_offer, Colors.green)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(String title, String count, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: lightColor.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.2),
+            blurRadius: 8,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          SizedBox(height: 8),
+          Text(
+            count,
+            style: GoogleFonts.montserrat(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: darkColor,
+            ),
+          ),
+          Text(
+            title,
+            style: GoogleFonts.montserrat(
+              fontSize: 12,
+              color: grayColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+    Widget _buildDeadlinesSection() {
+    final deadlines = [
+      {'title': 'Tech Corp SDE', 'date': 'July 28, 2025'},
+      {'title': 'Innovate Inc DA', 'date': 'July 30, 2025'},
+      {'title': 'NextGen Analyst', 'date': 'Aug 01, 2025'},
+    ];
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: lightColor.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: grayColor.withOpacity(0.2),
+            blurRadius: 8,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Upcoming Deadlines',
+            style: GoogleFonts.montserrat(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: darkColor,
+            ),
+          ),
+          SizedBox(height: 12),
+          ...deadlines.map((deadline) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '- ${deadline['title']}',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: darkColor,
+                      ),
+                    ),
+                    Text(
+                      deadline['date']!,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: grayColor,
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+          SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {},
+              child: Text(
+                'View All ->',
+                style: GoogleFonts.montserrat(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: primaryColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _buildJobsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Recommended Jobs',
+                style: GoogleFonts.montserrat(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: lightColor,
+                ),
+              ),
+              TextButton(
+                onPressed: () {},
+                child: Text(
+                  'View All',
+                  style: GoogleFonts.montserrat(
+                    color: lightColor.withOpacity(0.8),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          height: 280,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            itemCount: jobs.length,
+            itemBuilder: (context, index) => _buildJobCard(jobs[index], index),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJobCard(Map<String, dynamic> job, int index) {
+    return Container(
+      width: 280,
+      margin: EdgeInsets.only(right: 16),
+      padding: EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: lightColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 15,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: job['color'].withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    job['logo'],
+                    style: GoogleFonts.montserrat(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: job['color'],
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: job['type'] == 'Remote' 
+                      ? Colors.green.withOpacity(0.1) 
+                      : primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  job['type'],
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: job['type'] == 'Remote' ? Colors.green : primaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16),
+          Text(
+            job['position'],
+            style: GoogleFonts.montserrat(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: darkColor,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            job['company'],
+            style: GoogleFonts.montserrat(
+              fontSize: 14,
+              color: grayColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.location_on_outlined, size: 16, color: grayColor),
+              SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  job['location'],
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12,
+                    color: grayColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(Icons.work_outline, size: 16, color: grayColor),
+              SizedBox(width: 4),
+              Text(
+                job['experience'],
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  color: grayColor,
+                ),
+              ),
+            ],
+          ),
+          Spacer(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                job['salary'],
+                style: GoogleFonts.montserrat(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: primaryColor,
+                ),
+              ),
+              Text(
+                job['posted'],
+                style: GoogleFonts.montserrat(
+                  fontSize: 10,
+                  color: grayColor,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: lightColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: EdgeInsets.symmetric(vertical: 12),
+              ),
+              child: Text(
+                'Apply Now',
+                style: GoogleFonts.montserrat(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
