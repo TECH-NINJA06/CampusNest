@@ -16,7 +16,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    fetchProfile("student");
+    fetchProfile();
   }
 
   static const Color primaryColor = Color(0xFF5D9493);
@@ -706,8 +706,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return prefs.getString('auth_token') ?? '';
   }
 
-  Future<void> fetchProfile(String role) async {
+  Future<String> getRole() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? '';
+  }
+
+  Future<void> fetchProfile() async {
     final token = await getToken();
+    final role = await getRole();
     if (token.isEmpty) {
       print('No token found');
       return;

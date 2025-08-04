@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
 
@@ -37,46 +36,47 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> loginUser(String email, String password) async {
-  try {
-    final url = Uri.parse(backendUrl);
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final token = data['token']; // adjust this key according to your backend's response
-
-      // ✅ Save token locally
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_token', token);
-
-      print('Token stored: $token');
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login Successful')),
+    try {
+      final url = Uri.parse(backendUrl);
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
       );
 
-      Navigator.pushReplacement(
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final token = data['token'];
+        final role = data['user.role'];
+
+        // ✅ Save token locally
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', token);
+        await prefs.setString('user_role', role);
+
+        print('Token stored: $token');
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login Successful')));
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+        );
+      } else {
+        print('Login failed: ${response.body}');
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login Failed')));
+      }
+    } catch (e) {
+      print('Error: $e');
+      ScaffoldMessenger.of(
         context,
-        MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
-      );
-    } else {
-      print('Login failed: ${response.body}');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login Failed')),
-      );
+      ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
     }
-  } catch (e) {
-    print('Error: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Something went wrong')),
-    );
   }
-}
-
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
-                  )
+                  ),
                 ],
               ),
               const SizedBox(height: 60),
@@ -171,15 +171,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 32),
-              const Text('Email address',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: darkTeal)),
+              const Text(
+                'Email address',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: darkTeal,
+                ),
+              ),
               const SizedBox(height: 8),
               _buildInputField(emailController, 'Enter your email'),
               const SizedBox(height: 24),
-              Text('Password',
-                  style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w500, color: darkTeal)),
+              Text(
+                'Password',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: darkTeal,
+                ),
+              ),
               const SizedBox(height: 8),
-              _buildInputField(passwordController, 'Enter your password', obscure: true),
+              _buildInputField(
+                passwordController,
+                'Enter your password',
+                obscure: true,
+              ),
               const SizedBox(height: 40),
               SizedBox(
                 width: double.infinity,
@@ -188,7 +204,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _handleLogin,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: mediumTeal,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     elevation: 0,
                   ),
                   child: Text(
@@ -209,9 +227,16 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildInputField(TextEditingController controller, String hintText, {bool obscure = false}) {
+  Widget _buildInputField(
+    TextEditingController controller,
+    String hintText, {
+    bool obscure = false,
+  }) {
     return Container(
-      decoration: BoxDecoration(color: lightBackground, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: lightBackground,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: TextField(
         controller: controller,
         obscureText: obscure,
@@ -219,7 +244,10 @@ class _LoginScreenState extends State<LoginScreen> {
           hintText: hintText,
           hintStyle: TextStyle(color: lightTeal, fontSize: 16),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
         ),
       ),
     );
@@ -237,7 +265,13 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: BorderRadius.circular(20),
           border: isSelected ? Border.all(color: mediumTeal, width: 2) : null,
           boxShadow: isSelected
-              ? [BoxShadow(color: mediumTeal.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 2))]
+              ? [
+                  BoxShadow(
+                    color: mediumTeal.withOpacity(0.2),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
               : null,
         ),
         child: Column(
@@ -245,7 +279,14 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Text(emoji, style: GoogleFonts.montserrat(fontSize: 28)),
             const SizedBox(height: 4),
-            Text(type, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkTeal)),
+            Text(
+              type,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: darkTeal,
+              ),
+            ),
           ],
         ),
       ),
@@ -255,7 +296,10 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleLogin() {
     if (emailController.text.isEmpty || passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all fields'), backgroundColor: darkTeal),
+        const SnackBar(
+          content: Text('Please fill in all fields'),
+          backgroundColor: darkTeal,
+        ),
       );
       return;
     }
