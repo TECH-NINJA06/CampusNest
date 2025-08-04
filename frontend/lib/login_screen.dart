@@ -1,5 +1,3 @@
-// ignore_for_file: use_super_parameters, deprecated_member_use, avoid_print
-
 import 'package:flutter/material.dart';
 import 'package:frontend/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final token = data['token'];
-        final role = data['user.role'];
+        final role = data['user']['role'];
 
         // ✅ Save token locally
         final prefs = await SharedPreferences.getInstance();
