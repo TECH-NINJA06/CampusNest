@@ -24,6 +24,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color darkColor = Color(0xFF21464E);
   static const Color lightColor = Color(0xFFF8F9F9);
   static const Color grayColor = Color(0xFFA1B5B7);
+  Map<String, dynamic>? profileData;
+  bool isLoading = true;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Student Name',
+                        '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
                       style: GoogleFonts.montserrat(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -732,11 +734,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      print('Profile Data: $data');
-    } else {
-      print('Error: ${response.statusCode}');
-      print('Body: ${response.body}');
-    }
+    final data = jsonDecode(response.body);
+    print('Data: $data');
+
+    setState(() {
+      profileData = {
+        "firstName": data["firstName"] ?? "John",
+        "lastName": data["lastName"] ?? "Doe",
+        "email": data["email"] ?? "johndoe@example.com",
+        "cgpa": data["cgpa"] ?? 8.0,
+        "skills": data["skills"] ?? ["Flutter", "Go"],
+        "resumeLink": data["resumeLink"] ?? "https://placeholder/resume.pdf",
+      };
+      isLoading = false;
+    });
+  } else {
+    print('Failed to load profile: ${response.body}');
+  }
   }
 }
