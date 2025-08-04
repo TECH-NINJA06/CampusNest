@@ -14,6 +14,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 
 	// Instantiate controllers
 	authController := controllers.NewAuthController(db)
+	dashboardController := controllers.NewDashboardController(db)
 //	resumeController := controllers.NewResumeController(db)
 	api := router.Group("/api/v1")
 	{
@@ -27,6 +28,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter"))
 		{
 			protected.GET("/profile/:role", authController.GetProfileByRole)
+			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
 		}
 	}
 }
