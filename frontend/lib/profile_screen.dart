@@ -138,7 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 8),
                     _infoChip('CS Engineering', Icons.school),
                     const SizedBox(height: 4),
-                    _infoChip('CGPA: 8.5', Icons.star),
+                    _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
                   ],
                 ),
               ),
