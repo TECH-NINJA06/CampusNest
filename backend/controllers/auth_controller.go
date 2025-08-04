@@ -21,6 +21,7 @@ import (
 // AuthController holds the database collection.
 type AuthController struct {
 	UserCollection *mongo.Collection
+	ResumeCollection *mongo.Collection
 }
 
 // LoginRequest defines the structure for the login request body.
@@ -144,7 +145,17 @@ func (ac *AuthController) getStudentProfile(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User profile not found"})
 		return
 	}
-
+	ResumeLink := ""
+	if user.ActiveResumeID != nil {
+		var resume models.Resume
+		err = ac.ResumeCollection.FindOne(ctx, bson.M{"_id": user.ActiveResumeID}).Decode(&resume)
+		if err == nil {
+			ResumeLink = resume.FileURL
+		} else if err != mongo.ErrNoDocuments {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error fetching resume"})
+			return
+		}
+	}
 	// 3. Return the full user profile (excluding the password hash).
 	c.JSON(http.StatusOK, gin.H{
 		"id":           user.ID,
@@ -156,6 +167,7 @@ func (ac *AuthController) getStudentProfile(c *gin.Context) {
 		"cgpa":         user.CGPA,
 		"skills":       user.Skills,
 		"rollNumber":   user.RollNumber,
+		"resumeLink":   ResumeLink,
 	})
 }
 func (ac *AuthController) getTpoProfile(c *gin.Context) {
