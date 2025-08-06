@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/job_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'profile_screen.dart';
 import '../custom_header.dart';
@@ -765,7 +766,15 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+              String jobId = job['_id'];
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => JobDetailPage(jobId: jobId),
+                ),
+              );
+            },
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: lightColor,
