@@ -12,18 +12,9 @@ type Education struct {
 	GPA         float64 `bson:"gpa,omitempty" json:"gpa,omitempty"`
 }
 
-type Experience struct {
-	Title       string `bson:"title,omitempty" json:"title,omitempty"`
-	Company     string `bson:"company,omitempty" json:"company,omitempty"`
-	Years       string `bson:"years,omitempty" json:"years,omitempty"`
-	Description string `bson:"description,omitempty" json:"description,omitempty"`
-}
-
 type ParsedResume struct {
-	Name       string       `bson:"name,omitempty" json:"name,omitempty"`
 	Contact    string       `bson:"contact,omitempty" json:"contact,omitempty"`
 	Education  []Education  `bson:"education,omitempty" json:"education,omitempty"`
-	Experience []Experience `bson:"experience,omitempty" json:"experience,omitempty"`
 	Skills     []string     `bson:"skills,omitempty" json:"skills,omitempty"`
 }
 

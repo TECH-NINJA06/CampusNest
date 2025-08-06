@@ -29,6 +29,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		{
 			protected.GET("/profile/:role", authController.GetProfileByRole)
 			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
+			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
 		}
 	}
 }

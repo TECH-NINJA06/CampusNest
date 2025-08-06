@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"backend/models" 
+	"backend/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -18,9 +18,9 @@ import (
 
 // --- Structs ---
 
-// AuthController holds the database collection.
+// AuthController holds the database collections needed for auth and profile actions.
 type AuthController struct {
-	UserCollection *mongo.Collection
+	UserCollection   *mongo.Collection
 	ResumeCollection *mongo.Collection
 }
 
@@ -35,7 +35,8 @@ type LoginRequest struct {
 // NewAuthController creates and returns a new AuthController.
 func NewAuthController(db *mongo.Database) *AuthController {
 	return &AuthController{
-		UserCollection: db.Collection("users"),
+		UserCollection:   db.Collection("users"),
+		ResumeCollection: db.Collection("resumes"), 
 	}
 }
 
@@ -72,7 +73,7 @@ func (ac *AuthController) Login(c *gin.Context) {
 
 	// 4. Generate a new JWT token for the authenticated user.
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub":  user.ID, // Subject (user's unique ID)
+		"sub":  user.ID.Hex(), // Subject (user's unique ID as a string)
 		"role": user.Role,
 		"exp":  time.Now().Add(time.Hour * 72).Unix(), // Token expires in 72 hours
 	})
@@ -95,10 +96,12 @@ func (ac *AuthController) Login(c *gin.Context) {
 		},
 	})
 }
+
+// GetProfileByRole acts as a router based on the user's role.
 func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 	// Get role from the URL parameter
 	roleFromURL := c.Param("role")
-	
+
 	// Get role from the secure JWT token (set by middleware)
 	roleFromToken, exists := c.Get("userRole")
 	if !exists || roleFromURL != roleFromToken.(string) {
@@ -118,20 +121,20 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
 	}
 }
+
 // getStudentProfile fetches the detailed profile for a student.
 func (ac *AuthController) getStudentProfile(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	// 1. Get the user's ID from the context.
-	// This value is set by the AuthMiddleware after validating the token.
 	userIDHex, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Could not retrieve user ID from token"})
 		return
 	}
 
-	// Convert the userID from the context (which is an interface{}) to an ObjectID
+	// Convert the userID from the context to an ObjectID
 	objectID, err := primitive.ObjectIDFromHex(userIDHex.(string))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID format"})
@@ -145,31 +148,36 @@ func (ac *AuthController) getStudentProfile(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User profile not found"})
 		return
 	}
-	ResumeLink := ""
+
+	// 3. Fetch resume details if an active resume exists.
+	var resumeLink string // Default to empty string
 	if user.ActiveResumeID != nil {
 		var resume models.Resume
-		err = ac.ResumeCollection.FindOne(ctx, bson.M{"_id": user.ActiveResumeID}).Decode(&resume)
+		err = ac.ResumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume)
 		if err == nil {
-			ResumeLink = resume.FileURL
+			resumeLink = resume.FileURL
 		} else if err != mongo.ErrNoDocuments {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error fetching resume"})
 			return
 		}
 	}
-	// 3. Return the full user profile (excluding the password hash).
+
+	// 4. Return the full user profile.
 	c.JSON(http.StatusOK, gin.H{
-		"id":           user.ID,
-		"firstName":    user.FirstName,
-		"lastName":     user.LastName,
-		"email":        user.Email,
-		"role":         user.Role,
-		"department":   user.Department,
-		"cgpa":         user.CGPA,
-		"skills":       user.Skills,
-		"rollNumber":   user.RollNumber,
-		"resumeLink":   ResumeLink,
+		"id":         user.ID,
+		"firstName":  user.FirstName,
+		"lastName":   user.LastName,
+		"email":      user.Email,
+		"role":       user.Role,
+		"department": user.Department,
+		"cgpa":       user.CGPA,
+		"skills":     user.Skills,
+		"rollNumber": user.RollNumber,
+		"resumeLink": resumeLink,
 	})
 }
+
+// getTpoProfile (Placeholder for future development)
 func (ac *AuthController) getTpoProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Welcome, TPO! "})
 }
