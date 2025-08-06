@@ -19,9 +19,8 @@ type User struct {
 	RollNumber      *string   `bson:"rollNumber,omitempty"`
 	Department      *string   `bson:"department,omitempty"`
 	CGPA            *float64  `bson:"cgpa,omitempty"`
-	Skills          []string  `bson:"skills,omitempty"`
 	ActiveResumeID  *primitive.ObjectID `bson:"activeResumeId,omitempty"`
-
+	Skills          []string `bson:"skills,omitempty"`
 	// --- Recruiter-specific fields ---
 	CompanyID *primitive.ObjectID `bson:"companyId,omitempty"`
 }
