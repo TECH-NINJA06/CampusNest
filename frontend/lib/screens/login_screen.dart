@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/stud_dash.dart';
+import 'package:frontend/screens/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;

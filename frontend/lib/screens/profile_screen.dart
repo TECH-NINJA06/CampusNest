@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'custom_header.dart';
+import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -44,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               CustomAppHeader(
                 onProfileTap:
-                    () {}, // Already on profile, do nothing or show edit
+                    () {},
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
