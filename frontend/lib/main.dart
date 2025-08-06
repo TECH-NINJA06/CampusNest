@@ -1,7 +1,10 @@
-import 'package:frontend/login_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/login_screen.dart';
+import 'package:frontend/screens/stud_dash.dart'; 
+import 'package:shared_preferences/shared_preferences.dart'; 
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const CampusNestApp());
 }
 
@@ -42,15 +45,29 @@ class _SplashScreenState extends State<SplashScreen>
         AnimationController(vsync: this, duration: const Duration(seconds: 1));
     _opacity = Tween<double>(begin: 0, end: 1).animate(_controller);
     _controller.forward();
+    _checkAuthAndNavigate();
+  }
 
-    // Navigate to HomeScreen after 3 seconds
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-        );
-      }
-    });
+  /// Checks for an auth token and navigates to the correct screen.
+  Future<void> _checkAuthAndNavigate() async {
+    // Wait for 3 seconds to ensure the splash animation is visible.
+    // The auth check happens during this time.
+    await Future.delayed(const Duration(seconds: 3));
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+
+    if (!mounted) return;
+
+    if (token != null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+      );
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+    }
   }
 
   @override
@@ -62,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFA1B5B7), // Matches logo background
+      backgroundColor: const Color(0xFFA1B5B7),
       body: Center(
         child: FadeTransition(
           opacity: _opacity,
