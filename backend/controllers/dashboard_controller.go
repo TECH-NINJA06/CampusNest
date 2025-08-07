@@ -21,7 +21,10 @@ type DashboardController struct {
 	JobCollection         *mongo.Collection
 	ResumeCollection      *mongo.Collection // Added ResumeCollection
 }
-
+// UpdateSkillsRequest is the structure for updating skills.
+type UpdateSkillsRequest struct {
+	Skills []string `json:"skills" binding:"required"`
+}
 // NewDashboardController creates a new DashboardController.
 func NewDashboardController(db *mongo.Database) *DashboardController {
 	return &DashboardController{
@@ -32,13 +35,10 @@ func NewDashboardController(db *mongo.Database) *DashboardController {
 	}
 }
 
-type UpdateSkillsRequest struct {
-    Skills []string `json:"skills" binding:"required"`
-}
-
 // GetDashboardByRole acts as a router based on the user's role from their token.
 func (dc *DashboardController) GetDashboardByRole(c *gin.Context) {
 	// Get role from the secure JWT token (set by middleware)
+	// We don't need the role from the URL, the token is the source of truth.
 	roleFromToken, exists := c.Get("userRole")
 	if !exists {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Role not found in token"})
@@ -71,6 +71,7 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 		return
 	}
+
 	// Fetch Application Summary
 	appliedCount, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"student_id": studentID})
 	shortlistedCount, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"student_id": studentID, "status": "shortlisted"})
@@ -86,7 +87,11 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		return
 	}
 	var deadlines []models.Job
-	cursor.All(ctx, &deadlines)
+	if err = cursor.All(ctx, &deadlines); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode deadlines"})
+		return
+	}
+
 
 	// Fetch Recommended Jobs
 	var user models.User
@@ -94,19 +99,26 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not retrieve user data for recommendations"})
 		return
 	}
-	skills := user.Skills
-	recFilter := bson.M{
-		"status": "open",
+
+	var skills []string
+	if user.ActiveResumeID != nil {
+		var resume models.Resume
+		if err := dc.ResumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume); err == nil {
+			skills = resume.ParsedData.Skills
+		}
 	}
-	if user.CGPA != nil {
-		recFilter["eligibility.min_cgpa"] = bson.M{"$lte": *user.CGPA}
-	}
+
+	recFilter := bson.M{"status": "open"}
 	if user.Department != nil {
 		recFilter["eligibility.course"] = *user.Department
 	}
 	if len(skills) > 0 {
 		recFilter["eligibility.skills"] = bson.M{"$in": skills}
 	}
+	if user.CGPA != nil {
+		recFilter["eligibility.min_cgpa"] = bson.M{"$lte": *user.CGPA}
+	}
+
 	recOpts := options.Find().SetLimit(3)
 	cursor, err = dc.JobCollection.Find(ctx, recFilter, recOpts)
 	if err != nil {
@@ -114,13 +126,24 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		return
 	}
 	var recommendations []models.Job
-	cursor.All(ctx, &recommendations)
+	if err = cursor.All(ctx, &recommendations); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode recommendations"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"summary":         summary,
 		"deadlines":       deadlines,
 		"recommendations": recommendations,
 	})
+}
+
+func (dc *DashboardController) getTpoDashboard(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"message": "TPO Dashboard"})
+}
+
+func (dc *DashboardController) getRecruiterDashboard(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"message": "Recruiter Dashboard"})
 }
 func (dc *DashboardController) UpdateSkills(c *gin.Context) {
     ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -151,11 +174,4 @@ func (dc *DashboardController) UpdateSkills(c *gin.Context) {
     }
 
     c.JSON(http.StatusOK, gin.H{"message": "Skills updated successfully", "skills": req.Skills})
-}
-func (dc *DashboardController) getTpoDashboard(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "TPO Dashboard"})
-}
-
-func (dc *DashboardController) getRecruiterDashboard(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "Recruiter Dashboard"})
 }
