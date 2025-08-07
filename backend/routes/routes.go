@@ -31,6 +31,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		{
 			studentRoutes.GET("/jobs", jobController.GetAvailableJobs)
 			studentRoutes.GET("/applications", studentController.GetMyApplications)
+			studentRoutes.POST("/jobs/:jobId/apply", jobController.ApplyForJob)
 		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter"))
