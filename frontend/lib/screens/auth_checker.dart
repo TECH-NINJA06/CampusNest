@@ -1,5 +1,3 @@
-// auth_check.dart
-
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/screens/stud_dash.dart';
@@ -42,10 +40,10 @@ class _AuthCheckState extends State<AuthCheck> {
             context,
             MaterialPageRoute(builder: (context) => TPODashboardScreen()),
           );
-        } else {
+        } else if (role == 'rec') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const LoginScreen()),
+            MaterialPageRoute(builder: (context) => RecDashboardScreen()),
           );
         }
       } else {
