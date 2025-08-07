@@ -13,8 +13,10 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	db := client.Database("campusNestDB")
 
 	// Instantiate controllers
-	authController := controllers.NewAuthController(db)
+	studentController := controllers.NewStudentController(db)
+	authController := controllers.NewAuthController(db, studentController)
 	dashboardController := controllers.NewDashboardController(db)
+	jobController := controllers.NewJobController(db)
 //	resumeController := controllers.NewResumeController(db)
 	api := router.Group("/api/v1")
 	{
@@ -24,6 +26,12 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			public.POST("/login", authController.Login)
 		}
 		//protected routes
+		studentRoutes := api.Group("/student")
+		studentRoutes.Use(middleware.AuthMiddleware("student"))
+		{
+			studentRoutes.GET("/jobs", jobController.GetAvailableJobs)
+			studentRoutes.GET("/applications", studentController.GetMyApplications)
+		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter"))
 		{
@@ -31,5 +39,6 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
 			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
 		}
+
 	}
 }
