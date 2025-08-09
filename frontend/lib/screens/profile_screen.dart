@@ -136,7 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _infoChip('CS Engineering', Icons.school),
+                    _infoChip('${profileData?['department'] ?? 'Loading...'}', Icons.school),
                     const SizedBox(height: 4),
                     _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
                   ],
@@ -159,7 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(Icons.email_outlined, color: lightColor, size: 18),
                     const SizedBox(width: 8),
                     Text(
-                      'student@email.com',
+                      '${profileData?['email'] ?? 'Loading...'}',
                       style: GoogleFonts.montserrat(
                         color: lightColor.withOpacity(0.9),
                         fontSize: 14,
@@ -350,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'my_resume_v2.pdf',
+                        '${profileData?['resumeLink'] ?? 'Loading...'}',
                         style: GoogleFonts.montserrat(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -452,19 +452,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Wrap(
+            Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
-              _skillChip('Python', 0.9),
-              _skillChip('Java', 0.8),
-              _skillChip('SQL', 0.7),
-              _skillChip('React', 0.8),
-              _skillChip('Machine Learning', 0.6),
-              _skillChip('Git', 0.9),
-              _skillChip('Project Management', 0.5),
+              if (isLoading)
+              _skillChip('Loading...', 0.5)
+              else if ((profileData?['skills'] as List<dynamic>? ?? []).isEmpty)
+              _skillChip('No skills found', 0.3)
+              else
+              ...((profileData?['skills'] as List<dynamic>? ?? []).map<Widget>((s) {
+                if (s is String) {
+                return _skillChip(s, 0.8); 
+                }
+                if (s is Map) {
+                final name = s['name']?.toString() ?? 'Skill';
+                final raw = s['proficiency'];
+                double prof = 0.8;
+                if (raw is num) {
+                  prof = raw.toDouble();
+                  if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
+                  prof = prof.clamp(0.0, 1.0);
+                }
+                return _skillChip(name, prof);
+                }
+                return const SizedBox.shrink();
+              }).toList()),
             ],
-          ),
+            ),
           const SizedBox(height: 16),
           Container(
             padding: EdgeInsets.all(12),

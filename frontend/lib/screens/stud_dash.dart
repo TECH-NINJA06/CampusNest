@@ -1,7 +1,11 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'profile_screen.dart';
 import '../custom_header.dart';
 
@@ -23,6 +27,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
+  Map<String, dynamic> dashboardData = {};
+  bool isLoading = false;
 
   final List<Map<String, dynamic>> jobs = [
     {
@@ -76,6 +82,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   @override
   void initState() {
     super.initState();
+    fetchData();
     _animationController = AnimationController(
       duration: Duration(milliseconds: 1200),
       vsync: this,
@@ -357,7 +364,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Welcome Back, SN!',
+                            'Welcome Back, ${dashboardData['userName'] ?? ''}!',
                           style: GoogleFonts.montserrat(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
@@ -413,7 +420,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
   Widget _buildQuickActionCard(String title, IconData icon, Color color) {
     return GestureDetector(
-      onTap: () {}, // Add navigation logic
+      onTap: () {}, 
       child: Container(
         padding: EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -785,5 +792,51 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
         ],
       ),
     );
+  }
+  Future<String> getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  Future<String> getRole() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? '';
+  }
+
+  Future<void> fetchData() async {
+  final token = await getToken();
+  final role = await getRole();
+  if (token.isEmpty) {
+    print('No token found');
+    return;
+  } else {
+    print('Token found: $token');
+  }
+
+  final url = Uri.parse('http://localhost:8080/api/v1/dashboard/$role');
+
+  try {
+    final response = await http.get(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      print('Data: $data');
+
+      setState(() {
+        dashboardData = data;
+      });
+
+    } else {
+      print('Failed to load profile: ${response.body}');
+    }
+  } catch (e) {
+    print('Error fetching data: $e');
+  }
   }
 }
