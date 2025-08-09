@@ -131,10 +131,13 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		return
 	}
 
+	userName := user.FirstName + " " + user.LastName
+
 	c.JSON(http.StatusOK, gin.H{
 		"summary":         summary,
 		"deadlines":       deadlines,
 		"recommendations": recommendations,
+		"userName":       userName,
 	})
 }
 
