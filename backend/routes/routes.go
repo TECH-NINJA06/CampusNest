@@ -2,7 +2,7 @@ package routes
 
 import (
 	"backend/controllers"
-	"backend/middleware" 
+	"backend/middleware"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -13,19 +13,32 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	db := client.Database("campusNestDB")
 
 	// Instantiate controllers
-	authController := controllers.NewAuthController(db)
-
-	// --- Public Routes ---
-	public := router.Group("/api/v1/auth")
+	studentController := controllers.NewStudentController(db)
+	authController := controllers.NewAuthController(db, studentController)
+	dashboardController := controllers.NewDashboardController(db)
+	jobController := controllers.NewJobController(db)
+//	resumeController := controllers.NewResumeController(db)
+	api := router.Group("/api/v1")
 	{
-		public.POST("/login", authController.Login)
-	}
+		//public routes
+		public := api.Group("/auth")
+		{
+			public.POST("/login", authController.Login)
+		}
+		//protected routes
+		studentRoutes := api.Group("/student")
+		studentRoutes.Use(middleware.AuthMiddleware("student"))
+		{
+			studentRoutes.GET("/jobs", jobController.GetAvailableJobs)
+			studentRoutes.GET("/applications", studentController.GetMyApplications)
+		}
+		protected := api.Group("/")
+		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter"))
+		{
+			protected.GET("/profile/:role", authController.GetProfileByRole)
+			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
+			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
+		}
 
-	// --- Protected Routes ---
-	protected := router.Group("/api/v1")
-	protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "recruiter")) // Allow all roles for now
-	{
-		// Add a route to get the current user's profile
-		protected.GET("/profile", authController.GetMyProfile)
 	}
 }

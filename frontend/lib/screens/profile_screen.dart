@@ -1,15 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'custom_header.dart';
+import '../custom_header.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    fetchProfile();
+  }
 
   static const Color primaryColor = Color(0xFF5D9493);
   static const Color secondaryColor = Color(0xFF8CA1A4);
   static const Color darkColor = Color(0xFF21464E);
   static const Color lightColor = Color(0xFFF8F9F9);
   static const Color grayColor = Color(0xFFA1B5B7);
+  Map<String, dynamic>? profileData;
+  bool isLoading = true;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +43,8 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             children: [
               CustomAppHeader(
-                onProfileTap: () {}, // Already on profile, do nothing or show edit
+                onProfileTap:
+                    () {},
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
@@ -56,8 +73,8 @@ class ProfileScreen extends StatelessWidget {
               ),
             ],
           ),
-          ),
         ),
+      ),
     );
   }
 
@@ -87,7 +104,10 @@ class ProfileScreen extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: lightColor.withOpacity(0.3), width: 3),
+                  border: Border.all(
+                    color: lightColor.withOpacity(0.3),
+                    width: 3,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
@@ -108,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Student Name',
+                        '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
                       style: GoogleFonts.montserrat(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -118,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _infoChip('CS Engineering', Icons.school),
                     const SizedBox(height: 4),
-                    _infoChip('CGPA: 8.5', Icons.star),
+                    _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
                   ],
                 ),
               ),
@@ -454,17 +474,20 @@ class ProfileScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.auto_awesome, color: lightColor.withOpacity(0.8), size: 16),
-                const SizedBox(width: 8),
-                Expanded(child: 
-                
-                Text(
-                  'Skills extracted and analyzed from your resume',
-                  style: GoogleFonts.montserrat(
-                    color: lightColor.withOpacity(0.8),
-                    fontSize: 12,
-                  ),
+                Icon(
+                  Icons.auto_awesome,
+                  color: lightColor.withOpacity(0.8),
+                  size: 16,
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Skills extracted and analyzed from your resume',
+                    style: GoogleFonts.montserrat(
+                      color: lightColor.withOpacity(0.8),
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -475,54 +498,54 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _skillChip(String skill, double proficiency) {
-  return ConstrainedBox(
-    constraints: BoxConstraints(maxWidth: 160), // prevent overflow
-    child: Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              skill,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: GoogleFonts.montserrat(
-                color: lightColor,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 30,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: proficiency,
-              child: Container(
-                decoration: BoxDecoration(
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 160), // prevent overflow
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withOpacity(0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                skill,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: GoogleFonts.montserrat(
                   color: lightColor,
-                  borderRadius: BorderRadius.circular(2),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Container(
+              width: 30,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: proficiency,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: lightColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _achievementsSection() {
     return Container(
@@ -563,9 +586,21 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _achievementItem('Dean\'s List', 'Academic Excellence 2023', Icons.school),
-          _achievementItem('Hackathon Winner', 'CodeFest 2023 - 1st Place', Icons.code),
-          _achievementItem('Research Publication', 'AI in Healthcare - IEEE', Icons.article),
+          _achievementItem(
+            'Dean\'s List',
+            'Academic Excellence 2023',
+            Icons.school,
+          ),
+          _achievementItem(
+            'Hackathon Winner',
+            'CodeFest 2023 - 1st Place',
+            Icons.code,
+          ),
+          _achievementItem(
+            'Research Publication',
+            'AI in Healthcare - IEEE',
+            Icons.article,
+          ),
         ],
       ),
     );
@@ -599,10 +634,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 Text(
                   subtitle,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 12,
-                    color: grayColor,
-                  ),
+                  style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
                 ),
               ],
             ),
@@ -619,7 +651,10 @@ class ProfileScreen extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [secondaryColor.withOpacity(0.3), primaryColor.withOpacity(0.1)],
+          colors: [
+            secondaryColor.withOpacity(0.3),
+            primaryColor.withOpacity(0.1),
+          ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: primaryColor.withOpacity(0.3)),
@@ -632,11 +667,7 @@ class ProfileScreen extends StatelessWidget {
               color: primaryColor.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.smart_toy,
-              color: primaryColor,
-              size: 32,
-            ),
+            child: Icon(Icons.smart_toy, color: primaryColor, size: 32),
           ),
           const SizedBox(height: 16),
           Text(
@@ -651,10 +682,7 @@ class ProfileScreen extends StatelessWidget {
           Text(
             'Get personalized career advice and interview preparation tips',
             textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(
-              fontSize: 14,
-              color: primaryColor,
-            ),
+            style: GoogleFonts.montserrat(fontSize: 14, color: primaryColor),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
@@ -673,5 +701,55 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<String> getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  Future<String> getRole() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? '';
+  }
+
+  Future<void> fetchProfile() async {
+    final token = await getToken();
+    final role = await getRole();
+    if (token.isEmpty) {
+      print('No token found');
+      return;
+    } else {
+      print('Token found: $token');
+    }
+
+    final url = Uri.parse('http://localhost:8080/api/v1/profile/$role');
+
+    final response = await http.get(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+    final data = jsonDecode(response.body);
+    print('Data: $data');
+
+    setState(() {
+      profileData = {
+        "firstName": data["firstName"] ?? "John",
+        "lastName": data["lastName"] ?? "Doe",
+        "email": data["email"] ?? "johndoe@example.com",
+        "cgpa": data["cgpa"] ?? 8.0,
+        "skills": data["skills"] ?? ["Flutter", "Go"],
+        "resumeLink": data["resumeLink"] ?? "https://placeholder/resume.pdf",
+      };
+      isLoading = false;
+    });
+  } else {
+    print('Failed to load profile: ${response.body}');
+  }
   }
 }

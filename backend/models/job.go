@@ -15,7 +15,7 @@ type Eligibility struct {
 	MaxBacklogs    int      `bson:"max_backlogs,omitempty"`
 }
 type EmbeddedCompany struct {
-	CompanyID primitive.ObjectID `bson:"_id,omitempty"`
+	CompanyID primitive.ObjectID `bson:"companyId,omitempty"`
 	Name      string             `bson:"name"`
 }
 type Job struct {

@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'profile_screen.dart';
-import 'custom_header.dart';
+import '../custom_header.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
   @override
