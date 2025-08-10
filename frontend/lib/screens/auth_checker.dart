@@ -1,5 +1,3 @@
-// auth_check.dart
-
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/screens/stud_dash.dart';
@@ -21,15 +19,33 @@ class _AuthCheckState extends State<AuthCheck> {
   void _checkAuthStatus() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
+    final role = prefs.getString('user_role') ?? '';
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
        if (!mounted) return;
        
        if (token != null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
-        );
+        if (role == 'admin') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
+          );
+        } else if (role == 'student') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+          );
+        } else if (role == 'tpo') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => TPODashboardScreen()),
+          );
+        } else if (role == 'rec') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => RecDashboardScreen()),
+          );
+        }
       } else {
         Navigator.pushReplacement(
           context,
