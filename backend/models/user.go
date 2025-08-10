@@ -21,6 +21,14 @@ type User struct {
 	CGPA            *float64  `bson:"cgpa,omitempty"`
 	ActiveResumeID  *primitive.ObjectID `bson:"activeResumeId,omitempty"`
 	Skills          []string `bson:"skills,omitempty"`
+	Notifications   []Notification `bson:"notifications,omitempty"`
 	// --- Recruiter-specific fields ---
 	CompanyID *primitive.ObjectID `bson:"companyId,omitempty"`
+}
+type Notification struct {
+    ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+    Subject   string             `bson:"subject" json:"subject"`
+    Message   string             `bson:"message" json:"message"`
+    IsRead    bool               `bson:"isRead" json:"isRead"`
+    CreatedAt time.Time          `bson:"createdAt" json:"createdAt"`
 }
