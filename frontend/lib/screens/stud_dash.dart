@@ -1,7 +1,4 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -28,7 +25,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
   Map<String, dynamic> dashboardData = {};
-  bool isLoading = false;
+  bool isLoading = true;
 
   final List<Map<String, dynamic>> jobs = [
     {
@@ -109,13 +106,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       _cardAnimationController.forward();
     });
 
-    _screens.addAll([
-      _buildMainContent(),
-      _buildPlaceholderScreen('Search', Icons.search),
-      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
-      _buildPlaceholderScreen('Notifications', Icons.notifications),
-      ProfileScreen(),
-    ]);
+   
   }
 
   @override
@@ -133,7 +124,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return isLoading ? Center(child: CircularProgressIndicator()) : Scaffold(
       extendBody: true,
       body: Stack(
         children: [
@@ -465,11 +456,11 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Expanded(child: _buildSummaryCard('Applications', '12', Icons.send, Colors.blue)),
+          Expanded(child: _buildSummaryCard('Applications', '${dashboardData['summary']['applied']}', Icons.send, Colors.blue)),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Interviews', '3', Icons.calendar_today, Colors.orange)),
+          Expanded(child: _buildSummaryCard('Interviews', '${dashboardData['summary']['shortlisted']}', Icons.calendar_today, Colors.orange)),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Offers', '1', Icons.local_offer, Colors.green)),
+          Expanded(child: _buildSummaryCard('Offers', '${dashboardData['summary']['offered']}', Icons.local_offer, Colors.green)),
         ],
       ),
     );
@@ -804,6 +795,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   }
 
   Future<void> fetchData() async {
+  setState(() {
+    isLoading = true;
+  });
   final token = await getToken();
   final role = await getRole();
   if (token.isEmpty) {
@@ -829,8 +823,22 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       print('Data: $data');
 
       setState(() {
-        dashboardData = data;
+        dashboardData = {
+          'userName': data['userName'],
+          'deadlines': data['deadlines'],
+          'recommendations': data['recommendations'],
+          'summary': data['summary']
+        };
+        isLoading = false;
+        _screens.addAll([
+      _buildMainContent(),
+      _buildPlaceholderScreen('Search', Icons.search),
+      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
+      _buildPlaceholderScreen('Notifications', Icons.notifications),
+      ProfileScreen(),
+    ]);
       });
+
 
     } else {
       print('Failed to load profile: ${response.body}');
