@@ -17,6 +17,7 @@ import (
 type JobController struct {
 	JobCollection  *mongo.Collection
 	UserCollection *mongo.Collection
+	ApplicationCollection *mongo.Collection
 }
 
 // NewJobController creates a new JobController.
@@ -24,6 +25,7 @@ func NewJobController(db *mongo.Database) *JobController {
 	return &JobController{
 		JobCollection:  db.Collection("jobs"),
 		UserCollection: db.Collection("users"),
+		ApplicationCollection: db.Collection("applications"),
 	}
 }
 
@@ -87,4 +89,60 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 
 	// --- 3. Return the Result ---
 	c.JSON(http.StatusOK, jobs)
+}
+func (jc *JobController) ApplyForJob(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// 1. Get student and job IDs.
+	userIDHex, _ := c.Get("userID")
+	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
+
+	jobIDHex := c.Param("jobId")
+	jobID, err := primitive.ObjectIDFromHex(jobIDHex)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid job ID format"})
+		return
+	}
+
+	// 2. Check if the student has already applied for this job.
+	count, err := jc.ApplicationCollection.CountDocuments(ctx, bson.M{"student_id": studentID, "job_id": jobID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing applications"})
+		return
+	}
+	if count > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "You have already applied for this job"})
+		return
+	}
+
+	// 3. Get the student's active resume ID.
+	var user models.User
+	if err := jc.UserCollection.FindOne(ctx, bson.M{"_id": studentID}).Decode(&user); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Could not find your user profile"})
+		return
+	}
+	if user.ActiveResumeID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "You must have an active resume to apply"})
+		return
+	}
+
+	// 4. Create the new application document.
+	newApplication := models.Application{
+		ID:        primitive.NewObjectID(),
+		JobID:     jobID,
+		StudentID: studentID,
+		ResumeID:  *user.ActiveResumeID,
+		Status:    "applied",
+		AppliedOn: time.Now(),
+	}
+
+	// 5. Insert the application into the database.
+	_, err = jc.ApplicationCollection.InsertOne(ctx, newApplication)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to submit application"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"message": "Application submitted successfully"})
 }

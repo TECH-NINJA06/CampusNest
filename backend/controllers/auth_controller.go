@@ -97,7 +97,7 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 	case "tpo":
 		// ac.TpoController.GetMyProfile(c) // Example for the future
 		c.JSON(http.StatusOK, gin.H{"message": "Welcome, TPO!"})
-	case "recruiter":
+	case "rec":
 		// ac.RecruiterController.GetMyProfile(c) // Example for the future
 		c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter!"})
 	default:

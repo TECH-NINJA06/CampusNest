@@ -51,7 +51,7 @@ func (dc *DashboardController) GetDashboardByRole(c *gin.Context) {
 		dc.getStudentDashboard(c)
 	case "tpo":
 		dc.getTpoDashboard(c)
-	case "recruiter":
+	case "rec":
 		dc.getRecruiterDashboard(c)
 	default:
 		c.JSON(http.StatusForbidden, gin.H{"error": "Dashboard not available for this role"})
