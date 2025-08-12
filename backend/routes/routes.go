@@ -17,7 +17,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	authController := controllers.NewAuthController(db, studentController)
 	dashboardController := controllers.NewDashboardController(db)
 	jobController := controllers.NewJobController(db)
-	notifController := controllers.NewNotificationController(db)
+	// notifController := controllers.NewNotificationController(db)
 
 	api := router.Group("/api/v1")
 	{
@@ -31,13 +31,14 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		studentRoutes.Use(middleware.AuthMiddleware("student"))
 		{
 			studentRoutes.GET("/jobs", jobController.GetAvailableJobs)
+			studentRoutes.GET("/jobs/:jobId", jobController.GetJobById)
 			studentRoutes.GET("/applications", studentController.GetMyApplications)
 			studentRoutes.POST("/jobs/:jobId/apply", jobController.ApplyForJob)
 		}
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
 		{
-			tpoRoutes.POST("/notifications", notifController.SendNotification)
+			// tpoRoutes.POST("/notifications", notifController.SendNotification)
 		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "rec"))
@@ -45,7 +46,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			protected.GET("/profile/:role", authController.GetProfileByRole)
 			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
 			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
-			protected.GET("/notifications", notifController.GetNotificationsByRole)
+			// protected.GET("/notifications", notifController.GetNotificationsByRole)
 		}
 
 	}
