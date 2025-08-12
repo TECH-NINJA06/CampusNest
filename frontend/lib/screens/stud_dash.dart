@@ -1,11 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
 import 'profile_screen.dart';
 import '../custom_header.dart';
 
@@ -28,55 +26,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
   Map<String, dynamic> dashboardData = {};
-  bool isLoading = false;
-
-  final List<Map<String, dynamic>> jobs = [
-    {
-      'company': 'Tech Corp',
-      'position': 'Software Developer',
-      'location': 'San Francisco, CA',
-      'salary': '\$90,000',
-      'type': 'Full-time',
-      'logo': 'T',
-      'color': Colors.blue,
-      'experience': '2-4 years',
-      'posted': '2 days ago'
-    },
-    {
-      'company': 'Innovate Inc',
-      'position': 'Data Analyst',
-      'location': 'New York, NY',
-      'salary': '\$75,000',
-      'type': 'Full-time',
-      'logo': 'I',
-      'color': Colors.orange,
-      'experience': '1-3 years',
-      'posted': '4 days ago'
-    },
-    {
-      'company': 'NextGen',
-      'position': 'Product Manager',
-      'location': 'Austin, TX',
-      'salary': '\$105,000',
-      'type': 'Full-time',
-      'logo': 'N',
-      'color': Colors.purple,
-      'experience': '3-5 years',
-      'posted': '1 week ago'
-    },
-    {
-      'company': 'DataFlow',
-      'position': 'ML Engineer',
-      'location': 'Seattle, WA',
-      'salary': '\$95,000',
-      'type': 'Remote',
-      'logo': 'D',
-      'color': Colors.green,
-      'experience': '2-4 years',
-      'posted': '3 days ago'
-    },
-  ];
-
+  bool isLoading = true;
   final List<Widget> _screens = [];
 
   @override
@@ -109,13 +59,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       _cardAnimationController.forward();
     });
 
-    _screens.addAll([
-      _buildMainContent(),
-      _buildPlaceholderScreen('Search', Icons.search),
-      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
-      _buildPlaceholderScreen('Notifications', Icons.notifications),
-      ProfileScreen(),
-    ]);
+   
   }
 
   @override
@@ -133,7 +77,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return isLoading ? Center(child: CircularProgressIndicator()) : Scaffold(
       extendBody: true,
       body: Stack(
         children: [
@@ -465,11 +409,11 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Expanded(child: _buildSummaryCard('Applications', '12', Icons.send, Colors.blue)),
+          Expanded(child: _buildSummaryCard('Applications', '${dashboardData['summary']['applied']}', Icons.send, Colors.blue)),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Interviews', '3', Icons.calendar_today, Colors.orange)),
+          Expanded(child: _buildSummaryCard('Interviews', '${dashboardData['summary']['shortlisted']}', Icons.calendar_today, Colors.orange)),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Offers', '1', Icons.local_offer, Colors.green)),
+          Expanded(child: _buildSummaryCard('Offers', '${dashboardData['summary']['offered']}', Icons.local_offer, Colors.green)),
         ],
       ),
     );
@@ -522,11 +466,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   }
 
     Widget _buildDeadlinesSection() {
-    final deadlines = [
-      {'title': 'Tech Corp SDE', 'date': 'July 28, 2025'},
-      {'title': 'Innovate Inc DA', 'date': 'July 30, 2025'},
-      {'title': 'NextGen Analyst', 'date': 'Aug 01, 2025'},
-    ];
+    final List<dynamic> deadlines = dashboardData['deadlines'];
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -560,14 +500,14 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '- ${deadline['title']}',
+                      '- ${deadline['Position']}',
                       style: GoogleFonts.montserrat(
                         fontSize: 13,
                         color: darkColor,
                       ),
                     ),
                     Text(
-                      deadline['date']!,
+                        DateFormat('d MMMM yyyy').format(DateTime.parse(deadline['ApplicationDeadline']!)),
                       style: GoogleFonts.montserrat(
                         fontSize: 13,
                         color: grayColor,
@@ -598,6 +538,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
 
   Widget _buildJobsSection() {
+    final List<dynamic> recommendations = dashboardData['recommendations'] ?? [];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -632,8 +573,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 16),
-            itemCount: jobs.length,
-            itemBuilder: (context, index) => _buildJobCard(jobs[index], index),
+            itemCount: recommendations.length,
+            itemBuilder: (context, index) => _buildJobCard(recommendations[index], index),
           ),
         ),
       ],
@@ -666,16 +607,16 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: job['color'].withOpacity(0.1),
+                  color: Colors.cyan.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: Text(
-                    job['logo'],
+                    job['logo'] ?? 'G',
                     style: GoogleFonts.montserrat(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: job['color'],
+                      color: Colors.cyanAccent,
                     ),
                   ),
                 ),
@@ -683,17 +624,15 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: job['type'] == 'Remote' 
-                      ? Colors.green.withOpacity(0.1) 
-                      : primaryColor.withOpacity(0.1),
+                  color: primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  job['type'],
+                  job['Location'] ?? '',
                   style: GoogleFonts.montserrat(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: job['type'] == 'Remote' ? Colors.green : primaryColor,
+                    color: primaryColor,
                   ),
                 ),
               ),
@@ -701,7 +640,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           ),
           SizedBox(height: 16),
           Text(
-            job['position'],
+            job['Position'],
             style: GoogleFonts.montserrat(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -710,7 +649,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           ),
           SizedBox(height: 4),
           Text(
-            job['company'],
+            job['CompanyName']['Name'],
             style: GoogleFonts.montserrat(
               fontSize: 14,
               color: grayColor,
@@ -724,7 +663,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  job['location'],
+                  job['Location'] ?? '',
                   style: GoogleFonts.montserrat(
                     fontSize: 12,
                     color: grayColor,
@@ -739,7 +678,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               Icon(Icons.work_outline, size: 16, color: grayColor),
               SizedBox(width: 4),
               Text(
-                job['experience'],
+                (job['Eligibility']['MinCGPA']).toString(),
                 style: GoogleFonts.montserrat(
                   fontSize: 12,
                   color: grayColor,
@@ -752,7 +691,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                job['salary'],
+               ( job['SalaryRange'] ?? '').toString(),
                 style: GoogleFonts.montserrat(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -760,7 +699,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 ),
               ),
               Text(
-                job['posted'],
+                DateFormat('d MMMM yyyy').format(DateTime.parse(job['CreatedAt']!)),
                 style: GoogleFonts.montserrat(
                   fontSize: 10,
                   color: grayColor,
@@ -804,6 +743,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   }
 
   Future<void> fetchData() async {
+  setState(() {
+    isLoading = true;
+  });
   final token = await getToken();
   final role = await getRole();
   if (token.isEmpty) {
@@ -829,8 +771,22 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       print('Data: $data');
 
       setState(() {
-        dashboardData = data;
+        dashboardData = {
+          'userName': data['userName'],
+          'deadlines': data['deadlines'],
+          'recommendations': data['recommendations'],
+          'summary': data['summary']
+        };
+        isLoading = false;
+        _screens.addAll([
+      _buildMainContent(),
+      _buildPlaceholderScreen('Search', Icons.search),
+      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
+      _buildPlaceholderScreen('Notifications', Icons.notifications),
+      ProfileScreen(),
+    ]);
       });
+
 
     } else {
       print('Failed to load profile: ${response.body}');
