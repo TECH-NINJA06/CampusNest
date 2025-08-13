@@ -90,6 +90,25 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 	// --- 3. Return the Result ---
 	c.JSON(http.StatusOK, jobs)
 }
+func (jc *JobController) GetJobById(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	jobIDHex := c.Param("jobId")
+	jobID, err := primitive.ObjectIDFromHex(jobIDHex)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid job ID format"})
+		return
+	}
+
+	var job models.Job
+	if err := jc.JobCollection.FindOne(ctx, bson.M{"_id": jobID}).Decode(&job); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Job not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, job)
+}
 func (jc *JobController) ApplyForJob(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
