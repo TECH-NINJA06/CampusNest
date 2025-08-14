@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/TPO_dash.dart';
 import 'package:frontend/screens/login_screen.dart';
+import 'package:frontend/screens/recruiter_dash.dart';
 import 'package:frontend/screens/stud_dash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,12 +27,14 @@ class _AuthCheckState extends State<AuthCheck> {
        if (!mounted) return;
        
        if (token != null) {
-        if (role == 'admin') {
+        /*if (role == 'admin') {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
           );
-        } else if (role == 'student') {
+        } else 
+        */
+        if (role == 'student') {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
@@ -43,7 +47,7 @@ class _AuthCheckState extends State<AuthCheck> {
         } else if (role == 'rec') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => RecDashboardScreen()),
+            MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
           );
         }
       } else {
