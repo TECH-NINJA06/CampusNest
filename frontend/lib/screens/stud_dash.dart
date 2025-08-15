@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/jobs_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,25 +42,23 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       duration: Duration(milliseconds: 800),
       vsync: this,
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
-    _slideAnimation = Tween<Offset>(
-      begin: Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _cardAnimationController,
-      curve: Curves.elasticOut,
-    ));
+
+    _slideAnimation = Tween<Offset>(begin: Offset(0, 0.3), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _cardAnimationController,
+            curve: Curves.elasticOut,
+          ),
+        );
 
     _animationController.forward();
     Future.delayed(Duration(milliseconds: 300), () {
       _cardAnimationController.forward();
     });
-
-   
   }
 
   @override
@@ -77,20 +76,22 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return isLoading ? Center(child: CircularProgressIndicator()) : Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          _screens[_selectedIndex],
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 20,
-            child: _buildFloatingNavBar(),
-          ),
-        ],
-      ),
-    );
+    return isLoading
+        ? Center(child: CircularProgressIndicator())
+        : Scaffold(
+            extendBody: true,
+            body: Stack(
+              children: [
+                _screens[_selectedIndex],
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 20,
+                  child: _buildFloatingNavBar(),
+                ),
+              ],
+            ),
+          );
   }
 
   Widget _buildPlaceholderScreen(String title, IconData icon) {
@@ -162,7 +163,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
     );
   }
 
-    Widget _buildFloatingNavBar() {
+  Widget _buildFloatingNavBar() {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 25),
       padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15),
@@ -303,12 +304,16 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                           color: Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(Icons.waving_hand, color: Colors.amber, size: 24),
+                        child: Icon(
+                          Icons.waving_hand,
+                          color: Colors.amber,
+                          size: 24,
+                        ),
                       ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                            'Welcome Back, ${dashboardData['userName'] ?? ''}!',
+                          'Welcome Back, ${dashboardData['userName'] ?? ''}!',
                           style: GoogleFonts.montserrat(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
@@ -330,7 +335,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   Row(
                     children: [
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.green.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(20),
@@ -338,7 +346,11 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.trending_up, color: Colors.greenAccent, size: 16),
+                            Icon(
+                              Icons.trending_up,
+                              color: Colors.greenAccent,
+                              size: 16,
+                            ),
                             SizedBox(width: 4),
                             Text(
                               'Active Status',
@@ -364,7 +376,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
 
   Widget _buildQuickActionCard(String title, IconData icon, Color color) {
     return GestureDetector(
-      onTap: () {}, 
+      onTap: () {},
       child: Container(
         padding: EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -409,17 +421,43 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Expanded(child: _buildSummaryCard('Applications', '${dashboardData['summary']['applied']}', Icons.send, Colors.blue)),
+          Expanded(
+            child: _buildSummaryCard(
+              'Applications',
+              '${dashboardData['summary']['applied']}',
+              Icons.send,
+              Colors.blue,
+            ),
+          ),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Interviews', '${dashboardData['summary']['shortlisted']}', Icons.calendar_today, Colors.orange)),
+          Expanded(
+            child: _buildSummaryCard(
+              'Interviews',
+              '${dashboardData['summary']['shortlisted']}',
+              Icons.calendar_today,
+              Colors.orange,
+            ),
+          ),
           SizedBox(width: 12),
-          Expanded(child: _buildSummaryCard('Offers', '${dashboardData['summary']['offered']}', Icons.local_offer, Colors.green)),
+          Expanded(
+            child: _buildSummaryCard(
+              'Offers',
+              '${dashboardData['summary']['offered']}',
+              Icons.local_offer,
+              Colors.green,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryCard(String title, String count, IconData icon, Color color) {
+  Widget _buildSummaryCard(
+    String title,
+    String count,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -465,7 +503,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
     );
   }
 
-    Widget _buildDeadlinesSection() {
+  Widget _buildDeadlinesSection() {
     final List<dynamic> deadlines = dashboardData['deadlines'];
 
     return Container(
@@ -494,28 +532,32 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             ),
           ),
           SizedBox(height: 12),
-          ...deadlines.map((deadline) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '- ${deadline['Position']}',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 13,
-                        color: darkColor,
-                      ),
+          ...deadlines.map(
+            (deadline) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '- ${deadline['Position']}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      color: darkColor,
                     ),
-                    Text(
-                        DateFormat('d MMMM yyyy').format(DateTime.parse(deadline['ApplicationDeadline']!)),
-                      style: GoogleFonts.montserrat(
-                        fontSize: 13,
-                        color: grayColor,
-                      ),
+                  ),
+                  Text(
+                    DateFormat(
+                      'd MMMM yyyy',
+                    ).format(DateTime.parse(deadline['ApplicationDeadline']!)),
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      color: grayColor,
                     ),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
           SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
@@ -536,9 +578,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
     );
   }
 
-
   Widget _buildJobsSection() {
-    final List<dynamic> recommendations = dashboardData['recommendations'] ?? [];
+    final List<dynamic> recommendations =
+        dashboardData['recommendations'] ?? [];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -556,7 +598,14 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => JobsPage(),
+                    ),
+                  );
+                },
                 child: Text(
                   'View All',
                   style: GoogleFonts.montserrat(
@@ -574,7 +623,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 16),
             itemCount: recommendations.length,
-            itemBuilder: (context, index) => _buildJobCard(recommendations[index], index),
+            itemBuilder: (context, index) =>
+                _buildJobCard(recommendations[index], index),
           ),
         ),
       ],
@@ -664,10 +714,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               Expanded(
                 child: Text(
                   job['Location'] ?? '',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 12,
-                    color: grayColor,
-                  ),
+                  style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
                 ),
               ),
             ],
@@ -679,10 +726,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               SizedBox(width: 4),
               Text(
                 (job['Eligibility']['MinCGPA']).toString(),
-                style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  color: grayColor,
-                ),
+                style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
               ),
             ],
           ),
@@ -691,7 +735,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-               ( job['SalaryRange'] ?? '').toString(),
+                (job['SalaryRange'] ?? '').toString(),
                 style: GoogleFonts.montserrat(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -699,11 +743,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 ),
               ),
               Text(
-                DateFormat('d MMMM yyyy').format(DateTime.parse(job['CreatedAt']!)),
-                style: GoogleFonts.montserrat(
-                  fontSize: 10,
-                  color: grayColor,
-                ),
+                DateFormat(
+                  'd MMMM yyyy',
+                ).format(DateTime.parse(job['CreatedAt']!)),
+                style: GoogleFonts.montserrat(fontSize: 10, color: grayColor),
               ),
             ],
           ),
@@ -722,9 +765,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               ),
               child: Text(
                 'Apply Now',
-                style: GoogleFonts.montserrat(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -732,6 +773,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       ),
     );
   }
+
   Future<String> getToken() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
@@ -743,56 +785,54 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   }
 
   Future<void> fetchData() async {
-  setState(() {
-    isLoading = true;
-  });
-  final token = await getToken();
-  final role = await getRole();
-  if (token.isEmpty) {
-    print('No token found');
-    return;
-  } else {
-    print('Token found: $token');
-  }
-
-  final url = Uri.parse('http://localhost:8080/api/v1/dashboard/$role');
-
-  try {
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      print('Data: $data');
-
-      setState(() {
-        dashboardData = {
-          'userName': data['userName'],
-          'deadlines': data['deadlines'],
-          'recommendations': data['recommendations'],
-          'summary': data['summary']
-        };
-        isLoading = false;
-        _screens.addAll([
-      _buildMainContent(),
-      _buildPlaceholderScreen('Search', Icons.search),
-      _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
-      _buildPlaceholderScreen('Notifications', Icons.notifications),
-      ProfileScreen(),
-    ]);
-      });
-
-
+    setState(() {
+      isLoading = true;
+    });
+    final token = await getToken();
+    final role = await getRole();
+    if (token.isEmpty) {
+      print('No token found');
+      return;
     } else {
-      print('Failed to load profile: ${response.body}');
+      print('Token found: $token');
     }
-  } catch (e) {
-    print('Error fetching data: $e');
-  }
+
+    final url = Uri.parse('http://localhost:8080/api/v1/dashboard/$role');
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('Data: $data');
+
+        setState(() {
+          dashboardData = {
+            'userName': data['userName'],
+            'deadlines': data['deadlines'],
+            'recommendations': data['recommendations'],
+            'summary': data['summary'],
+          };
+          isLoading = false;
+          _screens.addAll([
+            _buildMainContent(),
+            _buildPlaceholderScreen('Search', Icons.search),
+            _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
+            _buildPlaceholderScreen('Notifications', Icons.notifications),
+            ProfileScreen(),
+          ]);
+        });
+      } else {
+        print('Failed to load profile: ${response.body}');
+      }
+    } catch (e) {
+      print('Error fetching data: $e');
+    }
   }
 }

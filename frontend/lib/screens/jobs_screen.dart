@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'jobdeets_screen.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({Key? key}) : super(key: key);
@@ -46,147 +47,260 @@ class _JobsPageState extends State<JobsPage> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: jobsData.length,
-        itemBuilder: (context, index) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.15),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF6BAF92)),
+            )
+          : jobsData.isEmpty
+          ? Center(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Company Logo + Bookmark
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        height: 36,
-                        width: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            "G",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.teal,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Icon(Icons.bookmark_border, color: Colors.grey[600]),
-                    ],
+                  Icon(
+                    Icons.work_off_outlined,
+                    size: 64,
+                    color: Colors.grey[400],
                   ),
-                  const SizedBox(height: 12),
-                  // Job title
+                  const SizedBox(height: 16),
                   Text(
-                    "Software Engineer",
+                    'No jobs available',
                     style: GoogleFonts.montserrat(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  // Company name
-                  Text(
-                    "Innovate Inc.",
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Location + openings + date
-                  Row(
-                    children: [
-                      Icon(Icons.location_on_outlined,
-                          size: 18, color: Colors.grey[600]),
-                      const SizedBox(width: 4),
-                      Text(
-                        "Remote",
-                        style: TextStyle(
-                          color: Colors.grey[700],
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Icon(Icons.people_outline,
-                          size: 18, color: Colors.grey[600]),
-                      const SizedBox(width: 4),
-                      Text(
-                        "8 Openings",
-                        style: TextStyle(
-                          color: Colors.grey[700],
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    "Deadline: 5 August 2025",
-                    style: TextStyle(
                       color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Apply Now Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      onPressed: () {},
-                      child: Text(
-                        "Apply Now",
-                        style: GoogleFonts.montserrat(
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                          fontSize: 14,
-                        ),
-                      ),
                     ),
                   ),
                 ],
               ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: jobsData.length,
+              itemBuilder: (context, index) {
+                final job = jobsData[index];
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            JobDetailsPage(jobId: job['id'].toString()),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.15),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                height: 36,
+                                width: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    _getCompanyInitial(
+                                      job['company'] ?? 'Company',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  _toggleBookmark(job['id']);
+                                },
+                                child: Icon(
+                                  job['isBookmarked'] == true
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_border,
+                                  color: job['isBookmarked'] == true
+                                      ? primaryColor
+                                      : Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          // Job title
+                          Text(
+                            job['title'] ?? "Job Title",
+                            style: GoogleFonts.montserrat(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          // Company name
+                          Text(
+                            job['company'] ?? "Company Name",
+                            style: GoogleFonts.montserrat(
+                              fontSize: 14,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 18,
+                                color: Colors.grey[600],
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  job['location'] ?? "Location",
+                                  style: TextStyle(
+                                    color: Colors.grey[700],
+                                    fontSize: 13,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Icon(
+                                Icons.people_outline,
+                                size: 18,
+                                color: Colors.grey[600],
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "${job['openings'] ?? 0} Openings",
+                                style: TextStyle(
+                                  color: Colors.grey[700],
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            "Deadline: ${job['deadline'] ?? 'Not specified'}",
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Apply Now Button
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primaryColor,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                              ),
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => JobDetailsPage(
+                                      jobId: job['id'].toString(),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Text(
+                                "Apply Now",
+                                style: GoogleFonts.montserrat(
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
-  
+
+  String _getCompanyInitial(String companyName) {
+    return companyName.isNotEmpty ? companyName[0].toUpperCase() : 'C';
+  }
+
+  void _toggleBookmark(dynamic jobId) {
+    setState(() {
+      for (var job in jobsData) {
+        if (job['id'] == jobId) {
+          job['isBookmarked'] = !(job['isBookmarked'] ?? false);
+          break;
+        }
+      }
+    });
+
+    _saveBookmarkStatus(jobId);
+  }
+
+  Future<void> _saveBookmarkStatus(dynamic jobId) async {
+    // final token = await getToken();
+    // if (token.isEmpty) return;
+
+    // final url = Uri.parse('http://localhost:8080/api/v1/student/jobs/$jobId/bookmark');
+
+    // try {
+    //   final response = await http.post(
+    //     url,
+    //     headers: {
+    //       'Content-Type': 'application/json',
+    //       'Authorization': 'Bearer $token',
+    //     },
+    //   );
+
+    //   if (response.statusCode == 200) {
+    print('Bookmark status updated successfully');
+    //   }
+    // } catch (e) {
+    //   print('Error updating bookmark: $e');
+    // }
+  }
+
   Future<String> getToken() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
   }
+
   Future<void> fetchJobs() async {
     final token = await getToken();
     if (token.isEmpty) {
       print('No token found');
+      setState(() {
+        isLoading = false;
+      });
       return;
     } else {
       print('Token found: $token');
@@ -194,24 +308,34 @@ class _JobsPageState extends State<JobsPage> {
 
     final url = Uri.parse('http://localhost:8080/api/v1/student/jobs');
 
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
-    if (response.statusCode == 200) {
-    final data = jsonDecode(response.body);
-    print('Data: $data');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('Data: $data');
 
-    setState(() {
-      jobsData = data;
-      isLoading = false;
-    });
-  } else {
-    print('Failed to load profile: ${response.body}');
-  }
+        setState(() {
+          jobsData = data;
+          isLoading = false;
+        });
+      } else {
+        print('Failed to load jobs: ${response.body}');
+        setState(() {
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('Error fetching jobs: $e');
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 }
