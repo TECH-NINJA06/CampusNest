@@ -4,6 +4,7 @@ import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'editProf_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -43,8 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             children: [
               CustomAppHeader(
-                onProfileTap:
-                    () {},
+                onProfileTap: () {},
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
@@ -128,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                        '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
+                      '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
                       style: GoogleFonts.montserrat(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -136,9 +136,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _infoChip('${profileData?['department'] ?? 'Loading...'}', Icons.school),
+                    _infoChip(
+                      '${profileData?['department'] ?? 'Loading...'}',
+                      Icons.school,
+                    ),
                     const SizedBox(height: 4),
-                    _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
+                    _infoChip(
+                      'CGPA: ${profileData?["cgpa"] ?? "N/A"}',
+                      Icons.star,
+                    ),
                   ],
                 ),
               ),
@@ -186,7 +192,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EditProfilePage(),
+                ),
+              );
+            },
             icon: Icon(Icons.edit, size: 18),
             label: Text('Edit Profile'),
             style: ElevatedButton.styleFrom(
@@ -452,34 +465,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 16),
-            Wrap(
+          Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
               if (isLoading)
-              _skillChip('Loading...', 0.5)
+                _skillChip('Loading...', 0.5)
               else if ((profileData?['skills'] as List<dynamic>? ?? []).isEmpty)
-              _skillChip('No skills found', 0.3)
+                _skillChip('No skills found', 0.3)
               else
-              ...((profileData?['skills'] as List<dynamic>? ?? []).map<Widget>((s) {
-                if (s is String) {
-                return _skillChip(s, 0.8); 
-                }
-                if (s is Map) {
-                final name = s['name']?.toString() ?? 'Skill';
-                final raw = s['proficiency'];
-                double prof = 0.8;
-                if (raw is num) {
-                  prof = raw.toDouble();
-                  if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
-                  prof = prof.clamp(0.0, 1.0);
-                }
-                return _skillChip(name, prof);
-                }
-                return const SizedBox.shrink();
-              }).toList()),
+                ...((profileData?['skills'] as List<dynamic>? ?? [])
+                    .map<Widget>((s) {
+                      if (s is String) {
+                        return _skillChip(s, 0.8);
+                      }
+                      if (s is Map) {
+                        final name = s['name']?.toString() ?? 'Skill';
+                        final raw = s['proficiency'];
+                        double prof = 0.8;
+                        if (raw is num) {
+                          prof = raw.toDouble();
+                          if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
+                          prof = prof.clamp(0.0, 1.0);
+                        }
+                        return _skillChip(name, prof);
+                      }
+                      return const SizedBox.shrink();
+                    })
+                    .toList()),
             ],
-            ),
+          ),
           const SizedBox(height: 16),
           Container(
             padding: EdgeInsets.all(12),
@@ -749,22 +764,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (response.statusCode == 200) {
-    final data = jsonDecode(response.body);
-    print('Data: $data');
+      final data = jsonDecode(response.body);
+      print('Data: $data');
 
-    setState(() {
-      profileData = {
-        "firstName": data["firstName"] ?? "John",
-        "lastName": data["lastName"] ?? "Doe",
-        "email": data["email"] ?? "johndoe@example.com",
-        "cgpa": data["cgpa"] ?? 8.0,
-        "skills": data["skills"] ?? ["Flutter", "Go"],
-        "resumeLink": data["resumeLink"] ?? "https://placeholder/resume.pdf",
-      };
-      isLoading = false;
-    });
-  } else {
-    print('Failed to load profile: ${response.body}');
-  }
+      setState(() {
+        profileData = {
+          "firstName": data["firstName"] ?? "John",
+          "lastName": data["lastName"] ?? "Doe",
+          "email": data["email"] ?? "johndoe@example.com",
+          "cgpa": data["cgpa"] ?? 8.0,
+          "skills": data["skills"] ?? ["Flutter", "Go"],
+          "resumeLink": data["resumeLink"] ?? "https://placeholder/resume.pdf",
+        };
+        isLoading = false;
+      });
+    } else {
+      print('Failed to load profile: ${response.body}');
+    }
   }
 }
