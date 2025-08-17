@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:frontend/jobservice.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -244,9 +245,10 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  DateFormat(
-                                    'd MMMM yyyy',
-                                  ).format(DateTime.parse(jobDetails!['deadline'])) ?? 'Not specified',
+                                  DateFormat('d MMMM yyyy').format(
+                                        DateTime.parse(jobDetails!['deadline']),
+                                      ) ??
+                                      'Not specified',
                                   style: GoogleFonts.montserrat(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -322,31 +324,29 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
+                      onPressed: () async {
+                        await JobApplicationService.applyForJob(
+                          context,
+                          jobDetails?['ID'],
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
+                        backgroundColor: Colors.teal,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        elevation: 2,
+                        padding: EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 24,
+                        ),
                       ),
-                      onPressed: isApplying ? null : _applyForJob,
-                      child: isApplying
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Text(
-                              "Apply Now",
-                              style: GoogleFonts.montserrat(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
+                      child: Text(
+                        "Apply Now",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -501,9 +501,11 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        print(data);
 
         setState(() {
           jobDetails = {
+            'ID': data['ID'],
             'title': data['Position'],
             'company': data['CompanyName']?['Name'] ?? '',
             'location': data['Location'] ?? 'Not specified',
