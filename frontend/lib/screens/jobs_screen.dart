@@ -79,11 +79,12 @@ class _JobsPageState extends State<JobsPage> {
                 final job = jobsData[index];
                 return GestureDetector(
                   onTap: () {
+                    print('Navigating to job details for job ID: ${job['ID']}');
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) =>
-                            JobDetailsPage(jobId: job['id'].toString()),
+                            JobDetailsPage(jobId: job['ID'].toString()),
                       ),
                     );
                   },
