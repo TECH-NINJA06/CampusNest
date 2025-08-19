@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/screens/TPO_dash.dart';
+import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/screens/recruiter_dash.dart';
-import 'package:frontend/screens/stud_dash.dart';
+import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthCheck extends StatefulWidget {

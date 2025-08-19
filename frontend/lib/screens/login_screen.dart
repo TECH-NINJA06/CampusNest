@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/screens/stud_dash.dart';
+import 'package:frontend/tpo_screens/tpo_dash.dart';
+import 'package:frontend/screens/recruiter_dash.dart';
+import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -58,10 +60,29 @@ class _LoginScreenState extends State<LoginScreen> {
           context,
         ).showSnackBar(const SnackBar(content: Text('Login Successful')));
 
+        if (role == 'student') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+          );
+        } else if (role == 'tpo') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => TPODashboardScreen()),
+          );
+        } else if (role == 'rec') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
+          );
+        }
+      else {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
         );
+      }
+
       } else {
         print('Login failed: ${response.body}');
         ScaffoldMessenger.of(
@@ -164,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildUserTypeCard('Student', '👨‍🎓'),
-                  _buildUserTypeCard('Admin', '👨‍💼'),
+                  _buildUserTypeCard('TPO', '👨‍💼'),
                   _buildUserTypeCard('Recruiter', '👨‍💻'),
                 ],
               ),
