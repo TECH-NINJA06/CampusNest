@@ -19,7 +19,6 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
 
   Future<void> _pickAndUploadResume() async {
     try {
-      // Pick a PDF file
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
@@ -34,9 +33,8 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
         _result = null;
       });
 
-      // Upload to Cloudinary
-      String cloudName = "<your_cloud_name>";
-      String uploadPreset = "<your_unsigned_upload_preset>";
+      String cloudName = "dd6jsu194";
+      String uploadPreset = "dbms_project";
 
       FormData formData = FormData.fromMap({
         "file": await MultipartFile.fromFile(file.path),
@@ -51,7 +49,6 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
       if (response.statusCode == 200) {
         String fileUrl = response.data["secure_url"];
 
-        // Call Flask API with URL
         var flaskResponse = await http.post(
           Uri.parse("http://localhost:5000/resume"), 
           headers: {"Content-Type": "application/json"},
