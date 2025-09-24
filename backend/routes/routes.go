@@ -38,7 +38,36 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
 		{
-			// tpoRoutes.POST("/notifications", notifController.SendNotification)
+			// Original quick actions
+			tpoRoutes.POST("/drives", dashboardController.CreateDrive)
+			tpoRoutes.POST("/notifications", dashboardController.SendNotification)
+			tpoRoutes.POST("/reports", dashboardController.GenerateReport)
+
+			// Manage Drives/Jobs functionality
+			tpoRoutes.GET("/drives", dashboardController.GetAllDrives)
+			tpoRoutes.GET("/drives/:driveId", dashboardController.GetDriveDetails)
+			tpoRoutes.GET("/drives/:driveId/applications", dashboardController.GetDriveApplications)
+			tpoRoutes.PUT("/drives/:driveId/status", dashboardController.UpdateDriveStatus)
+
+			// Advanced Analytics & Reports
+			tpoRoutes.GET("/analytics/company-placements", dashboardController.GetCompanyWisePlacements)
+			tpoRoutes.GET("/analytics/salary", dashboardController.GetSalaryAnalytics)
+			tpoRoutes.GET("/analytics/trends", dashboardController.GetPlacementTrends)
+			tpoRoutes.GET("/reports/export", dashboardController.ExportReport)
+
+			// Enhanced Notifications
+			tpoRoutes.GET("/notifications/audiences", dashboardController.GetNotificationAudiences)
+			tpoRoutes.POST("/notifications/preview", dashboardController.PreviewNotification)
+			tpoRoutes.GET("/notifications/history", dashboardController.GetNotificationHistory)
+		}
+
+		// Recruiter Portal
+		recruiterRoutes := api.Group("/recruiter")
+		recruiterRoutes.Use(middleware.AuthMiddleware("rec"))
+		{
+			recruiterRoutes.GET("/candidates", dashboardController.GetRecruiterCandidates)
+			recruiterRoutes.GET("/resumes/download-all", dashboardController.DownloadAllResumes)
+			recruiterRoutes.GET("/job-drives", dashboardController.GetCompanyJobDrives)
 		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "rec"))

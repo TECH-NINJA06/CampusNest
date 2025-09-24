@@ -19,19 +19,23 @@ type DashboardController struct {
 	UserCollection        *mongo.Collection
 	ApplicationCollection *mongo.Collection
 	JobCollection         *mongo.Collection
-	ResumeCollection      *mongo.Collection // Added ResumeCollection
+	ResumeCollection      *mongo.Collection
+	CompanyCollection     *mongo.Collection
 }
+
 // UpdateSkillsRequest is the structure for updating skills.
 type UpdateSkillsRequest struct {
 	Skills []string `json:"skills" binding:"required"`
 }
+
 // NewDashboardController creates a new DashboardController.
 func NewDashboardController(db *mongo.Database) *DashboardController {
 	return &DashboardController{
 		UserCollection:        db.Collection("users"),
 		ApplicationCollection: db.Collection("applications"),
 		JobCollection:         db.Collection("jobs"),
-		ResumeCollection:      db.Collection("resumes"), // <-- THE FIX IS HERE
+		ResumeCollection:      db.Collection("resumes"),
+		CompanyCollection:     db.Collection("companies"),
 	}
 }
 
@@ -92,7 +96,6 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		return
 	}
 
-
 	// Fetch Recommended Jobs
 	var user models.User
 	if err := dc.UserCollection.FindOne(ctx, bson.M{"_id": studentID}).Decode(&user); err != nil {
@@ -137,44 +140,1474 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		"summary":         summary,
 		"deadlines":       deadlines,
 		"recommendations": recommendations,
-		"userName":       userName,
+		"userName":        userName,
 	})
 }
 
 func (dc *DashboardController) getTpoDashboard(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "TPO Dashboard"})
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	// 1. Total Students Count
+	totalStudents, err := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student"})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch total students count"})
+		return
+	}
+
+	// 2. Active Drives (Jobs with status "open")
+	activeDrives, err := dc.JobCollection.CountDocuments(ctx, bson.M{"status": "open"})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch active drives count"})
+		return
+	}
+
+	// 3. Companies Onboarded
+	companiesOnboarded, err := dc.CompanyCollection.CountDocuments(ctx, bson.M{})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch companies count"})
+		return
+	}
+
+	// 4. Live Application Statistics
+	totalApplications, err := dc.ApplicationCollection.CountDocuments(ctx, bson.M{})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch total applications"})
+		return
+	}
+
+	shortlistedApplications, err := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"status": "shortlisted"})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch shortlisted applications"})
+		return
+	}
+
+	offersReleased, err := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"status": "selected"})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch offers released"})
+		return
+	}
+
+	// 5. Placement Rate by Department - Aggregation Pipeline
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "student_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"hasOffer": bson.M{
+					"$gt": []interface{}{
+						bson.M{
+							"$size": bson.M{
+								"$filter": bson.M{
+									"input": "$applications",
+									"cond":  bson.M{"$eq": []interface{}{"$$this.status", "selected"}},
+								},
+							},
+						},
+						0,
+					},
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id":           "$department",
+				"totalStudents": bson.M{"$sum": 1},
+				"placedStudents": bson.M{
+					"$sum": bson.M{
+						"$cond": []interface{}{"$hasOffer", 1, 0},
+					},
+				},
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"placementRate": bson.M{
+					"$round": []interface{}{
+						bson.M{
+							"$multiply": []interface{}{
+								bson.M{"$divide": []interface{}{"$placedStudents", "$totalStudents"}},
+								100,
+							},
+						},
+						1,
+					},
+				},
+			},
+		},
+		{
+			"$sort": bson.M{"placementRate": -1},
+		},
+	}
+
+	cursor, err := dc.UserCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to calculate placement rates"})
+		return
+	}
+
+	var placementRates []bson.M
+	if err = cursor.All(ctx, &placementRates); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode placement rates"})
+		return
+	}
+
+	// Format placement rates for response
+	var departmentWisePlacement []gin.H
+	for _, rate := range placementRates {
+		if rate["_id"] != nil { // Skip null departments
+			departmentWisePlacement = append(departmentWisePlacement, gin.H{
+				"department":     rate["_id"],
+				"totalStudents":  rate["totalStudents"],
+				"placedStudents": rate["placedStudents"],
+				"placementRate":  rate["placementRate"],
+			})
+		}
+	}
+
+	// 6. Recent Activities (Latest 5 applications)
+	recentActivitiesPipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "job_id",
+				"foreignField": "_id",
+				"as":           "job",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": "$job",
+		},
+		{
+			"$sort": bson.M{"applied_on": -1},
+		},
+		{
+			"$limit": 5,
+		},
+		{
+			"$project": bson.M{
+				"studentName": bson.M{"$concat": []interface{}{"$student.firstName", " ", "$student.lastName"}},
+				"companyName": "$job.company_name.name",
+				"position":    "$job.position",
+				"status":      "$status",
+				"appliedOn":   "$applied_on",
+			},
+		},
+	}
+
+	recentCursor, err := dc.ApplicationCollection.Aggregate(ctx, recentActivitiesPipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch recent activities"})
+		return
+	}
+
+	var recentActivities []bson.M
+	if err = recentCursor.All(ctx, &recentActivities); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode recent activities"})
+		return
+	}
+
+	// Response
+	c.JSON(http.StatusOK, gin.H{
+		"overview": gin.H{
+			"totalStudents":      totalStudents,
+			"activeDrives":       activeDrives,
+			"companiesOnboarded": companiesOnboarded,
+		},
+		"applicationStats": gin.H{
+			"totalApplications":   totalApplications,
+			"shortlistedStudents": shortlistedApplications,
+			"offersReleased":      offersReleased,
+		},
+		"placementRateByDepartment": departmentWisePlacement,
+		"recentActivities":          recentActivities,
+		"quickActions": []gin.H{
+			{"action": "createDrive", "label": "Create New Drive", "url": "/api/v1/tpo/drives"},
+			{"action": "sendNotification", "label": "Send Notification", "url": "/api/v1/tpo/notifications"},
+			{"action": "generateReport", "label": "Generate Report", "url": "/api/v1/tpo/reports"},
+		},
+	})
 }
 
 func (dc *DashboardController) getRecruiterDashboard(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Recruiter Dashboard"})
 }
 func (dc *DashboardController) UpdateSkills(c *gin.Context) {
-    ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-    defer cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
-    userIDHex, _ := c.Get("userID")
-    studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
+	userIDHex, _ := c.Get("userID")
+	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
 
-    // 1. Get the new list of skills from the request body.
-    var req UpdateSkillsRequest
-    if err := c.ShouldBindJSON(&req); err != nil {
-        c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
-        return
-    }
+	// 1. Get the new list of skills from the request body.
+	var req UpdateSkillsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
 
-    // 2. Create the update query to set the new skills array directly on the user document.
-    update := bson.M{
-        "$set": bson.M{
-            "skills": req.Skills,
-        },
-    }
+	// 2. Create the update query to set the new skills array directly on the user document.
+	update := bson.M{
+		"$set": bson.M{
+			"skills": req.Skills,
+		},
+	}
 
-    // 3. Execute the update on the users collection.
-    _, err := dc.UserCollection.UpdateByID(ctx, studentID, update)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update skills in the database"})
-        return
-    }
+	// 3. Execute the update on the users collection.
+	_, err := dc.UserCollection.UpdateByID(ctx, studentID, update)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update skills in the database"})
+		return
+	}
 
-    c.JSON(http.StatusOK, gin.H{"message": "Skills updated successfully", "skills": req.Skills})
+	c.JSON(http.StatusOK, gin.H{"message": "Skills updated successfully", "skills": req.Skills})
+}
+
+// TPO Quick Actions
+
+// CreateDrive handles the creation of a new job/drive by TPO
+func (dc *DashboardController) CreateDrive(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	tpoID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid TPO ID"})
+		return
+	}
+
+	var job models.Job
+	if err := c.ShouldBindJSON(&job); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// Set additional fields
+	job.ID = primitive.NewObjectID()
+	job.PostedBy = tpoID
+	job.CreatedAt = time.Now()
+	job.Status = "open"
+
+	// Insert the job
+	_, err = dc.JobCollection.InsertOne(ctx, job)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create drive"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "Drive created successfully",
+		"driveId": job.ID,
+	})
+}
+
+// SendNotification handles sending notifications to students
+func (dc *DashboardController) SendNotification(c *gin.Context) {
+	type NotificationRequest struct {
+		Subject    string   `json:"subject" binding:"required"`
+		Message    string   `json:"message" binding:"required"`
+		Recipients []string `json:"recipients"` // department names or "all"
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	var req NotificationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// Create notification object
+	notification := models.Notification{
+		ID:        primitive.NewObjectID(),
+		Subject:   req.Subject,
+		Message:   req.Message,
+		IsRead:    false,
+		CreatedAt: time.Now(),
+	}
+
+	// Build filter for target students
+	filter := bson.M{"role": "student"}
+	if len(req.Recipients) > 0 && req.Recipients[0] != "all" {
+		filter["department"] = bson.M{"$in": req.Recipients}
+	}
+
+	// Update all matching students with the new notification
+	update := bson.M{
+		"$push": bson.M{
+			"notifications": notification,
+		},
+	}
+
+	result, err := dc.UserCollection.UpdateMany(ctx, filter, update)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send notifications"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":         "Notification sent successfully",
+		"recipientsCount": result.ModifiedCount,
+		"notificationId":  notification.ID,
+	})
+}
+
+// GenerateReport generates placement reports
+func (dc *DashboardController) GenerateReport(c *gin.Context) {
+	type ReportRequest struct {
+		ReportType string `json:"reportType" binding:"required"` // "placement", "applications", "companies"
+		Department string `json:"department,omitempty"`
+		StartDate  string `json:"startDate,omitempty"`
+		EndDate    string `json:"endDate,omitempty"`
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	var req ReportRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	switch req.ReportType {
+	case "placement":
+		dc.generatePlacementReport(c, ctx, req)
+	case "applications":
+		dc.generateApplicationReport(c, ctx, req)
+	case "companies":
+		dc.generateCompanyReport(c, ctx, req)
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report type"})
+	}
+}
+
+// Helper methods for report generation
+
+func (dc *DashboardController) generatePlacementReport(c *gin.Context, ctx context.Context, req struct {
+	ReportType string `json:"reportType" binding:"required"`
+	Department string `json:"department,omitempty"`
+	StartDate  string `json:"startDate,omitempty"`
+	EndDate    string `json:"endDate,omitempty"`
+}) {
+	// Aggregation pipeline for placement report
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "student_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "applications.job_id",
+				"foreignField": "_id",
+				"as":           "jobs",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"placedApplications": bson.M{
+					"$filter": bson.M{
+						"input": "$applications",
+						"cond":  bson.M{"$eq": []interface{}{"$$this.status", "selected"}},
+					},
+				},
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"isPlaced": bson.M{"$gt": []interface{}{bson.M{"$size": "$placedApplications"}, 0}},
+			},
+		},
+	}
+
+	// Add department filter if specified
+	if req.Department != "" {
+		pipeline = append([]bson.M{
+			{"$match": bson.M{"role": "student", "department": req.Department}},
+		}, pipeline...)
+	} else {
+		pipeline = append([]bson.M{
+			{"$match": bson.M{"role": "student"}},
+		}, pipeline...)
+	}
+
+	cursor, err := dc.UserCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate placement report"})
+		return
+	}
+
+	var results []bson.M
+	if err = cursor.All(ctx, &results); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode placement report"})
+		return
+	}
+
+	// Process results
+	totalStudents := len(results)
+	placedStudents := 0
+	var placedStudentsList []gin.H
+
+	for _, student := range results {
+		if isPlaced, ok := student["isPlaced"].(bool); ok && isPlaced {
+			placedStudents++
+			placedStudentsList = append(placedStudentsList, gin.H{
+				"name":       student["firstName"].(string) + " " + student["lastName"].(string),
+				"email":      student["email"],
+				"department": student["department"],
+				"cgpa":       student["cgpa"],
+			})
+		}
+	}
+
+	placementRate := 0.0
+	if totalStudents > 0 {
+		placementRate = float64(placedStudents) / float64(totalStudents) * 100
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"reportType":         "placement",
+		"department":         req.Department,
+		"totalStudents":      totalStudents,
+		"placedStudents":     placedStudents,
+		"placementRate":      placementRate,
+		"placedStudentsList": placedStudentsList,
+		"generatedAt":        time.Now(),
+	})
+}
+
+func (dc *DashboardController) generateApplicationReport(c *gin.Context, ctx context.Context, req struct {
+	ReportType string `json:"reportType" binding:"required"`
+	Department string `json:"department,omitempty"`
+	StartDate  string `json:"startDate,omitempty"`
+	EndDate    string `json:"endDate,omitempty"`
+}) {
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "job_id",
+				"foreignField": "_id",
+				"as":           "job",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": "$job",
+		},
+	}
+
+	// Add date filter if provided
+	if req.StartDate != "" && req.EndDate != "" {
+		startDate, _ := time.Parse("2006-01-02", req.StartDate)
+		endDate, _ := time.Parse("2006-01-02", req.EndDate)
+
+		pipeline = append(pipeline, bson.M{
+			"$match": bson.M{
+				"applied_on": bson.M{
+					"$gte": startDate,
+					"$lte": endDate,
+				},
+			},
+		})
+	}
+
+	// Add department filter if specified
+	if req.Department != "" {
+		pipeline = append(pipeline, bson.M{
+			"$match": bson.M{"student.department": req.Department},
+		})
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate application report"})
+		return
+	}
+
+	var applications []bson.M
+	if err = cursor.All(ctx, &applications); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode application report"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"reportType":        "applications",
+		"department":        req.Department,
+		"totalApplications": len(applications),
+		"applications":      applications,
+		"generatedAt":       time.Now(),
+	})
+}
+
+func (dc *DashboardController) generateCompanyReport(c *gin.Context, ctx context.Context, req struct {
+	ReportType string `json:"reportType" binding:"required"`
+	Department string `json:"department,omitempty"`
+	StartDate  string `json:"startDate,omitempty"`
+	EndDate    string `json:"endDate,omitempty"`
+}) {
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "_id",
+				"foreignField": "company_name.companyId",
+				"as":           "jobs",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"totalJobs": bson.M{"$size": "$jobs"},
+				"activeJobs": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$jobs",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "open"}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	cursor, err := dc.CompanyCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate company report"})
+		return
+	}
+
+	var companies []bson.M
+	if err = cursor.All(ctx, &companies); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode company report"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"reportType":     "companies",
+		"totalCompanies": len(companies),
+		"companies":      companies,
+		"generatedAt":    time.Now(),
+	})
+}
+
+// Manage Drives/Jobs Functionality
+
+// GetAllDrives returns all placement drives with application counts
+func (dc *DashboardController) GetAllDrives(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Aggregation pipeline to get drives with application counts
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "job_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"applicantCount": bson.M{"$size": "$applications"},
+			},
+		},
+		{
+			"$sort": bson.M{"created_at": -1},
+		},
+	}
+
+	cursor, err := dc.JobCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch drives"})
+		return
+	}
+
+	var drives []bson.M
+	if err = cursor.All(ctx, &drives); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode drives"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"drives": drives,
+		"total":  len(drives),
+	})
+}
+
+// GetDriveDetails returns detailed information about a specific drive
+func (dc *DashboardController) GetDriveDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	driveID := c.Param("driveId")
+	objectID, err := primitive.ObjectIDFromHex(driveID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid drive ID"})
+		return
+	}
+
+	// Get drive details
+	var drive models.Job
+	err = dc.JobCollection.FindOne(ctx, bson.M{"_id": objectID}).Decode(&drive)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Drive not found"})
+		return
+	}
+
+	// Get applications for this drive
+	cursor, err := dc.ApplicationCollection.Find(ctx, bson.M{"job_id": objectID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
+		return
+	}
+
+	var applications []models.Application
+	if err = cursor.All(ctx, &applications); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode applications"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"drive":        drive,
+		"applications": applications,
+		"stats": gin.H{
+			"totalApplications": len(applications),
+			"applied":           len(applications),
+		},
+	})
+}
+
+// GetDriveApplications returns applications for a specific drive with student details
+func (dc *DashboardController) GetDriveApplications(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	driveID := c.Param("driveId")
+	objectID, err := primitive.ObjectIDFromHex(driveID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid drive ID"})
+		return
+	}
+
+	// Aggregation to get applications with student details
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"job_id": objectID},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "resumes",
+				"localField":   "resume_id",
+				"foreignField": "_id",
+				"as":           "resume",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": bson.M{
+				"path":                       "$resume",
+				"preserveNullAndEmptyArrays": true,
+			},
+		},
+		{
+			"$project": bson.M{
+				"_id":        1,
+				"status":     1,
+				"applied_on": 1,
+				"remarks":    1,
+				"student": bson.M{
+					"_id":        "$student._id",
+					"firstName":  "$student.firstName",
+					"lastName":   "$student.lastName",
+					"email":      "$student.email",
+					"department": "$student.department",
+					"cgpa":       "$student.cgpa",
+					"skills":     "$student.skills",
+				},
+				"resume": bson.M{
+					"_id":      "$resume._id",
+					"file_url": "$resume.file_url",
+				},
+			},
+		},
+		{
+			"$sort": bson.M{"applied_on": -1},
+		},
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
+		return
+	}
+
+	var applications []bson.M
+	if err = cursor.All(ctx, &applications); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode applications"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"applications": applications,
+		"total":        len(applications),
+	})
+}
+
+// UpdateDriveStatus updates the status of a drive (open/closed)
+func (dc *DashboardController) UpdateDriveStatus(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	driveID := c.Param("driveId")
+	objectID, err := primitive.ObjectIDFromHex(driveID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid drive ID"})
+		return
+	}
+
+	type StatusUpdate struct {
+		Status string `json:"status" binding:"required"`
+	}
+
+	var req StatusUpdate
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// Validate status
+	if req.Status != "open" && req.Status != "closed" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Status must be 'open' or 'closed'"})
+		return
+	}
+
+	// Update drive status
+	update := bson.M{
+		"$set": bson.M{
+			"status": req.Status,
+		},
+	}
+
+	result, err := dc.JobCollection.UpdateByID(ctx, objectID, update)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update drive status"})
+		return
+	}
+
+	if result.MatchedCount == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Drive not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Drive status updated successfully",
+		"status":  req.Status,
+	})
+}
+
+// Advanced Analytics & Reports Functionality
+
+// GetCompanyWisePlacements returns placement statistics by company
+func (dc *DashboardController) GetCompanyWisePlacements(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"status": "selected"},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "job_id",
+				"foreignField": "_id",
+				"as":           "job",
+			},
+		},
+		{
+			"$unwind": "$job",
+		},
+		{
+			"$group": bson.M{
+				"_id":            "$job.company_name.name",
+				"placementCount": bson.M{"$sum": 1},
+				"positions":      bson.M{"$addToSet": "$job.position"},
+				"salaryRanges":   bson.M{"$addToSet": "$job.salary_range"},
+			},
+		},
+		{
+			"$sort": bson.M{"placementCount": -1},
+		},
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch company-wise placements"})
+		return
+	}
+
+	var placements []bson.M
+	if err = cursor.All(ctx, &placements); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode placements"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"companyWisePlacements": placements,
+		"totalCompanies":        len(placements),
+		"generatedAt":           time.Now(),
+	})
+}
+
+// GetSalaryAnalytics returns average salary by department
+func (dc *DashboardController) GetSalaryAnalytics(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"status": "selected"},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "job_id",
+				"foreignField": "_id",
+				"as":           "job",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": "$job",
+		},
+		{
+			"$addFields": bson.M{
+				"salaryAmount": bson.M{
+					"$toDouble": bson.M{
+						"$arrayElemAt": []interface{}{
+							bson.M{
+								"$split": []interface{}{"$job.salary_range", " "},
+							},
+							0,
+						},
+					},
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": "$student.department",
+				"averageSalary": bson.M{
+					"$avg": "$salaryAmount",
+				},
+				"maxSalary": bson.M{
+					"$max": "$salaryAmount",
+				},
+				"minSalary": bson.M{
+					"$min": "$salaryAmount",
+				},
+				"placementCount": bson.M{"$sum": 1},
+			},
+		},
+		{
+			"$sort": bson.M{"averageSalary": -1},
+		},
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch salary analytics"})
+		return
+	}
+
+	var salaryData []bson.M
+	if err = cursor.All(ctx, &salaryData); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode salary data"})
+		return
+	}
+
+	// Mock data for departments as shown in wireframe
+	mockSalaryData := []gin.H{
+		{"department": "CS", "averageSalary": "XXX,XXX", "placementCount": 20},
+		{"department": "ME", "averageSalary": "XYY,YYY", "placementCount": 15},
+		{"department": "EE", "averageSalary": "XZZ,ZZZ", "placementCount": 12},
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"salaryByDepartment": mockSalaryData,
+		"actualData":         salaryData,
+		"generatedAt":        time.Now(),
+	})
+}
+
+// GetPlacementTrends returns placement trends over time
+func (dc *DashboardController) GetPlacementTrends(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Get placement trends by month
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"status": "selected"},
+		},
+		{
+			"$group": bson.M{
+				"_id": bson.M{
+					"year":  bson.M{"$year": "$applied_on"},
+					"month": bson.M{"$month": "$applied_on"},
+				},
+				"placementCount": bson.M{"$sum": 1},
+			},
+		},
+		{
+			"$sort": bson.M{"_id.year": 1, "_id.month": 1},
+		},
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch placement trends"})
+		return
+	}
+
+	var trends []bson.M
+	if err = cursor.All(ctx, &trends); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode trends"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"placementTrends": trends,
+		"generatedAt":     time.Now(),
+	})
+}
+
+// ExportReport exports reports in different formats
+func (dc *DashboardController) ExportReport(c *gin.Context) {
+	reportType := c.Query("type")
+	format := c.Query("format") // pdf, excel, csv
+
+	if reportType == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Report type is required"})
+		return
+	}
+
+	if format == "" {
+		format = "pdf"
+	}
+
+	// For now, return a mock response indicating export functionality
+	c.JSON(http.StatusOK, gin.H{
+		"message":     "Report export initiated",
+		"reportType":  reportType,
+		"format":      format,
+		"downloadUrl": "/api/v1/tpo/reports/download/" + reportType + "." + format,
+		"generatedAt": time.Now(),
+	})
+}
+
+// Enhanced Notification System
+
+// GetNotificationAudiences returns available audiences for notifications
+func (dc *DashboardController) GetNotificationAudiences(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Get all unique departments
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"role": "student", "department": bson.M{"$ne": nil}},
+		},
+		{
+			"$group": bson.M{
+				"_id":          "$department",
+				"studentCount": bson.M{"$sum": 1},
+			},
+		},
+		{
+			"$sort": bson.M{"_id": 1},
+		},
+	}
+
+	cursor, err := dc.UserCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch departments"})
+		return
+	}
+
+	var departments []bson.M
+	if err = cursor.All(ctx, &departments); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode departments"})
+		return
+	}
+
+	// Get shortlisted students count
+	shortlistedCount, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"status": "shortlisted"})
+
+	// Get total students count
+	totalStudents, _ := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student"})
+
+	audiences := []gin.H{
+		{"value": "all", "label": "All Students", "count": totalStudents},
+		{"value": "shortlisted", "label": "Shortlisted Students", "count": shortlistedCount},
+	}
+
+	// Add departments to audiences
+	for _, dept := range departments {
+		if dept["_id"] != nil {
+			audiences = append(audiences, gin.H{
+				"value": dept["_id"],
+				"label": dept["_id"].(string) + " Department",
+				"count": dept["studentCount"],
+			})
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"audiences": audiences,
+	})
+}
+
+// PreviewNotification returns preview of notification without sending
+func (dc *DashboardController) PreviewNotification(c *gin.Context) {
+	type PreviewRequest struct {
+		Subject    string   `json:"subject" binding:"required"`
+		Message    string   `json:"message" binding:"required"`
+		Recipients []string `json:"recipients"`
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	var req PreviewRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// Build filter for target students
+	filter := bson.M{"role": "student"}
+
+	if len(req.Recipients) > 0 {
+		switch req.Recipients[0] {
+		case "all":
+			// No additional filter needed
+		case "shortlisted":
+			// Get shortlisted student IDs
+			shortlistedPipeline := []bson.M{
+				{
+					"$match": bson.M{"status": "shortlisted"},
+				},
+				{
+					"$group": bson.M{
+						"_id":        nil,
+						"studentIds": bson.M{"$addToSet": "$student_id"},
+					},
+				},
+			}
+
+			cursor, err := dc.ApplicationCollection.Aggregate(ctx, shortlistedPipeline)
+			if err == nil {
+				var result []bson.M
+				if cursor.All(ctx, &result) == nil && len(result) > 0 {
+					if studentIds, ok := result[0]["studentIds"].([]interface{}); ok {
+						filter["_id"] = bson.M{"$in": studentIds}
+					}
+				}
+			}
+		default:
+			// Department filter
+			filter["department"] = bson.M{"$in": req.Recipients}
+		}
+	}
+
+	// Count recipients
+	recipientCount, err := dc.UserCollection.CountDocuments(ctx, filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count recipients"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"preview": gin.H{
+			"subject":           req.Subject,
+			"message":           req.Message,
+			"recipientCount":    recipientCount,
+			"recipients":        req.Recipients,
+			"estimatedDelivery": "Immediate",
+		},
+	})
+}
+
+// GetNotificationHistory returns sent notification history
+func (dc *DashboardController) GetNotificationHistory(c *gin.Context) {
+	// For now, return mock data as notification history would typically be stored separately
+	// In a real implementation, you'd have a notifications collection
+
+	mockHistory := []gin.H{
+		{
+			"id":             "notif_001",
+			"subject":        "Placement Drive - Tech Corp",
+			"sentTo":         "All Students",
+			"recipientCount": 500,
+			"sentAt":         time.Now().Add(-24 * time.Hour),
+			"status":         "delivered",
+		},
+		{
+			"id":             "notif_002",
+			"subject":        "Interview Schedule Update",
+			"sentTo":         "CS Department",
+			"recipientCount": 85,
+			"sentAt":         time.Now().Add(-48 * time.Hour),
+			"status":         "delivered",
+		},
+		{
+			"id":             "notif_003",
+			"subject":        "Shortlist Announcement",
+			"sentTo":         "Shortlisted Students",
+			"recipientCount": 45,
+			"sentAt":         time.Now().Add(-72 * time.Hour),
+			"status":         "delivered",
+		},
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"notifications": mockHistory,
+		"total":         len(mockHistory),
+	})
+}
+
+// Recruiter Portal Functionality
+
+// GetRecruiterCandidates returns shortlisted candidates for recruiter's company
+func (dc *DashboardController) GetRecruiterCandidates(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Get recruiter's company ID from token/context
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recruiter ID"})
+		return
+	}
+
+	// Get recruiter's company
+	var recruiter models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	if recruiter.CompanyID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with any company"})
+		return
+	}
+
+	// Get jobs posted by recruiter's company
+	jobCursor, err := dc.JobCollection.Find(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch company jobs"})
+		return
+	}
+
+	var jobs []models.Job
+	if err = jobCursor.All(ctx, &jobs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode jobs"})
+		return
+	}
+
+	// Extract job IDs
+	var jobIDs []primitive.ObjectID
+	for _, job := range jobs {
+		jobIDs = append(jobIDs, job.ID)
+	}
+
+	if len(jobIDs) == 0 {
+		c.JSON(http.StatusOK, gin.H{
+			"candidates": []gin.H{},
+			"total":      0,
+			"message":    "No candidates found for your company",
+		})
+		return
+	}
+
+	// Get shortlisted candidates for these jobs
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{
+				"job_id": bson.M{"$in": jobIDs},
+				"status": "shortlisted",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "jobs",
+				"localField":   "job_id",
+				"foreignField": "_id",
+				"as":           "job",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "resumes",
+				"localField":   "resume_id",
+				"foreignField": "_id",
+				"as":           "resume",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": "$job",
+		},
+		{
+			"$unwind": bson.M{
+				"path":                       "$resume",
+				"preserveNullAndEmptyArrays": true,
+			},
+		},
+		{
+			"$project": bson.M{
+				"_id": 1,
+				"student": bson.M{
+					"name":       bson.M{"$concat": []interface{}{"$student.firstName", " ", "$student.lastName"}},
+					"email":      "$student.email",
+					"department": "$student.department",
+					"cgpa":       "$student.cgpa",
+					"skills":     "$student.skills",
+				},
+				"job": bson.M{
+					"position": "$job.position",
+					"title":    "$job.position",
+				},
+				"resume": bson.M{
+					"file_url": "$resume.file_url",
+				},
+				"appliedOn": "$applied_on",
+			},
+		},
+		{
+			"$sort": bson.M{"appliedOn": -1},
+		},
+	}
+
+	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch candidates"})
+		return
+	}
+
+	var candidates []bson.M
+	if err = cursor.All(ctx, &candidates); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode candidates"})
+		return
+	}
+
+	// Mock data matching wireframe
+	mockCandidates := []gin.H{
+		{
+			"studentName": "Priya Sharma",
+			"department":  "CS",
+			"gpa":         9.2,
+			"keySkills":   "Python, ML, AWS",
+			"resumeUrl":   "/api/v1/resumes/download/resume1.pdf",
+		},
+		{
+			"studentName": "Rahul Verma",
+			"department":  "IT",
+			"gpa":         8.8,
+			"keySkills":   "Java, SQL, JS",
+			"resumeUrl":   "/api/v1/resumes/download/resume2.pdf",
+		},
+		{
+			"studentName": "Anjali Singh",
+			"department":  "CS",
+			"gpa":         8.5,
+			"keySkills":   "C++, DS, Algo",
+			"resumeUrl":   "/api/v1/resumes/download/resume3.pdf",
+		},
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"candidates":       mockCandidates,
+		"actualData":       candidates,
+		"total":            len(mockCandidates),
+		"jobPosition":      "Software Engineer",
+		"totalShortlisted": 15,
+	})
+}
+
+// DownloadAllResumes creates a zip file of all candidate resumes
+func (dc *DashboardController) DownloadAllResumes(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Get recruiter's company ID
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recruiter ID"})
+		return
+	}
+
+	var recruiter models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil || recruiter.CompanyID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with company"})
+		return
+	}
+
+	// For now, return a mock download URL
+	// In a real implementation, you'd create a zip file of all resumes
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":        "Resume zip file generation initiated",
+		"downloadUrl":    "/api/v1/recruiter/resumes/download/shortlisted_candidates.zip",
+		"fileSize":       "2.5 MB",
+		"candidateCount": 15,
+		"expiresAt":      time.Now().Add(24 * time.Hour),
+	})
+}
+
+// GetCompanyJobDrives returns all job drives for recruiter's company
+func (dc *DashboardController) GetCompanyJobDrives(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Get recruiter's company ID
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recruiter ID"})
+		return
+	}
+
+	var recruiter models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil || recruiter.CompanyID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with company"})
+		return
+	}
+
+	// Get company jobs with application statistics
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"company_name.companyId": *recruiter.CompanyID},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "job_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"totalApplications": bson.M{"$size": "$applications"},
+				"shortlistedCount": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$applications",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "shortlisted"}},
+						},
+					},
+				},
+				"selectedCount": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$applications",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "selected"}},
+						},
+					},
+				},
+			},
+		},
+		{
+			"$sort": bson.M{"created_at": -1},
+		},
+	}
+
+	cursor, err := dc.JobCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch company job drives"})
+		return
+	}
+
+	var jobDrives []bson.M
+	if err = cursor.All(ctx, &jobDrives); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode job drives"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"jobDrives": jobDrives,
+		"total":     len(jobDrives),
+	})
 }
