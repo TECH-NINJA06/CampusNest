@@ -102,7 +102,7 @@ func (sc *StudentController) GetMyApplications(c *gin.Context) {
 	// MongoDB Aggregation Pipeline to join applications with jobs
 	pipeline := mongo.Pipeline{
 		// Stage 1: Match applications for the current student
-		{{Key: "$match", Value: bson.D{{"student_id", studentID}}}},
+		{{Key: "$match", Value: bson.D{{Key: "student_id", Value: studentID}}}},
 		// Stage 2: Join with the 'jobs' collection
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "jobs"},
