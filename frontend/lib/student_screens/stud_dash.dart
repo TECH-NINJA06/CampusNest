@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/jobdeets_screen.dart';
 import 'package:frontend/student_screens/jobs_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -601,9 +602,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => JobsPage(),
-                    ),
+                    MaterialPageRoute(builder: (context) => JobsPage()),
                   );
                 },
                 child: Text(
@@ -754,7 +753,15 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        JobDetailsPage(jobId: job['ID'].toString()),
+                  ),
+                );
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: lightColor,
@@ -764,7 +771,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 padding: EdgeInsets.symmetric(vertical: 12),
               ),
               child: Text(
-                'Apply Now',
+                'View Details',
                 style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
               ),
             ),

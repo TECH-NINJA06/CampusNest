@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../custom_header.dart';
@@ -216,9 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => EditProfilePage(),
-                ),
+                MaterialPageRoute(builder: (context) => EditProfilePage()),
               );
             },
             icon: Icon(Icons.edit, size: 18),
@@ -416,7 +415,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ResumeParserPage(),
+                  ),
+                );
+              },
               icon: const Icon(Icons.upload_file),
               label: const Text('Upload New Resume'),
               style: ElevatedButton.styleFrom(
