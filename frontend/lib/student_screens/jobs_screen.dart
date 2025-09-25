@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'jobdeets_screen.dart';
+import '../screens/jobdeets_screen.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({Key? key}) : super(key: key);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/resume.dart';
+import 'package:frontend/screens/login_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +69,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 32),
                       _aiChatbotCard(),
                       const SizedBox(height: 20),
+                      Center(
+                        child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color.fromARGB(255, 231, 44, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 45, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                        ),
+                        onPressed: () => _logout(context),
+                        child: Text(
+                          'Logout',
+                          style: GoogleFonts.montserrat(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600, // optional: makes it semi-bold
+                                color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      ),
+                      const SizedBox(height: 65),
+
                     ],
                   ),
                 ),
@@ -789,3 +810,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 }
+
+Future<void> _logout(BuildContext context) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('auth_token');
+  await prefs.remove('user_role');
+
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (context) => const LoginScreen()),
+    (Route<dynamic> route) => false,
+  );
+}
+
+
+

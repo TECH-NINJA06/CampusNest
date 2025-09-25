@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/login_screen.dart';
-import 'package:frontend/screens/stud_dash.dart'; 
+import 'package:frontend/student_screens/stud_dash.dart'; 
 import 'package:shared_preferences/shared_preferences.dart'; 
 
 void main() {
