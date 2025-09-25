@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/jobdeets_screen.dart';
 
@@ -147,7 +148,7 @@ class _JobsPageState extends State<JobsPage> {
                           const SizedBox(height: 12),
                           // Job title
                           Text(
-                            job['title'] ?? "Job Title",
+                            job['Position'] ?? "Job Title",
                             style: GoogleFonts.montserrat(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -157,7 +158,7 @@ class _JobsPageState extends State<JobsPage> {
                           const SizedBox(height: 4),
                           // Company name
                           Text(
-                            job['company'] ?? "Company Name",
+                            job['CompanyName']['Name'] ?? "Company Name",
                             style: GoogleFonts.montserrat(
                               fontSize: 14,
                               color: Colors.grey[700],
@@ -174,7 +175,7 @@ class _JobsPageState extends State<JobsPage> {
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  job['location'] ?? "Location",
+                                  job['Location'] ?? "Location",
                                   style: TextStyle(
                                     color: Colors.grey[700],
                                     fontSize: 13,
@@ -200,7 +201,9 @@ class _JobsPageState extends State<JobsPage> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            "Deadline: ${job['deadline'] ?? 'Not specified'}",
+                            "Deadline: ${DateFormat('d MMMM yyyy').format(
+                                        DateTime.parse(job['ApplicationDeadline']),
+                                      )}",
                             style: TextStyle(
                               color: Colors.grey[600],
                               fontSize: 12,
