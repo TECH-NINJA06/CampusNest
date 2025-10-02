@@ -7,17 +7,17 @@ import (
 )
 
 type User struct {
-	ID           primitive.ObjectID `bson:"_id,omitempty"`
-	FirstName    string             `bson:"firstName"`
-	LastName     string             `bson:"lastName"`
-	Email        string             `bson:"email"`
-	PasswordHash string             `bson:"passwordHash"`
-	Role         string             `bson:"role"`
-	CreatedAt    time.Time          `bson:"createdAt"`
-	UpdatedAt    time.Time          `bson:"updatedAt"`
-	Gender       *string            `bson:"gender,omitempty"`
-	Department   *string            `bson:"department,omitempty"`
-
+	ID              primitive.ObjectID `bson:"_id,omitempty"`
+	FirstName       string             `bson:"firstName"`
+	LastName        string             `bson:"lastName"`
+	Email           string             `bson:"email"`
+	PasswordHash    string             `bson:"passwordHash"`
+	Role            string             `bson:"role"`
+	CreatedAt       time.Time          `bson:"createdAt"`
+	UpdatedAt       time.Time          `bson:"updatedAt"`
+	Gender          *string            `bson:"gender,omitempty"`
+	Department      *string            `bson:"department,omitempty"`
+	PlacementStatus *string            `bson:"placedStatus,omitempty" default:"Placed"`
 	// --- Student-specific fields ---
 	RollNumber     *string             `bson:"rollNumber,omitempty"`
 	CGPA           *float64            `bson:"cgpa,omitempty"`
