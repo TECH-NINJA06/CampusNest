@@ -85,3 +85,103 @@ func (tc *TPOController) GetMyProfile(c *gin.Context) {
 		"companiesOnboarded": companyCount,
 	})
 }
+
+func (tc *TPOController) GetStudentsInDepartment(c *gin.Context) {
+	// Get TPO user ID from JWT (set by middleware)
+	userIDStr, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	tpoID, err := primitive.ObjectIDFromHex(userIDStr.(string))
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Fetch TPO user to get department
+	var tpo models.User
+	err = tc.UserCollection.FindOne(ctx, bson.M{"_id": tpoID, "role": "tpo"}).Decode(&tpo)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "TPO not found"})
+		return
+	}
+
+	// Build query to get students from TPO's department
+	query := bson.M{
+		"role": "student",
+	}
+
+	// Filter by TPO's department if department is set
+	if tpo.Department != nil && *tpo.Department != "" {
+		query["department"] = *tpo.Department
+	}
+
+	// Get students from the department
+	cursor, err := tc.UserCollection.Find(ctx, query)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch students"})
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var students []models.User
+	if err = cursor.All(ctx, &students); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode students"})
+		return
+	}
+
+	// Calculate placement statistics and prepare response data
+	placedCount := 0
+	unplacedCount := 0
+	studentData := make([]gin.H, len(students))
+
+	for i, student := range students {
+		// Get placement status from user model
+		placementStatus := "Unplaced"
+		if student.PlacementStatus != nil && *student.PlacementStatus != "" {
+			placementStatus = *student.PlacementStatus
+		}
+
+		// Count for statistics
+		if placementStatus == "Placed" {
+			placedCount++
+		} else {
+			unplacedCount++
+		}
+
+		studentData[i] = gin.H{
+			"id":              student.ID,
+			"firstName":       student.FirstName,
+			"lastName":        student.LastName,
+			"email":           student.Email,
+			"rollNumber":      student.RollNumber,
+			"department":      student.Department,
+			"cgpa":            student.CGPA,
+			"placementStatus": placementStatus,
+			"skills":          student.Skills,
+		}
+	}
+
+	// Calculate placement rate
+	totalStudents := len(students)
+	placementRate := 0.0
+	if totalStudents > 0 {
+		placementRate = float64(placedCount) / float64(totalStudents) * 100
+	}
+
+	// Respond with students data and statistics
+	c.JSON(http.StatusOK, gin.H{
+		"students": studentData,
+		"statistics": gin.H{
+			"totalStudents":    totalStudents,
+			"placedStudents":   placedCount,
+			"unplacedStudents": unplacedCount,
+			"placementRate":    placementRate,
+		},
+	})
+}

@@ -60,6 +60,9 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			tpoRoutes.GET("/notifications/audiences", dashboardController.GetNotificationAudiences)
 			tpoRoutes.POST("/notifications/preview", dashboardController.PreviewNotification)
 			tpoRoutes.GET("/notifications/history", dashboardController.GetNotificationHistory)
+
+			// Students Management
+			tpoRoutes.GET("/students", tpoController.GetStudentsInDepartment)
 		}
 
 		// Recruiter Portal
