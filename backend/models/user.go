@@ -2,6 +2,7 @@ package models
 
 import (
 	"time"
+
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -14,21 +15,24 @@ type User struct {
 	Role         string             `bson:"role"`
 	CreatedAt    time.Time          `bson:"createdAt"`
 	UpdatedAt    time.Time          `bson:"updatedAt"`
+	Gender       *string            `bson:"gender,omitempty"`
+	Department   *string            `bson:"department,omitempty"`
 
 	// --- Student-specific fields ---
-	RollNumber      *string   `bson:"rollNumber,omitempty"`
-	Department      *string   `bson:"department,omitempty"`
-	CGPA            *float64  `bson:"cgpa,omitempty"`
-	ActiveResumeID  *primitive.ObjectID `bson:"activeResumeId,omitempty"`
-	Skills          []string `bson:"skills,omitempty"`
-	Notifications   []Notification `bson:"notifications,omitempty"`
+	RollNumber     *string             `bson:"rollNumber,omitempty"`
+	CGPA           *float64            `bson:"cgpa,omitempty"`
+	ActiveResumeID *primitive.ObjectID `bson:"activeResumeId,omitempty"`
+	Skills         []string            `bson:"skills,omitempty"`
+	Notifications  []Notification      `bson:"notifications,omitempty"`
+	// --- TPO-specific fields ---
+	Qualifications []string `bson:"qualifications,omitempty"`
 	// --- Recruiter-specific fields ---
 	CompanyID *primitive.ObjectID `bson:"companyId,omitempty"`
 }
 type Notification struct {
-    ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`
-    Subject   string             `bson:"subject" json:"subject"`
-    Message   string             `bson:"message" json:"message"`
-    IsRead    bool               `bson:"isRead" json:"isRead"`
-    CreatedAt time.Time          `bson:"createdAt" json:"createdAt"`
+	ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	Subject   string             `bson:"subject" json:"subject"`
+	Message   string             `bson:"message" json:"message"`
+	IsRead    bool               `bson:"isRead" json:"isRead"`
+	CreatedAt time.Time          `bson:"createdAt" json:"createdAt"`
 }
