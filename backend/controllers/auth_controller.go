@@ -19,18 +19,22 @@ import (
 type AuthController struct {
 	UserCollection    *mongo.Collection
 	StudentController *StudentController // Injected dependency
-	// You can add TpoController, RecruiterController etc. here later
+	TPOController     *TPOController     // Injected dependency
+	// You can add RecruiterController etc. here later
 }
+
 // LoginRequest is the structure for login requests.
 type LoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
 }
+
 // NewAuthController now accepts the controllers it depends on.
-func NewAuthController(db *mongo.Database, sc *StudentController) *AuthController {
+func NewAuthController(db *mongo.Database, sc *StudentController, tc *TPOController) *AuthController {
 	return &AuthController{
 		UserCollection:    db.Collection("users"),
 		StudentController: sc, // Store the injected controller
+		TPOController:     tc, // Store the injected controller
 	}
 }
 
@@ -95,8 +99,8 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 		// Call the public method on the injected StudentController
 		ac.StudentController.GetMyProfile(c)
 	case "tpo":
-		// ac.TpoController.GetMyProfile(c) // Example for the future
-		c.JSON(http.StatusOK, gin.H{"message": "Welcome, TPO!"})
+		// Call the public method on the injected TPOController
+		ac.TPOController.GetMyProfile(c)
 	case "rec":
 		// ac.RecruiterController.GetMyProfile(c) // Example for the future
 		c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter!"})

@@ -14,7 +14,8 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 
 	// Instantiate controllers
 	studentController := controllers.NewStudentController(db)
-	authController := controllers.NewAuthController(db, studentController)
+	tpoController := controllers.NewTPOController(db)
+	authController := controllers.NewAuthController(db, studentController, tpoController)
 	dashboardController := controllers.NewDashboardController(db)
 	jobController := controllers.NewJobController(db)
 	// notifController := controllers.NewNotificationController(db)
