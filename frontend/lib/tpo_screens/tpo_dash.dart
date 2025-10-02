@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/tpo_screens/app_screen.dart';
+import 'package:frontend/tpo_screens/jobs_mng_screen.dart';
+import 'package:frontend/tpo_screens/stud_list_screen.dart';
+import 'package:frontend/tpo_screens/tpoProfile.dart';
 import '../custom_header.dart';
 
 class TPODashboardScreen extends StatefulWidget {
@@ -15,19 +19,18 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
 
-  // Screens for each tab
-  final List<Widget> _screens = [];
+  late List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
-    _screens.addAll([
+   _screens = [
       _DashboardHome(primaryColor: primaryColor, darkColor: darkColor),
-      Center(child: Text("Jobs Management")),
-      Center(child: Text("Applications")),
-      Center(child: Text("Students")),
-      Center(child: Text("Profile")),
-    ]);
+      const JobsManagementScreen(title: "Jobs Management"), 
+      const ApplicationsScreen(title: "Applications"),
+      const StudentsListScreen(title: "Students"),
+      const TPOProfileScreen(title: "Profile"),
+    ];
   }
 
   void _onItemTapped(int index) {
@@ -101,8 +104,6 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
     );
   }
 }
-
-/// Enhanced Dashboard Home UI based on wireframe
 class _DashboardHome extends StatelessWidget {
   final Color primaryColor;
   final Color darkColor;
