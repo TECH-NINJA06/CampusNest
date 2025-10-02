@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/login_screen.dart';
-import 'package:frontend/student_screens/stud_dash.dart'; 
-import 'package:shared_preferences/shared_preferences.dart'; 
+import 'package:frontend/student_screens/stud_dash.dart';
+import 'package:frontend/tpo_screens/tpo_dash.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,8 +42,10 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    _controller =
-        AnimationController(vsync: this, duration: const Duration(seconds: 1));
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    );
     _opacity = Tween<double>(begin: 0, end: 1).animate(_controller);
     _controller.forward();
     _checkAuthAndNavigate();
@@ -56,13 +59,30 @@ class _SplashScreenState extends State<SplashScreen>
 
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
+    final role = prefs.getString('user_role');
 
     if (!mounted) return;
 
     if (token != null) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
-      );
+      if (role == 'tpo') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => TPODashboardScreen()),
+        );
+      } else if (role == 'recruiter') {
+        // Navigate to Recruiter Dashboard (to be implemented)
+        // Navigator.of(context).pushReplacement(
+        //   MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
+        // );
+      } else if (role == 'admin') {
+        // Navigate to Admin Dashboard (to be implemented)
+        // Navigator.of(context).pushReplacement(
+        //   MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
+        // );
+      } else if (role == 'student') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => StudentDashboardScreen()),
+        );
+      }
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const LoginScreen()),
