@@ -41,7 +41,6 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		{
 			// Original quick actions
 			tpoRoutes.POST("/drives", dashboardController.CreateDrive)
-			tpoRoutes.POST("/notifications", dashboardController.SendNotification)
 			tpoRoutes.POST("/reports", dashboardController.GenerateReport)
 
 			// Manage Drives/Jobs functionality
@@ -56,12 +55,13 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			tpoRoutes.GET("/analytics/trends", dashboardController.GetPlacementTrends)
 			tpoRoutes.GET("/reports/export", dashboardController.ExportReport)
 
-			// Enhanced Notifications
-			tpoRoutes.GET("/notifications/audiences", dashboardController.GetNotificationAudiences)
+			// Notifications
+			tpoRoutes.POST("/notifications", dashboardController.SendNotification)
 			tpoRoutes.POST("/notifications/preview", dashboardController.PreviewNotification)
 			tpoRoutes.GET("/notifications/history", dashboardController.GetNotificationHistory)
+			tpoRoutes.GET("/students/search", dashboardController.SearchStudents) // Search students of all depts for notifications
 
-			// Students Management
+			// Students Management, own department
 			tpoRoutes.GET("/students", tpoController.GetStudentsInDepartment)
 		}
 
@@ -79,7 +79,6 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			protected.GET("/profile/:role", authController.GetProfileByRole)
 			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
 			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
-			// protected.GET("/notifications", notifController.GetNotificationsByRole)
 		}
 
 	}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"backend/models"
+	"backend/services"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -13,12 +14,17 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-// StudentController holds collections for student-specific actions.
+// StudentController holds collections for student-specific actions and service layer
 type StudentController struct {
-	UserCollection   *mongo.Collection
-	ResumeCollection *mongo.Collection
+	UserCollection        *mongo.Collection
+	ResumeCollection      *mongo.Collection
 	ApplicationCollection *mongo.Collection
+
+	// Service layer for microservice architecture preparation
+	studentService services.StudentService
+	userService    services.UserService
 }
+
 type ApplicationDetails struct {
 	ID          primitive.ObjectID `bson:"_id" json:"id"`
 	StudentID   primitive.ObjectID `bson:"student_id" json:"studentId"`
@@ -28,12 +34,16 @@ type ApplicationDetails struct {
 	Role        string             `json:"role"`
 }
 
-// NewStudentController creates a new StudentController.
+// NewStudentController creates a new StudentController with service dependencies
 func NewStudentController(db *mongo.Database) *StudentController {
 	return &StudentController{
-		UserCollection:   db.Collection("users"),
-		ResumeCollection: db.Collection("resumes"),
+		UserCollection:        db.Collection("users"),
+		ResumeCollection:      db.Collection("resumes"),
 		ApplicationCollection: db.Collection("applications"),
+
+		// Initialize services for future microservice architecture
+		studentService: services.NewStudentService(db),
+		userService:    services.NewUserService(db),
 	}
 }
 
@@ -78,16 +88,17 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"id":         user.ID,
-		"firstName":  user.FirstName,
-		"lastName":   user.LastName,
-		"email":      user.Email,
-		"role":       user.Role,
-		"department": user.Department,
-		"cgpa":       user.CGPA,
-		"skills":     skills,
-		"rollNumber": user.RollNumber,
-		"resumeLink": resumeLink,
+		"id":            user.ID,
+		"firstName":     user.FirstName,
+		"lastName":      user.LastName,
+		"email":         user.Email,
+		"role":          user.Role,
+		"department":    user.Department,
+		"cgpa":          user.CGPA,
+		"skills":        skills,
+		"rollNumber":    user.RollNumber,
+		"resumeLink":    resumeLink,
+		"notifications": user.Notifications, // Include notifications in profile
 	})
 }
 
