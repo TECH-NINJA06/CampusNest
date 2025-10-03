@@ -108,7 +108,7 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      profileData?['name'] ?? 'John Smith',
+                                      '${profileData?['profile']['firstName'] ?? ''} ${profileData?['profile']['lastName'] ?? ''}',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 20,
@@ -126,7 +126,7 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        profileData?['role'] ?? 'Aspiring Developer',
+                                        profileData?['profile']['role'] ?? 'Aspiring Developer',
                                         style: const TextStyle(
                                           color: Colors.white70,
                                           fontSize: 12,
@@ -153,7 +153,7 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                                         color: Colors.white70, size: 16),
                                     const SizedBox(width: 8),
                                     Text(
-                                      profileData?['email'] ?? 'john@mail.com',
+                                      profileData?['profile']['email'] ?? 'john@mail.com',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 14,
@@ -202,30 +202,28 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-
-                    // Stats Row
                     Row(
                       children: [
                         Expanded(
                           child: _buildStatCard(
-                            'Posts',
-                            profileData?['posts']?.toString() ?? '500',
+                            'Total Students',
+                            profileData?['totalStudents']?.toString() ?? '500',
                             Icons.article_outlined,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildStatCard(
-                            'Followers',
-                            profileData?['followers']?.toString() ?? '25',
+                            'Actual Drives',
+                            profileData?['actualDrives']?.toString() ?? '25',
                             Icons.people_outline,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildStatCard(
-                            'Following',
-                            profileData?['following']?.toString() ?? '40',
+                            'Companies Onboarded',
+                            profileData?['companiesOnboarded']?.toString() ?? '40',
                             Icons.person_add_outlined,
                           ),
                         ),
@@ -233,7 +231,6 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Qualifications Section
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -245,23 +242,37 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Qualifications',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF4A7679),
-                            ),
+                          'Qualifications',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF4A7679),
+                          ),
                           ),
                           const SizedBox(height: 16),
-                          _buildQualificationChip('B.Tech in Mechanical Engineering'),
-                          const SizedBox(height: 8),
-                          _buildQualificationChip('M.tech in Computer Science Engineering'),
-                          const SizedBox(height: 8),
-                          _buildQualificationChip('Honours degree in AI/ML'),
-                          const SizedBox(height: 8),
-                          _buildQualificationChip('Certified in Python'),
-                          const SizedBox(height: 8),
-                          _buildQualificationChip('Research Published - Generative AI'),
+                          if (profileData?['profile']?['qualifications'] != null &&
+                            profileData!['profile']['qualifications'] is List &&
+                            (profileData!['profile']['qualifications'] as List).isNotEmpty)
+                          ...List<Widget>.generate(
+                            (profileData!['profile']['qualifications'] as List).length,
+                            (index) => Column(
+                            children: [
+                              _buildQualificationChip(
+                              profileData!['profile']['qualifications'][index].toString(),
+                              ),
+                              if (index != (profileData!['profile']['qualifications'] as List).length - 1)
+                              const SizedBox(height: 8),
+                            ],
+                            ),
+                          )
+                          else
+                          const Text(
+                            'No qualifications found.',
+                            style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 14,
+                            ),
+                          ),
                         ],
                       ),
                     ),
