@@ -121,6 +121,17 @@ func (tc *TPOController) GetStudentsInDepartment(c *gin.Context) {
 		query["department"] = *tpo.Department
 	}
 
+	// Add search functionality
+	search := c.Query("search")
+	if search != "" {
+		// Search by firstName, lastName, or rollNumber
+		query["$or"] = []bson.M{
+			{"firstName": bson.M{"$regex": search, "$options": "i"}},
+			{"lastName": bson.M{"$regex": search, "$options": "i"}},
+			{"rollNumber": bson.M{"$regex": search, "$options": "i"}},
+		}
+	}
+
 	// Get students from the department
 	cursor, err := tc.UserCollection.Find(ctx, query)
 	if err != nil {
