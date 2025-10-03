@@ -2,10 +2,13 @@ package controllers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"backend/models"
+	"backend/services"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -14,13 +17,21 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-// DashboardController holds the collections needed for dashboard data.
+// DashboardController holds the collections needed for dashboard data and service layer
 type DashboardController struct {
 	UserCollection        *mongo.Collection
 	ApplicationCollection *mongo.Collection
 	JobCollection         *mongo.Collection
 	ResumeCollection      *mongo.Collection
 	CompanyCollection     *mongo.Collection
+
+	// Service layer for microservice architecture preparation
+	dashboardService services.DashboardService
+	userService      services.UserService
+	jobService       services.JobService
+	companyService   services.CompanyService
+	studentService   services.StudentService
+	tpoService       services.TPOService
 }
 
 // UpdateSkillsRequest is the structure for updating skills.
@@ -28,7 +39,7 @@ type UpdateSkillsRequest struct {
 	Skills []string `json:"skills" binding:"required"`
 }
 
-// NewDashboardController creates a new DashboardController.
+// NewDashboardController creates a new DashboardController with service dependencies
 func NewDashboardController(db *mongo.Database) *DashboardController {
 	return &DashboardController{
 		UserCollection:        db.Collection("users"),
@@ -36,6 +47,14 @@ func NewDashboardController(db *mongo.Database) *DashboardController {
 		JobCollection:         db.Collection("jobs"),
 		ResumeCollection:      db.Collection("resumes"),
 		CompanyCollection:     db.Collection("companies"),
+
+		// Initialize services for future microservice architecture
+		dashboardService: services.NewDashboardService(db),
+		userService:      services.NewUserService(db),
+		jobService:       services.NewJobService(db),
+		companyService:   services.NewCompanyService(db),
+		studentService:   services.NewStudentService(db),
+		tpoService:       services.NewTPOService(db),
 	}
 }
 
@@ -419,12 +438,12 @@ func (dc *DashboardController) CreateDrive(c *gin.Context) {
 	})
 }
 
-// SendNotification handles sending notifications to students
+// SendNotification handles sending notifications to selected students
 func (dc *DashboardController) SendNotification(c *gin.Context) {
 	type NotificationRequest struct {
 		Subject    string   `json:"subject" binding:"required"`
 		Message    string   `json:"message" binding:"required"`
-		Recipients []string `json:"recipients"` // department names or "all"
+		StudentIDs []string `json:"studentIds" binding:"required"` // Array of student IDs
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -436,6 +455,23 @@ func (dc *DashboardController) SendNotification(c *gin.Context) {
 		return
 	}
 
+	// Validate that student IDs are provided
+	if len(req.StudentIDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "At least one student ID must be provided"})
+		return
+	}
+
+	// Convert string IDs to ObjectIDs
+	var studentObjectIDs []primitive.ObjectID
+	for _, idStr := range req.StudentIDs {
+		objectID, err := primitive.ObjectIDFromHex(idStr)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid student ID format: " + idStr})
+			return
+		}
+		studentObjectIDs = append(studentObjectIDs, objectID)
+	}
+
 	// Create notification object
 	notification := models.Notification{
 		ID:        primitive.NewObjectID(),
@@ -445,10 +481,10 @@ func (dc *DashboardController) SendNotification(c *gin.Context) {
 		CreatedAt: time.Now(),
 	}
 
-	// Build filter for target students
-	filter := bson.M{"role": "student"}
-	if len(req.Recipients) > 0 && req.Recipients[0] != "all" {
-		filter["department"] = bson.M{"$in": req.Recipients}
+	// Build filter for target students - specific student IDs and must be students
+	filter := bson.M{
+		"_id":  bson.M{"$in": studentObjectIDs},
+		"role": "student",
 	}
 
 	// Update all matching students with the new notification
@@ -461,6 +497,18 @@ func (dc *DashboardController) SendNotification(c *gin.Context) {
 	result, err := dc.UserCollection.UpdateMany(ctx, filter, update)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send notifications"})
+		return
+	}
+
+	// Check if all students were found
+	if result.ModifiedCount != int64(len(req.StudentIDs)) {
+		c.JSON(http.StatusPartialContent, gin.H{
+			"message":         "Notification sent with warnings",
+			"recipientsCount": result.ModifiedCount,
+			"requestedCount":  len(req.StudentIDs),
+			"notificationId":  notification.ID,
+			"warning":         "Some student IDs were not found or are not students",
+		})
 		return
 	}
 
@@ -1163,72 +1211,13 @@ func (dc *DashboardController) ExportReport(c *gin.Context) {
 
 // Enhanced Notification System
 
-// GetNotificationAudiences returns available audiences for notifications
-func (dc *DashboardController) GetNotificationAudiences(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	// Get all unique departments
-	pipeline := []bson.M{
-		{
-			"$match": bson.M{"role": "student", "department": bson.M{"$ne": nil}},
-		},
-		{
-			"$group": bson.M{
-				"_id":          "$department",
-				"studentCount": bson.M{"$sum": 1},
-			},
-		},
-		{
-			"$sort": bson.M{"_id": 1},
-		},
-	}
-
-	cursor, err := dc.UserCollection.Aggregate(ctx, pipeline)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch departments"})
-		return
-	}
-
-	var departments []bson.M
-	if err = cursor.All(ctx, &departments); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode departments"})
-		return
-	}
-
-	// Get shortlisted students count
-	shortlistedCount, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"status": "shortlisted"})
-
-	// Get total students count
-	totalStudents, _ := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student"})
-
-	audiences := []gin.H{
-		{"value": "all", "label": "All Students", "count": totalStudents},
-		{"value": "shortlisted", "label": "Shortlisted Students", "count": shortlistedCount},
-	}
-
-	// Add departments to audiences
-	for _, dept := range departments {
-		if dept["_id"] != nil {
-			audiences = append(audiences, gin.H{
-				"value": dept["_id"],
-				"label": dept["_id"].(string) + " Department",
-				"count": dept["studentCount"],
-			})
-		}
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"audiences": audiences,
-	})
-}
-
+// GetNotificationAudiences returns information about available students and departments for notification targeting
 // PreviewNotification returns preview of notification without sending
 func (dc *DashboardController) PreviewNotification(c *gin.Context) {
 	type PreviewRequest struct {
 		Subject    string   `json:"subject" binding:"required"`
 		Message    string   `json:"message" binding:"required"`
-		Recipients []string `json:"recipients"`
+		StudentIDs []string `json:"studentIds" binding:"required"` // Array of student IDs
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -1240,40 +1229,27 @@ func (dc *DashboardController) PreviewNotification(c *gin.Context) {
 		return
 	}
 
-	// Build filter for target students
-	filter := bson.M{"role": "student"}
+	// Validate that student IDs are provided
+	if len(req.StudentIDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "At least one student ID must be provided"})
+		return
+	}
 
-	if len(req.Recipients) > 0 {
-		switch req.Recipients[0] {
-		case "all":
-			// No additional filter needed
-		case "shortlisted":
-			// Get shortlisted student IDs
-			shortlistedPipeline := []bson.M{
-				{
-					"$match": bson.M{"status": "shortlisted"},
-				},
-				{
-					"$group": bson.M{
-						"_id":        nil,
-						"studentIds": bson.M{"$addToSet": "$student_id"},
-					},
-				},
-			}
-
-			cursor, err := dc.ApplicationCollection.Aggregate(ctx, shortlistedPipeline)
-			if err == nil {
-				var result []bson.M
-				if cursor.All(ctx, &result) == nil && len(result) > 0 {
-					if studentIds, ok := result[0]["studentIds"].([]interface{}); ok {
-						filter["_id"] = bson.M{"$in": studentIds}
-					}
-				}
-			}
-		default:
-			// Department filter
-			filter["department"] = bson.M{"$in": req.Recipients}
+	// Convert string IDs to ObjectIDs
+	var studentObjectIDs []primitive.ObjectID
+	for _, idStr := range req.StudentIDs {
+		objectID, err := primitive.ObjectIDFromHex(idStr)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid student ID format: " + idStr})
+			return
 		}
+		studentObjectIDs = append(studentObjectIDs, objectID)
+	}
+
+	// Build filter for target students - specific student IDs and must be students
+	filter := bson.M{
+		"_id":  bson.M{"$in": studentObjectIDs},
+		"role": "student",
 	}
 
 	// Count recipients
@@ -1283,52 +1259,92 @@ func (dc *DashboardController) PreviewNotification(c *gin.Context) {
 		return
 	}
 
+	// Get student details for preview
+	cursor, err := dc.UserCollection.Find(ctx, filter, options.Find().SetProjection(bson.M{
+		"firstName":  1,
+		"lastName":   1,
+		"email":      1,
+		"rollNumber": 1,
+		"department": 1,
+	}))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch student details"})
+		return
+	}
+
+	var students []bson.M
+	if err = cursor.All(ctx, &students); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode student details"})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"preview": gin.H{
 			"subject":           req.Subject,
 			"message":           req.Message,
 			"recipientCount":    recipientCount,
-			"recipients":        req.Recipients,
+			"requestedCount":    len(req.StudentIDs),
+			"students":          students,
 			"estimatedDelivery": "Immediate",
 		},
 	})
 }
 
-// GetNotificationHistory returns sent notification history
+// GetNotificationHistory returns actual notification history by analyzing sent notifications
 func (dc *DashboardController) GetNotificationHistory(c *gin.Context) {
-	// For now, return mock data as notification history would typically be stored separately
-	// In a real implementation, you'd have a notifications collection
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
 
-	mockHistory := []gin.H{
+	// Aggregation pipeline to get notification history
+	// We'll group notifications by their ID and get details about recipients
+	pipeline := []bson.M{
 		{
-			"id":             "notif_001",
-			"subject":        "Placement Drive - Tech Corp",
-			"sentTo":         "All Students",
-			"recipientCount": 500,
-			"sentAt":         time.Now().Add(-24 * time.Hour),
-			"status":         "delivered",
+			"$match": bson.M{"role": "student"},
 		},
 		{
-			"id":             "notif_002",
-			"subject":        "Interview Schedule Update",
-			"sentTo":         "CS Department",
-			"recipientCount": 85,
-			"sentAt":         time.Now().Add(-48 * time.Hour),
-			"status":         "delivered",
+			"$unwind": "$notifications",
 		},
 		{
-			"id":             "notif_003",
-			"subject":        "Shortlist Announcement",
-			"sentTo":         "Shortlisted Students",
-			"recipientCount": 45,
-			"sentAt":         time.Now().Add(-72 * time.Hour),
-			"status":         "delivered",
+			"$group": bson.M{
+				"_id":     "$notifications._id", // Group by notification ID
+				"subject": bson.M{"$first": "$notifications.subject"},
+				"message": bson.M{"$first": "$notifications.message"},
+				"sentAt":  bson.M{"$first": "$notifications.createdAt"},
+				"recipients": bson.M{
+					"$push": bson.M{
+						"studentId":  "$_id",
+						"name":       bson.M{"$concat": []interface{}{"$firstName", " ", "$lastName"}},
+						"email":      "$email",
+						"department": "$department",
+						"isRead":     "$notifications.isRead",
+					},
+				},
+				"recipientCount": bson.M{"$sum": 1},
+			},
+		},
+		{
+			"$sort": bson.M{"sentAt": -1},
+		},
+		{
+			"$limit": 50, // Limit to last 50 notifications
 		},
 	}
 
+	cursor, err := dc.UserCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notification history"})
+		return
+	}
+
+	var notificationHistory []bson.M
+	if err = cursor.All(ctx, &notificationHistory); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode notification history"})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"notifications": mockHistory,
-		"total":         len(mockHistory),
+		"notifications": notificationHistory,
+		"total":         len(notificationHistory),
 	})
 }
 
@@ -1609,5 +1625,105 @@ func (dc *DashboardController) GetCompanyJobDrives(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"jobDrives": jobDrives,
 		"total":     len(jobDrives),
+	})
+}
+
+// SearchStudents allows TPO to search for students to select for notifications
+func (dc *DashboardController) SearchStudents(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Get search parameters
+	searchQuery := c.Query("q")            // Search term for name, email, or roll number
+	department := c.Query("department")    // Optional department filter
+	limit := c.DefaultQuery("limit", "20") // Default limit of 20 results
+
+	// Convert limit to int
+	limitInt := 20
+	if l, err := strconv.Atoi(limit); err == nil && l > 0 && l <= 100 {
+		limitInt = l
+	}
+
+	// Build search filter - start with basic student filter
+	filter := bson.M{"role": "student"}
+
+	// Add search query if provided
+	if searchQuery != "" {
+		// Search in firstName, lastName, email, or rollNumber
+		searchRegex := bson.M{"$regex": searchQuery, "$options": "i"}
+		filter["$or"] = []bson.M{
+			{"firstName": searchRegex},
+			{"lastName": searchRegex},
+			{"email": searchRegex},
+			{"rollNumber": searchRegex},
+		}
+	}
+
+	// Add department filter if provided
+	if department != "" {
+		filter["department"] = department
+	}
+
+	// Debug: Log the filter being used
+	fmt.Printf("SearchStudents filter: %+v\n", filter)
+
+	// First, let's check if we have any students at all
+	totalStudents, err := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student"})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Failed to count students",
+			"details": err.Error(),
+		})
+		return
+	}
+	fmt.Printf("Total students in database: %d\n", totalStudents)
+
+	// Execute search
+	findOptions := options.Find().
+		SetLimit(int64(limitInt)).
+		SetProjection(bson.M{
+			"_id":        1,
+			"firstName":  1,
+			"lastName":   1,
+			"email":      1,
+			"rollNumber": 1,
+			"department": 1,
+			"cgpa":       1,
+		}).
+		SetSort(bson.D{
+			{Key: "firstName", Value: 1},
+			{Key: "lastName", Value: 1},
+		})
+
+	cursor, err := dc.UserCollection.Find(ctx, filter, findOptions)
+	if err != nil {
+		// Add detailed error logging
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Failed to search students",
+			"details": err.Error(),
+			"filter":  filter,
+		})
+		return
+	}
+
+	var students []bson.M
+	if err = cursor.All(ctx, &students); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode student results"})
+		return
+	}
+
+	// Get total count for pagination info
+	totalCount, err := dc.UserCollection.CountDocuments(ctx, filter)
+	if err != nil {
+		totalCount = int64(len(students))
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"students":    students,
+		"total":       totalCount,
+		"limit":       limitInt,
+		"hasMore":     totalCount > int64(len(students)),
+		"searchQuery": searchQuery,
+		"department":  department,
 	})
 }

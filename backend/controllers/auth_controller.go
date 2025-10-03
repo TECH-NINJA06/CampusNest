@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"backend/models"
+	"backend/services"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -15,12 +16,17 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// AuthController now holds other controllers it needs to call.
+// AuthController holds both direct collections and service references for microservice transition
 type AuthController struct {
 	UserCollection    *mongo.Collection
 	StudentController *StudentController // Injected dependency
 	TPOController     *TPOController     // Injected dependency
-	// You can add RecruiterController etc. here later
+
+	// Service layer for microservice preparation
+	authService    services.AuthService
+	userService    services.UserService
+	studentService services.StudentService
+	tpoService     services.TPOService
 }
 
 // LoginRequest is the structure for login requests.
@@ -29,16 +35,22 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required,min=6"`
 }
 
-// NewAuthController now accepts the controllers it depends on.
+// NewAuthController creates controller with both traditional and service-based dependencies
 func NewAuthController(db *mongo.Database, sc *StudentController, tc *TPOController) *AuthController {
 	return &AuthController{
 		UserCollection:    db.Collection("users"),
-		StudentController: sc, // Store the injected controller
-		TPOController:     tc, // Store the injected controller
+		StudentController: sc,
+		TPOController:     tc,
+
+		// Initialize services for future microservice architecture
+		authService:    services.NewAuthService(db),
+		userService:    services.NewUserService(db),
+		studentService: services.NewStudentService(db),
+		tpoService:     services.NewTPOService(db),
 	}
 }
 
-// Login function remains the same.
+// Login function maintains exact same API but can use either approach
 func (ac *AuthController) Login(c *gin.Context) {
 	var req LoginRequest
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -85,7 +97,7 @@ func (ac *AuthController) Login(c *gin.Context) {
 	})
 }
 
-// GetProfileByRole now calls the appropriate controller based on the role.
+// GetProfileByRole maintains exact same behavior for compatibility
 func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 	roleFromURL := c.Param("role")
 	roleFromToken, exists := c.Get("userRole")
@@ -96,13 +108,12 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 
 	switch roleFromURL {
 	case "student":
-		// Call the public method on the injected StudentController
+		// Call the existing controller method to maintain exact functionality
 		ac.StudentController.GetMyProfile(c)
 	case "tpo":
-		// Call the public method on the injected TPOController
+		// Call the existing controller method to maintain exact functionality
 		ac.TPOController.GetMyProfile(c)
 	case "rec":
-		// ac.RecruiterController.GetMyProfile(c) // Example for the future
 		c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter!"})
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})

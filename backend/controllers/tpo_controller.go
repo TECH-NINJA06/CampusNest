@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"backend/models"
+	"backend/services"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -17,6 +18,12 @@ type TPOController struct {
 	UserCollection    *mongo.Collection
 	JobCollection     *mongo.Collection
 	CompanyCollection *mongo.Collection
+
+	// Service layer for microservice architecture preparation
+	tpoService     services.TPOService
+	userService    services.UserService
+	jobService     services.JobService
+	companyService services.CompanyService
 }
 
 func NewTPOController(db *mongo.Database) *TPOController {
@@ -24,6 +31,12 @@ func NewTPOController(db *mongo.Database) *TPOController {
 		UserCollection:    db.Collection("users"),
 		JobCollection:     db.Collection("jobs"),
 		CompanyCollection: db.Collection("companies"),
+
+		// Initialize services for future microservice architecture
+		tpoService:     services.NewTPOService(db),
+		userService:    services.NewUserService(db),
+		jobService:     services.NewJobService(db),
+		companyService: services.NewCompanyService(db),
 	}
 }
 
