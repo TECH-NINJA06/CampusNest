@@ -1,11 +1,12 @@
 package controllers
 
 import (
+	"backend/models"
+	"backend/services"
 	"context"
 	"net/http"
-	"time"
 	"strconv"
-	"backend/models"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -13,19 +14,29 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-// JobController holds the collections needed for job-related operations.
+// JobController holds the collections needed for job-related operations and service layer
 type JobController struct {
-	JobCollection  *mongo.Collection
-	UserCollection *mongo.Collection
+	JobCollection         *mongo.Collection
+	UserCollection        *mongo.Collection
 	ApplicationCollection *mongo.Collection
+
+	// Service layer for microservice architecture preparation
+	jobService     services.JobService
+	userService    services.UserService
+	studentService services.StudentService
 }
 
-// NewJobController creates a new JobController.
+// NewJobController creates a new JobController with service dependencies
 func NewJobController(db *mongo.Database) *JobController {
 	return &JobController{
-		JobCollection:  db.Collection("jobs"),
-		UserCollection: db.Collection("users"),
+		JobCollection:         db.Collection("jobs"),
+		UserCollection:        db.Collection("users"),
 		ApplicationCollection: db.Collection("applications"),
+
+		// Initialize services for future microservice architecture
+		jobService:     services.NewJobService(db),
+		userService:    services.NewUserService(db),
+		studentService: services.NewStudentService(db),
 	}
 }
 
