@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
-import 'package:frontend/screens/recruiter_dash.dart';
+import 'package:frontend/recruiter_screens/recruiter_dash.dart';
 import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';

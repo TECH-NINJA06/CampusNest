@@ -1,8 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:frontend/tpo_screens/app_screen.dart';
-import 'package:frontend/tpo_screens/jobs_mng_screen.dart';
-import 'package:frontend/tpo_screens/stud_list_screen.dart';
 import 'package:frontend/tpo_screens/tpoProfile.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+
 import '../custom_header.dart';
 
 class TPODashboardScreen extends StatefulWidget {
@@ -19,18 +20,25 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
 
-  late List<Widget> _screens;
+  bool isLoading = false;
+  Map<String, dynamic> dashboardData = {};
+
+  List<Widget> _screens = [];
 
   @override
   void initState() {
     super.initState();
-   _screens = [
-      _DashboardHome(primaryColor: primaryColor, darkColor: darkColor),
-      const JobsManagementScreen(title: "Jobs Management"), 
-      const ApplicationsScreen(title: "Applications"),
-      const StudentsListScreen(title: "Students"),
-      const TPOProfileScreen(title: "Profile"),
+
+    // Initial placeholder screens
+    _screens = [
+      const Center(child: CircularProgressIndicator()),
+      const Center(child: Text("Jobs Management")),
+      const Center(child: Text("Applications")),
+      const Center(child: Text("Students")),
+      const Center(child: Text("Profile")),
     ];
+
+    fetchData();
   }
 
   void _onItemTapped(int index) {
@@ -39,9 +47,88 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
     });
   }
 
+  Future<String> getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  Future<String> getRole() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? '';
+  }
+
+  Future<void> fetchData() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    final token = await getToken();
+    final role = await getRole();
+
+    if (token.isEmpty) {
+      print('No token found');
+      return;
+    }
+
+    final url = Uri.parse('http://localhost:8080/api/v1/dashboard/$role');
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        setState(() {
+          dashboardData = {
+            'userName': data['userName'] ?? 'TPO',
+            'summary':
+                data['summary'] ??
+                {'totalStudents': 500, 'activeDrives': 25, 'companies': 40},
+            'liveApplications':
+                data['liveApplications'] ??
+                {
+                  'totalApplications': 450,
+                  'shortlistedToday': 30,
+                  'offersReleased': 12,
+                },
+            'placementRate':
+                data['placementRate'] ??
+                {'CS': 75, 'ME': 60, 'EE': 68, 'CE': 55},
+            'recentActivities': data['recentActivities'] ?? [],
+          };
+
+          _screens = [
+            _DashboardHome(
+              primaryColor: primaryColor,
+              darkColor: darkColor,
+              dashboardData: dashboardData,
+            ),
+            const Center(child: Text("Jobs Management")),
+            const Center(child: Text("Applications")),
+            const Center(child: Text("Students")),
+            TPOProfileScreen(),
+          ];
+
+          isLoading = false;
+        });
+      } else {
+        print('Failed to load dashboard: ${response.body}');
+      }
+    } catch (e) {
+      print('Error fetching data: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      
       backgroundColor: lightColor,
       body: Column(
         children: [
@@ -53,7 +140,11 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               setState(() => _selectedIndex = 4);
             },
           ),
-          Expanded(child: _screens[_selectedIndex]),
+          Expanded(
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _screens[_selectedIndex],
+          ),
         ],
       ),
       bottomNavigationBar: Container(
@@ -61,12 +152,8 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(30),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
+          boxShadow: const [
+            BoxShadow(color: Colors.black12, blurRadius: 10, spreadRadius: 2),
           ],
         ),
         child: BottomNavigationBar(
@@ -82,42 +169,46 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               icon: Icon(Icons.dashboard),
               label: 'Dashboard',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.work),
-              label: 'Jobs',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Jobs'),
             BottomNavigationBarItem(
               icon: Icon(Icons.assignment),
               label: 'Applications',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.group),
-              label: 'Students',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person),
-              label: 'Profile',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.group), label: 'Students'),
+            BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
           ],
         ),
       ),
     );
   }
 }
+
+/// --- Dashboard Home ---
 class _DashboardHome extends StatelessWidget {
   final Color primaryColor;
   final Color darkColor;
+  final Map<String, dynamic> dashboardData;
 
-  const _DashboardHome({required this.primaryColor, required this.darkColor});
+  const _DashboardHome({
+    required this.primaryColor,
+    required this.darkColor,
+    required this.dashboardData,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final summary = dashboardData['summary'] ?? {};
+    final liveApps = dashboardData['liveApplications'] ?? {};
+    final placementRate = dashboardData['placementRate'] ?? {};
+    final recentActivities = dashboardData['recentActivities'] ?? [];
+    final userName = dashboardData['userName'] ?? 'TPO';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Welcome Section
+          // Welcome
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -133,33 +224,30 @@ class _DashboardHome extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Placement Dashboard",
-                  style: TextStyle(
+                  "Placement Dashboard - $userName",
+                  style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   "Manage placements, track applications, and monitor student progress",
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
 
-          // Main Statistics Row
+          // Statistics Row
           Row(
             children: [
               Expanded(
                 child: _StatCard(
                   title: "Total Students",
-                  value: "500",
+                  value: "${summary['totalStudents'] ?? 0}",
                   icon: Icons.group,
                   color: Colors.blue,
                 ),
@@ -168,7 +256,7 @@ class _DashboardHome extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   title: "Active Drives",
-                  value: "25",
+                  value: "${summary['activeDrives'] ?? 0}",
                   icon: Icons.business,
                   color: Colors.green,
                 ),
@@ -176,8 +264,8 @@ class _DashboardHome extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _StatCard(
-                  title: "Companies Onboarded",
-                  value: "40",
+                  title: "Companies",
+                  value: "${summary['companies'] ?? 0}",
                   icon: Icons.apartment,
                   color: Colors.orange,
                 ),
@@ -186,14 +274,16 @@ class _DashboardHome extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Live Application Statistics & Quick Actions Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Live Application Statistics
-              Expanded(
-                flex: 2,
-                child: Container(
+          // Live Applications + Quick Actions
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Live Apps
+                Container(
+                  width: 300,
+                  height: 195,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -224,18 +314,29 @@ class _DashboardHome extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      _ApplicationStatRow("Total Applications:", "450"),
-                      _ApplicationStatRow("Shortlisted Today:", "30"),
-                      _ApplicationStatRow("Offers Released:", "12"),
+                      _ApplicationStatRow(
+                        "Total Applications:",
+                        "${liveApps['totalApplications'] ?? 0}",
+                      ),
+                      const SizedBox(height: 12),
+                      _ApplicationStatRow(
+                        "Shortlisted Today:",
+                        "${liveApps['shortlistedToday'] ?? 0}",
+                      ),
+                      const SizedBox(height: 12),
+                      _ApplicationStatRow(
+                        "Offers Released:",
+                        "${liveApps['offersReleased'] ?? 0}",
+                      ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
+                const SizedBox(width: 16),
 
-              // Quick Actions
-              Expanded(
-                child: Container(
+                // Quick Actions
+                Container(
+                  width: 220,
+                  height: 195,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -286,12 +387,12 @@ class _DashboardHome extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 15),
 
-          // Placement Rate by Department
+          // Placement Rate
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -312,7 +413,7 @@ class _DashboardHome extends StatelessWidget {
                 Row(
                   children: [
                     Icon(Icons.school, color: primaryColor),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     Text(
                       "Placement Rate by Department",
                       style: TextStyle(
@@ -375,7 +476,7 @@ class _DashboardHome extends StatelessWidget {
                 ),
                 _ActivityItem(
                   "Microsoft results published",
-                  "15 students shortlisted for final round",
+                  "15 students shortlisted",
                   "1 day ago",
                   Icons.check_circle,
                   Colors.green,
@@ -396,6 +497,7 @@ class _DashboardHome extends StatelessWidget {
   }
 }
 
+/// --- Helper Widgets ---
 class _StatCard extends StatelessWidget {
   final String title;
   final String value;
@@ -439,10 +541,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -464,13 +563,7 @@ class _ApplicationStatRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey[700],
-            ),
-          ),
+          Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[700])),
           Text(
             value,
             style: const TextStyle(
@@ -513,10 +606,7 @@ class _QuickActionButton extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[700],
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey[700]),
             ),
           ],
         ),
@@ -616,21 +706,12 @@ class _ActivityItem extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
               ],
             ),
           ),
-          Text(
-            time,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[500],
-            ),
-          ),
+          Text(time, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
         ],
       ),
     );
