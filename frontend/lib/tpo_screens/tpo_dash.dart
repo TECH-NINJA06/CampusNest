@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/tpo_screens/app_screen.dart';
+import 'package:frontend/tpo_screens/stud_list_screen.dart';
 import 'package:frontend/tpo_screens/tpoProfile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -83,24 +85,31 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        print('Dashboard data: $data');
 
         setState(() {
+          // Map the API response to dashboard data structure
+          final overview = data['overview'] ?? {};
+          final appStats = data['applicationStats'] ?? {};
+          final placementData = data['placementRateByDepartment'] ?? [];
+          final activities = data['recentActivities'] ?? [];
+          final quickActions = data['quickActions'] ?? [];
+
           dashboardData = {
             'userName': data['userName'] ?? 'TPO',
-            'summary':
-                data['summary'] ??
-                {'totalStudents': 500, 'activeDrives': 25, 'companies': 40},
-            'liveApplications':
-                data['liveApplications'] ??
-                {
-                  'totalApplications': 450,
-                  'shortlistedToday': 30,
-                  'offersReleased': 12,
-                },
-            'placementRate':
-                data['placementRate'] ??
-                {'CS': 75, 'ME': 60, 'EE': 68, 'CE': 55},
-            'recentActivities': data['recentActivities'] ?? [],
+            'overview': {
+              'totalStudents': overview['totalStudents'] ?? 0,
+              'activeDrives': overview['activeDrives'] ?? 0,
+              'companies': overview['companiesOnboarded'] ?? 0,
+            },
+            'applicationStats': {
+              'totalApplications': appStats['totalApplications'] ?? 0,
+              'shortlistedToday': appStats['shortlistedStudents'] ?? 0,
+              'offersReleased': appStats['offersReleased'] ?? 0,
+            },
+            'placementRateByDepartment': placementData,
+            'recentActivities': activities,
+            'quickActions': quickActions,
           };
 
           _screens = [
@@ -110,8 +119,8 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               dashboardData: dashboardData,
             ),
             const Center(child: Text("Jobs Management")),
-            const Center(child: Text("Applications")),
-            const Center(child: Text("Students")),
+            ApplicationsScreen(),
+            StudentsListScreen(),
             TPOProfileScreen(),
           ];
 
@@ -119,16 +128,21 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
         });
       } else {
         print('Failed to load dashboard: ${response.body}');
+        setState(() {
+          isLoading = false;
+        });
       }
     } catch (e) {
       print('Error fetching data: $e');
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
       backgroundColor: lightColor,
       body: Column(
         children: [
@@ -195,11 +209,66 @@ class _DashboardHome extends StatelessWidget {
     required this.dashboardData,
   });
 
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'applied':
+        return Colors.blue;
+      case 'shortlisted':
+        return Colors.orange;
+      case 'rejected':
+        return Colors.red;
+      case 'accepted':
+      case 'offered':
+        return Colors.green;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  IconData _getStatusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'applied':
+        return Icons.send;
+      case 'shortlisted':
+        return Icons.star;
+      case 'rejected':
+        return Icons.cancel;
+      case 'accepted':
+      case 'offered':
+        return Icons.check_circle;
+      default:
+        return Icons.info;
+    }
+  }
+
+  String _formatDate(String dateStr) {
+    try {
+      final date = DateTime.parse(dateStr);
+      final now = DateTime.now();
+      final difference = now.difference(date);
+
+      if (difference.inDays == 0) {
+        if (difference.inHours == 0) {
+          return '${difference.inMinutes} minutes ago';
+        }
+        return '${difference.inHours} hours ago';
+      } else if (difference.inDays == 1) {
+        return '1 day ago';
+      } else if (difference.inDays < 7) {
+        return '${difference.inDays} days ago';
+      } else {
+        return '${date.day}/${date.month}/${date.year}';
+      }
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final summary = dashboardData['summary'] ?? {};
-    final liveApps = dashboardData['liveApplications'] ?? {};
-    final placementRate = dashboardData['placementRate'] ?? {};
+    final overview = dashboardData['overview'] ?? {};
+    final appStats = dashboardData['applicationStats'] ?? {};
+    final placementData = dashboardData['placementRateByDepartment'] ?? [];
     final recentActivities = dashboardData['recentActivities'] ?? [];
     final userName = dashboardData['userName'] ?? 'TPO';
 
@@ -247,7 +316,7 @@ class _DashboardHome extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   title: "Total Students",
-                  value: "${summary['totalStudents'] ?? 0}",
+                  value: "${overview['totalStudents'] ?? 0}",
                   icon: Icons.group,
                   color: Colors.blue,
                 ),
@@ -256,7 +325,7 @@ class _DashboardHome extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   title: "Active Drives",
-                  value: "${summary['activeDrives'] ?? 0}",
+                  value: "${overview['activeDrives'] ?? 0}",
                   icon: Icons.business,
                   color: Colors.green,
                 ),
@@ -265,7 +334,7 @@ class _DashboardHome extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   title: "Companies",
-                  value: "${summary['companies'] ?? 0}",
+                  value: "${overview['companies'] ?? 0}",
                   icon: Icons.apartment,
                   color: Colors.orange,
                 ),
@@ -316,17 +385,17 @@ class _DashboardHome extends StatelessWidget {
                       const SizedBox(height: 16),
                       _ApplicationStatRow(
                         "Total Applications:",
-                        "${liveApps['totalApplications'] ?? 0}",
+                        "${appStats['totalApplications'] ?? 0}",
                       ),
                       const SizedBox(height: 12),
                       _ApplicationStatRow(
-                        "Shortlisted Today:",
-                        "${liveApps['shortlistedToday'] ?? 0}",
+                        "Shortlisted Students:",
+                        "${appStats['shortlistedToday'] ?? 0}",
                       ),
                       const SizedBox(height: 12),
                       _ApplicationStatRow(
                         "Offers Released:",
-                        "${liveApps['offersReleased'] ?? 0}",
+                        "${appStats['offersReleased'] ?? 0}",
                       ),
                     ],
                   ),
@@ -425,10 +494,45 @@ class _DashboardHome extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _DepartmentPlacementRow("CS", 75, Colors.blue),
-                _DepartmentPlacementRow("ME", 60, Colors.green),
-                _DepartmentPlacementRow("EE", 68, Colors.orange),
-                _DepartmentPlacementRow("CE", 55, Colors.purple),
+                if (placementData.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Text(
+                        "No placement data available",
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  )
+                else
+                  ...placementData.map<Widget>((dept) {
+                    final deptName = dept['department'] ?? 'Unknown';
+                    final rate = (dept['placementRate'] ?? 0).toDouble();
+                    final placed = dept['placedStudents'] ?? 0;
+                    final total = dept['totalStudents'] ?? 0;
+                    
+                    // Assign colors based on department
+                    Color deptColor;
+                    if (deptName.toLowerCase().contains('computer')) {
+                      deptColor = Colors.blue;
+                    } else if (deptName.toLowerCase().contains('mechanical')) {
+                      deptColor = Colors.green;
+                    } else if (deptName.toLowerCase().contains('electronics')) {
+                      deptColor = Colors.orange;
+                    } else if (deptName.toLowerCase().contains('civil')) {
+                      deptColor = Colors.purple;
+                    } else {
+                      deptColor = Colors.teal;
+                    }
+
+                    return _DepartmentPlacementRow(
+                      deptName,
+                      rate.toInt(),
+                      deptColor,
+                      placed,
+                      total,
+                    );
+                  }).toList(),
               ],
             ),
           ),
@@ -467,27 +571,32 @@ class _DashboardHome extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _ActivityItem(
-                  "Google Campus Drive scheduled",
-                  "For CS & IT students - Dec 15, 2024",
-                  "2 hours ago",
-                  Icons.event,
-                  Colors.blue,
-                ),
-                _ActivityItem(
-                  "Microsoft results published",
-                  "15 students shortlisted",
-                  "1 day ago",
-                  Icons.check_circle,
-                  Colors.green,
-                ),
-                _ActivityItem(
-                  "Amazon registration opened",
-                  "Open for all departments",
-                  "2 days ago",
-                  Icons.app_registration,
-                  Colors.orange,
-                ),
+                if (recentActivities.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Text(
+                        "No recent activities",
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  )
+                else
+                  ...recentActivities.take(5).map<Widget>((activity) {
+                    final studentName = activity['studentName'] ?? 'Unknown';
+                    final companyName = activity['companyName'] ?? 'Unknown';
+                    final position = activity['position'] ?? 'Position';
+                    final status = activity['status'] ?? 'applied';
+                    final appliedOn = activity['appliedOn'] ?? '';
+
+                    return _ActivityItem(
+                      "$studentName applied for $position",
+                      "$companyName - Status: ${status.toUpperCase()}",
+                      _formatDate(appliedOn),
+                      _getStatusIcon(status),
+                      _getStatusColor(status),
+                    );
+                  }).toList(),
               ],
             ),
           ),
@@ -619,8 +728,16 @@ class _DepartmentPlacementRow extends StatelessWidget {
   final String department;
   final int percentage;
   final Color color;
+  final int placedStudents;
+  final int totalStudents;
 
-  const _DepartmentPlacementRow(this.department, this.percentage, this.color);
+  const _DepartmentPlacementRow(
+    this.department,
+    this.percentage,
+    this.color,
+    this.placedStudents,
+    this.totalStudents,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -640,7 +757,7 @@ class _DepartmentPlacementRow extends StatelessWidget {
                 ),
               ),
               Text(
-                "$percentage%",
+                "$percentage% ($placedStudents/$totalStudents)",
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
