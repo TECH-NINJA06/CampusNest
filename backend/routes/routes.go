@@ -72,7 +72,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			recruiterRoutes.GET("/candidates", dashboardController.GetRecruiterCandidates)
 			recruiterRoutes.GET("/resumes/download-all", dashboardController.DownloadAllResumes)
 			recruiterRoutes.GET("/job-drives", dashboardController.GetCompanyJobDrives)
-			
+
 			// New dynamic routes for detailed job drive management
 			recruiterRoutes.GET("/job-drives/:jobId", dashboardController.GetJobDriveDetails)
 			recruiterRoutes.GET("/job-drives/:jobId/students/:studentId", dashboardController.GetStudentDetailsForJobDrive)

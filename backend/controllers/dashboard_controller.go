@@ -2007,7 +2007,7 @@ func (dc *DashboardController) GetJobDriveDetails(c *gin.Context) {
 	// Get job drive details and verify it belongs to recruiter's company
 	var jobDrive models.Job
 	err = dc.JobCollection.FindOne(ctx, bson.M{
-		"_id":                      jobDriveObjectID,
+		"_id":                    jobDriveObjectID,
 		"company_name.companyId": *recruiter.CompanyID,
 	}).Decode(&jobDrive)
 	if err != nil {
@@ -2089,11 +2089,11 @@ func (dc *DashboardController) GetJobDriveDetails(c *gin.Context) {
 	// Calculate statistics
 	totalApplications := len(applications)
 	statusCounts := map[string]int{
-		"applied":      0,
-		"shortlisted":  0,
-		"rejected":     0,
-		"selected":     0,
-		"interviewed":  0,
+		"applied":     0,
+		"shortlisted": 0,
+		"rejected":    0,
+		"selected":    0,
+		"interviewed": 0,
 	}
 
 	for _, app := range applications {
@@ -2175,7 +2175,7 @@ func (dc *DashboardController) GetStudentDetailsForJobDrive(c *gin.Context) {
 	// Verify job drive belongs to recruiter's company
 	var jobDrive models.Job
 	err = dc.JobCollection.FindOne(ctx, bson.M{
-		"_id":                      jobDriveObjectID,
+		"_id":                    jobDriveObjectID,
 		"company_name.companyId": *recruiter.CompanyID,
 	}).Decode(&jobDrive)
 	if err != nil {
@@ -2373,7 +2373,7 @@ func (dc *DashboardController) UpdateStudentPlacementStatus(c *gin.Context) {
 
 	if !isValidStatus {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":        "Invalid application status",
+			"error":         "Invalid application status",
 			"validStatuses": validStatuses,
 		})
 		return
@@ -2395,7 +2395,7 @@ func (dc *DashboardController) UpdateStudentPlacementStatus(c *gin.Context) {
 	// Verify the job belongs to recruiter's company
 	var job models.Job
 	err = dc.JobCollection.FindOne(ctx, bson.M{
-		"_id":                      jobObjectID,
+		"_id":                    jobObjectID,
 		"company_name.companyId": *recruiter.CompanyID,
 	}).Decode(&job)
 	if err != nil {
@@ -2526,13 +2526,13 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 	// Get job and student IDs from URL parameters
 	jobID := c.Param("jobId")
 	studentID := c.Param("studentId")
-	
+
 	jobObjectID, err := primitive.ObjectIDFromHex(jobID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid job ID"})
 		return
 	}
-	
+
 	studentObjectID, err := primitive.ObjectIDFromHex(studentID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid student ID"})
@@ -2563,7 +2563,7 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 
 	if !isValidStatus {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":        "Invalid application status",
+			"error":         "Invalid application status",
 			"validStatuses": validStatuses,
 		})
 		return
@@ -2585,7 +2585,7 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 	// Verify the job belongs to recruiter's company
 	var job models.Job
 	err = dc.JobCollection.FindOne(ctx, bson.M{
-		"_id":                      jobObjectID,
+		"_id":                    jobObjectID,
 		"company_name.companyId": *recruiter.CompanyID,
 	}).Decode(&job)
 	if err != nil {
