@@ -357,16 +357,228 @@ func (dc *DashboardController) getTpoDashboard(c *gin.Context) {
 		},
 		"placementRateByDepartment": departmentWisePlacement,
 		"recentActivities":          recentActivities,
-		"quickActions": []gin.H{
-			{"action": "createDrive", "label": "Create New Drive", "url": "/api/v1/tpo/drives"},
-			{"action": "sendNotification", "label": "Send Notification", "url": "/api/v1/tpo/notifications"},
-			{"action": "generateReport", "label": "Generate Report", "url": "/api/v1/tpo/reports"},
-		},
 	})
 }
 
 func (dc *DashboardController) getRecruiterDashboard(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"message": "Recruiter Dashboard"})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Get recruiter's user ID from token
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recruiter ID"})
+		return
+	}
+
+	// Get recruiter's company
+	var recruiter models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	// Handle case where recruiter is not associated with a company yet
+	if recruiter.CompanyID == nil {
+		c.JSON(http.StatusOK, gin.H{
+			"company": nil,
+			"overview": gin.H{
+				"totalJobDrives":    0,
+				"activeJobDrives":   0,
+				"totalApplications": 0,
+				"totalShortlisted":  0,
+				"totalRejected":     0,
+			},
+			"recentJobDrives": []gin.H{},
+			"recruiterName":   recruiter.FirstName + " " + recruiter.LastName,
+			"message":         "No company associated. Please contact admin to associate your account with a company.",
+		})
+		return
+	}
+
+	// Get company details
+	var company models.Company
+	err = dc.CompanyCollection.FindOne(ctx, bson.M{"_id": *recruiter.CompanyID}).Decode(&company)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"company": gin.H{
+				"id":   *recruiter.CompanyID,
+				"name": "Company Not Found",
+			},
+			"overview": gin.H{
+				"totalJobDrives":    0,
+				"activeJobDrives":   0,
+				"totalApplications": 0,
+				"totalShortlisted":  0,
+				"totalRejected":     0,
+			},
+			"recentJobDrives": []gin.H{},
+			"recruiterName":   recruiter.FirstName + " " + recruiter.LastName,
+			"message":         "Company details not found. Please contact admin.",
+		})
+		return
+	}
+
+	// Get all job drives belonging to this company
+	jobDrives, err := dc.JobCollection.Find(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch job drives"})
+		return
+	}
+
+	var jobs []models.Job
+	if err = jobDrives.All(ctx, &jobs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode job drives"})
+		return
+	}
+
+	// Extract job IDs for application queries
+	var jobIDs []primitive.ObjectID
+	for _, job := range jobs {
+		jobIDs = append(jobIDs, job.ID)
+	}
+
+	// Initialize statistics
+	totalJobDrives := len(jobs)
+	activeJobDrives := 0
+	totalApplications := int64(0)
+	totalShortlisted := int64(0)
+	totalRejected := int64(0)
+
+	// Count active job drives
+	for _, job := range jobs {
+		if job.Status == "open" {
+			activeJobDrives++
+		}
+	}
+
+	// Get application statistics if there are job drives
+	if len(jobIDs) > 0 {
+		// Total applications for company's jobs
+		totalApplications, err = dc.ApplicationCollection.CountDocuments(ctx, bson.M{"job_id": bson.M{"$in": jobIDs}})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch total applications"})
+			return
+		}
+
+		// Shortlisted applications
+		totalShortlisted, err = dc.ApplicationCollection.CountDocuments(ctx, bson.M{
+			"job_id": bson.M{"$in": jobIDs},
+			"status": "shortlisted",
+		})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch shortlisted applications"})
+			return
+		}
+
+		// Rejected applications
+		totalRejected, err = dc.ApplicationCollection.CountDocuments(ctx, bson.M{
+			"job_id": bson.M{"$in": jobIDs},
+			"status": "rejected",
+		})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch rejected applications"})
+			return
+		}
+	}
+
+	// Get detailed job drives with application counts
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"company_name.companyId": *recruiter.CompanyID},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "job_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"totalApplications": bson.M{"$size": "$applications"},
+				"shortlistedCount": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$applications",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "shortlisted"}},
+						},
+					},
+				},
+				"rejectedCount": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$applications",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "rejected"}},
+						},
+					},
+				},
+				"selectedCount": bson.M{
+					"$size": bson.M{
+						"$filter": bson.M{
+							"input": "$applications",
+							"cond":  bson.M{"$eq": []interface{}{"$$this.status", "selected"}},
+						},
+					},
+				},
+			},
+		},
+		{
+			"$project": bson.M{
+				"_id":                  1,
+				"position":             1,
+				"status":               1,
+				"created_at":           1,
+				"application_deadline": 1,
+				"salary_range":         1,
+				"totalApplications":    1,
+				"shortlistedCount":     1,
+				"rejectedCount":        1,
+				"selectedCount":        1,
+			},
+		},
+		{
+			"$sort": bson.M{"created_at": -1},
+		},
+		{
+			"$limit": 5, // Recent 5 job drives for the dashboard
+		},
+	}
+
+	cursor, err := dc.JobCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch job drive details"})
+		return
+	}
+
+	var recentJobDrives []bson.M
+	if err = cursor.All(ctx, &recentJobDrives); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode job drive details"})
+		return
+	}
+
+	// Response
+	c.JSON(http.StatusOK, gin.H{
+		"company": gin.H{
+			"id":          company.ID,
+			"name":        company.Name,
+			"industry":    company.Industry,
+			"description": company.Description,
+			"website":     company.Website,
+		},
+		"overview": gin.H{
+			"totalJobDrives":    totalJobDrives,
+			"activeJobDrives":   activeJobDrives,
+			"totalApplications": totalApplications,
+			"totalShortlisted":  totalShortlisted,
+			"totalRejected":     totalRejected,
+		},
+		"recentJobDrives": recentJobDrives,
+		"recruiterName":   recruiter.FirstName + " " + recruiter.LastName,
+	})
 }
 func (dc *DashboardController) UpdateSkills(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -398,8 +610,6 @@ func (dc *DashboardController) UpdateSkills(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Skills updated successfully", "skills": req.Skills})
 }
-
-// TPO Quick Actions
 
 // CreateDrive handles the creation of a new job/drive by TPO
 func (dc *DashboardController) CreateDrive(c *gin.Context) {
@@ -1372,7 +1582,13 @@ func (dc *DashboardController) GetRecruiterCandidates(c *gin.Context) {
 	}
 
 	if recruiter.CompanyID == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with any company"})
+		c.JSON(http.StatusOK, gin.H{
+			"candidates":       []gin.H{},
+			"total":            0,
+			"message":          "No company associated. Please contact admin to associate your account with a company.",
+			"jobPosition":      "",
+			"totalShortlisted": 0,
+		})
 		return
 	}
 
@@ -1534,8 +1750,19 @@ func (dc *DashboardController) DownloadAllResumes(c *gin.Context) {
 
 	var recruiter models.User
 	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
-	if err != nil || recruiter.CompanyID == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with company"})
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	if recruiter.CompanyID == nil {
+		c.JSON(http.StatusOK, gin.H{
+			"message":        "No company associated. Cannot generate resume zip file.",
+			"downloadUrl":    "",
+			"fileSize":       "0 MB",
+			"candidateCount": 0,
+			"note":           "Please contact admin to associate your account with a company.",
+		})
 		return
 	}
 
@@ -1566,8 +1793,17 @@ func (dc *DashboardController) GetCompanyJobDrives(c *gin.Context) {
 
 	var recruiter models.User
 	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
-	if err != nil || recruiter.CompanyID == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Recruiter not associated with company"})
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	if recruiter.CompanyID == nil {
+		c.JSON(http.StatusOK, gin.H{
+			"jobDrives": []gin.H{},
+			"total":     0,
+			"message":   "No company associated. Please contact admin to associate your account with a company.",
+		})
 		return
 	}
 
