@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/tpo_screens/create_drive.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'dart:convert';
@@ -212,8 +213,7 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          // Navigate to create drive page
-          // Navigator.push(context, MaterialPageRoute(builder: (context) => CreateDrivePage()));
+          Navigator.push(context, MaterialPageRoute(builder: (context) => CreateDrivePage()));
         },
         backgroundColor: const Color(0xFF6B9B9E),
         icon: const Icon(Icons.add, color: Colors.white),

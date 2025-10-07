@@ -13,6 +13,7 @@ class StudentsListScreen extends StatefulWidget {
 
 class _StudentsListScreenState extends State<StudentsListScreen> {
   List<dynamic> students = [];
+  Map<String, dynamic> stats = {};
   bool isLoading = true;
   String selectedFilter = 'Students';
   TextEditingController searchController = TextEditingController();
@@ -36,7 +37,7 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
       return;
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/students');
+    final url = Uri.parse('http://localhost:8080/api/v1/tpo/students');
 
     try {
       final response = await http.get(
@@ -49,8 +50,10 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        print('Students data: $data');
         setState(() {
           students = data['students'] ?? [];
+          stats = data['statistics'] ?? {};
           isLoading = false;
         });
       } else {
@@ -75,10 +78,9 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Stats Header
-                    const Text(
-                      'Total Students: Rate: 70%',
-                      style: TextStyle(
+                    Text(
+                        'Total Students: ${stats['totalStudents'] ?? 0}  Rate: ${stats['totalStudents'] != null && stats['totalStudents'] > 0 ? ((stats['placedStudents'] ?? 0) / stats['totalStudents'] * 100).toStringAsFixed(1) : '0'}%',
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Colors.black87,
@@ -88,25 +90,44 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
 
                     // Stats Row
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: _buildStatCard('Placed', '500', const Color(0xFF6B9B9E)),
+                        GestureDetector(
+                          onTap: () => setState(() => selectedFilter = 'All'),
+                          child: _buildFilterChip(
+                            'All',
+                            selectedFilter == 'All',
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildStatCard('Unpaid', '350', const Color(0xFF6B9B9E)),
+                        GestureDetector(
+                          onTap: () =>
+                              setState(() => selectedFilter = 'Placed'),
+                          child: _buildFilterChip(
+                            'Placed',
+                            selectedFilter == 'Placed',
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildStatCard('Unplaced', '150', const Color(0xFF6B9B9E)),
+                        GestureDetector(
+                          onTap: () =>
+                              setState(() => selectedFilter = 'Unplaced'),
+                          child: _buildFilterChip(
+                            'Unplaced',
+                            selectedFilter == 'Unplaced',
+                          ),
                         ),
                       ],
                     ),
+
                     const SizedBox(height: 16),
 
                     // Search Stats
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF6B9B9E),
                         borderRadius: BorderRadius.circular(8),
@@ -167,7 +188,11 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
                               ),
                             ),
                           ),
-                          const Icon(Icons.search, color: Colors.grey, size: 20),
+                          const Icon(
+                            Icons.search,
+                            color: Colors.grey,
+                            size: 20,
+                          ),
                         ],
                       ),
                     ),
@@ -251,126 +276,125 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
   }
 
   Widget _buildStudentsList() {
-    // Sample data - replace with actual API data
-    final sampleStudents = [
-      {
-        'name': 'Alice Johnson',
-        'id': '23B-CO-001',
-        'dept': 'COMP Dept',
-        'cgpa': '7.8',
-        'status': 'Placed',
-        'company': 'Innovate Inc'
-      },
-      {
-        'name': 'Rajesh Kumar',
-        'id': '20B-CO-041',
-        'dept': 'COMP Dept.',
-        'cgpa': '7.9',
-        'status': 'Placed',
-        'company': 'Innovate Inc'
-      },
-      {
-        'name': 'Priya Sharma',
-        'id': '20B-CO-071',
-        'dept': 'COMP Dept',
-        'cgpa': '7.2',
-        'status': 'Unplaced',
-        'company': 'Innovate Inc'
-      },
-    ];
+  List<dynamic> filteredStudents = students;
 
-    return Column(
-      children: sampleStudents.map((student) => _buildStudentCard(student)).toList(),
+  if (selectedFilter == 'Placed') {
+    filteredStudents = students
+        .where((s) => (s['placementStatus'] ?? '').toString().toLowerCase() == 'placed')
+        .toList();
+  } else if (selectedFilter == 'Unplaced') {
+    filteredStudents = students
+        .where((s) => (s['placementStatus'] ?? '').toString().toLowerCase() == 'unplaced')
+        .toList();
+  }
+
+  if (filteredStudents.isEmpty) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.only(top: 20),
+        child: Text(
+          'No students found',
+          style: TextStyle(color: Colors.grey, fontSize: 14),
+        ),
+      ),
     );
   }
 
-  Widget _buildStudentCard(Map<String, dynamic> student) {
-    final isPlaced = student['status'] == 'Placed';
-    
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  student['name'] ?? '',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${student['id']} | ${student['dept']}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'CGPA: ${student['cgpa']}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+  return Column(
+    children: filteredStudents.map((student) => _buildStudentCard(student)).toList(),
+  );
+}
+
+Widget _buildStudentCard(Map<String, dynamic> student) {
+  final isPlaced =
+      (student['placementStatus'] ?? '').toString().toLowerCase() == 'placed';
+
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 5,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isPlaced 
-                      ? const Color(0xFFD4EDDA) 
-                      : const Color(0xFFF8D7DA),
-                  borderRadius: BorderRadius.circular(12),
+              Text(
+                '${student['firstName'] ?? ''} ${student['lastName'] ?? ''}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
                 ),
-                child: Text(
-                  student['status'] ?? '',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isPlaced 
-                        ? const Color(0xFF155724) 
-                        : const Color(0xFF721C24),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${student['rollNumber'] ?? ''} | ${student['department'] ?? ''}',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'CGPA: ${student['cgpa'] ?? 'N/A'}',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+              if (student['skills'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    spacing: 6,
+                    children: (student['skills'] as List<dynamic>)
+                        .map((skill) => Chip(
+                              label: Text(
+                                skill,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              backgroundColor:
+                                  const Color(0xFFE6F3F4),
+                            ))
+                        .toList(),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                student['company'] ?? '',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
-              ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: isPlaced
+                    ? const Color(0xFFD4EDDA)
+                    : const Color(0xFFF8D7DA),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                student['placementStatus'] ?? '',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isPlaced
+                      ? const Color(0xFF155724)
+                      : const Color(0xFF721C24),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
 
   @override
   void dispose() {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/tpo_screens/app_screen.dart';
+import 'package:frontend/tpo_screens/jobs_mng_screen.dart';
 import 'package:frontend/tpo_screens/stud_list_screen.dart';
 import 'package:frontend/tpo_screens/tpoProfile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,7 +119,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               darkColor: darkColor,
               dashboardData: dashboardData,
             ),
-            const Center(child: Text("Jobs Management")),
+            JobsManagementScreen(),
             ApplicationsScreen(),
             StudentsListScreen(),
             TPOProfileScreen(),
