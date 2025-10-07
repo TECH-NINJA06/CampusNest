@@ -51,10 +51,7 @@ class _SplashScreenState extends State<SplashScreen>
     _checkAuthAndNavigate();
   }
 
-  /// Checks for an auth token and navigates to the correct screen.
   Future<void> _checkAuthAndNavigate() async {
-    // Wait for 3 seconds to ensure the splash animation is visible.
-    // The auth check happens during this time.
     await Future.delayed(const Duration(seconds: 3));
 
     final prefs = await SharedPreferences.getInstance();
