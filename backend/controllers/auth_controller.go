@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -114,8 +115,75 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 		// Call the existing controller method to maintain exact functionality
 		ac.TPOController.GetMyProfile(c)
 	case "rec":
-		c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter!"})
+		ac.getRecruiterProfile(c)
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
 	}
+}
+
+// getRecruiterProfile fetches and returns recruiter profile data including company information
+func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Get recruiter user data
+	var recruiter models.User
+	err = ac.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	// Prepare response data (excluding sensitive information)
+	profile := gin.H{
+		"id":        recruiter.ID,
+		"firstName": recruiter.FirstName,
+		"lastName":  recruiter.LastName,
+		"email":     recruiter.Email,
+		"role":      recruiter.Role,
+		"createdAt": recruiter.CreatedAt,
+		"updatedAt": recruiter.UpdatedAt,
+	}
+
+	// Add optional fields if they exist
+	if recruiter.Gender != nil {
+		profile["gender"] = *recruiter.Gender
+	}
+	if recruiter.CompanyID != nil {
+		profile["companyId"] = *recruiter.CompanyID
+
+		// Get company information
+		companyCollection := ac.UserCollection.Database().Collection("companies")
+		var company models.Company
+		err = companyCollection.FindOne(ctx, bson.M{"_id": *recruiter.CompanyID}).Decode(&company)
+		if err == nil {
+			profile["company"] = gin.H{
+				"id":          company.ID,
+				"name":        company.Name,
+				"description": company.Description,
+				"industry":    company.Industry,
+				"website":     company.Website,
+			}
+		} else {
+			profile["company"] = gin.H{
+				"id":      *recruiter.CompanyID,
+				"name":    "Company Not Found",
+				"message": "Company details not found. Please contact admin.",
+			}
+		}
+	} else {
+		profile["company"] = nil
+		profile["message"] = "No company associated. Please contact admin to associate your account with a company."
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"user": profile,
+	})
 }
