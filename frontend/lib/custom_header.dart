@@ -54,7 +54,7 @@ class CustomAppHeader extends StatelessWidget {
               radius: 16,
               backgroundColor: darkColor,
               child: Text(
-                'SN',
+                'CN',
                 style: TextStyle(
                   color: lightColor,
                   fontSize: 14,

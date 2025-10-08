@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class RecruiterNotificationsScreen extends StatefulWidget {
@@ -94,7 +95,8 @@ class _RecruiterNotificationsScreenState
                     ),
                   ),
                   // Header
-                  _buildHeader(),
+                  CustomAppHeader(onProfileTap: ()=> setState(()=> _selectedIndex=4) , primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
+                  // Search Bar
                   // Title
                   Padding(
                     padding: EdgeInsets.fromLTRB(24, 16, 24, 16),
@@ -144,64 +146,6 @@ class _RecruiterNotificationsScreenState
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 45,
-                height: 45,
-                decoration: BoxDecoration(
-                  color: darkColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.school,
-                  color: lightColor,
-                  size: 24,
-                ),
-              ),
-              SizedBox(width: 12),
-              Text(
-                'CampusNest',
-                style: GoogleFonts.montserrat(
-                  color: darkColor,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          GestureDetector(
-            onTap: () => setState(() => _selectedIndex = 4),
-            child: Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                color: darkColor,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  'Sk',
-                  style: GoogleFonts.montserrat(
-                    color: lightColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildNotificationCard(Map<String, dynamic> notification) {
     Color iconBgColor;
     Color iconColor;
@@ -215,7 +159,7 @@ class _RecruiterNotificationsScreenState
       iconColor = Colors.blue.shade700;
     } else {
       iconBgColor = grayColor.withOpacity(0.15);
-      iconColor = grayColor;
+      iconColor = primaryColor;
     }
 
     return Container(
@@ -266,7 +210,7 @@ class _RecruiterNotificationsScreenState
                   notification['description'],
                   style: GoogleFonts.montserrat(
                     fontSize: 13,
-                    color: grayColor,
+                    color: primaryColor,
                     height: 1.4,
                   ),
                 ),

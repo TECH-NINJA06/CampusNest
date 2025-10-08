@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,10 +38,10 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     setState(() {
       isLoading = true;
     });
-    
+
     final token = await getToken();
     final role = await getRole();
-    
+
     if (token.isEmpty) {
       print('No token found');
       setState(() {
@@ -90,163 +91,144 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     }
   }
 
-  Widget _buildAppBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFF5A8B8E),
+ Widget _buildProfileCard() {
+  return Container(
+    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 35,
-                height: 35,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Image.asset(
-                  'assets/images/campusnest_logo.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'CampusNest',
-                style: GoogleFonts.montserrat(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '5K',
-              style: GoogleFonts.montserrat(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.2),
+          blurRadius: 12,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Top Row: Profile Image + Name/Title/Mentor
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 40,
+              backgroundColor: Colors.white,
+              child: Icon(
+                Icons.person,
+                size: 50,
+                color: Color(0xFF5A8B8E),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Name
+                  Text(
+                    profileData['name'] ?? 'Shawn Kenneth',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  // Title
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF6B9B9E),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      profileData['title'] ?? 'Co-Founder of Fluxatic Global',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  // Mentor Badge
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF6B9B9E),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Mentor',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
 
-  Widget _buildProfileHeader() {
-    return Container(
-      margin: const EdgeInsets.all(20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF5A8B8E),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Colors.white,
-            child: Icon(
-              Icons.person,
-              size: 50,
-              color: const Color(0xFF5A8B8E),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            profileData['name'] ?? 'Shawn Kenneth',
-            style: GoogleFonts.montserrat(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            profileData['designation'] ?? 'Co-Founder of Example Global',
-            style: GoogleFonts.montserrat(
-              fontSize: 13,
-              color: Colors.white.withOpacity(0.9),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              profileData['memberType'] ?? 'Member',
-              style: GoogleFonts.montserrat(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        const SizedBox(height: 20),
 
-  Widget _buildContactInfo() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF6B9B9E),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Row(
+        // Contact Info
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
             children: [
-              const Icon(Icons.email_outlined, color: Colors.white, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                profileData['email'] ?? 'recruiter@test.com',
-                style: GoogleFonts.montserrat(
-                  fontSize: 14,
-                  color: Colors.white,
-                ),
+              Row(
+                children: [
+                  const Icon(Icons.email_outlined,
+                      color: Colors.white70, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    profileData['email'] ?? 'recruiter1@test.com',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(Icons.phone_outlined,
+                      color: Colors.white70, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    profileData['phone'] ?? '+91 8467154268',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.phone_outlined, color: Colors.white, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                profileData['phone'] ?? '+91 8567534268',
-                style: GoogleFonts.montserrat(
-                  fontSize: 14,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
+        ),
+
+        const SizedBox(height: 20),
+
+        // Edit Button
+        Center(
+          child: ElevatedButton.icon(
             onPressed: () {
               // Navigate to edit profile
             },
@@ -254,23 +236,26 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
             label: Text(
               'Edit Profile',
               style: GoogleFonts.montserrat(
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF5A8B8E),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              backgroundColor: Color(0xFFFFE4E1),
+              foregroundColor: Color(0xFF5A8B8E),
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(25),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
+}
+
+
 
   Widget _buildStatsCards() {
     return Padding(
@@ -308,7 +293,12 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     );
   }
 
-  Widget _buildStatCard(IconData icon, String value, String label, Color color) {
+  Widget _buildStatCard(
+    IconData icon,
+    String value,
+    String label,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -351,9 +341,25 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
 
   Widget _buildQualifications() {
     final qualifications = profileData['qualifications'] as List? ?? [];
-    
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.2),
+          blurRadius: 12,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -385,16 +391,15 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
               ),
             );
           }).toList(),
-          if (qualifications.isEmpty)
-            ...[
-              _buildQualificationChip('B.Tech in Computer Science Engineering'),
-              const SizedBox(height: 12),
-              _buildQualificationChip('M.Tech in Computer Science Engineering'),
-              const SizedBox(height: 12),
-              _buildQualificationChip('Honours degree in AI/ML'),
-              const SizedBox(height: 12),
-              _buildQualificationChip('Academic Excellence Award Winner 2004'),
-            ],
+          if (qualifications.isEmpty) ...[
+            _buildQualificationChip('B.Tech in Computer Science Engineering'),
+            const SizedBox(height: 12),
+            _buildQualificationChip('M.Tech in Computer Science Engineering'),
+            const SizedBox(height: 12),
+            _buildQualificationChip('Honours degree in AI/ML'),
+            const SizedBox(height: 12),
+            _buildQualificationChip('Academic Excellence Award Winner 2004'),
+          ],
         ],
       ),
     );
@@ -440,7 +445,9 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     'Cancel',
-                    style: GoogleFonts.montserrat(color: const Color(0xFF7F8C8D)),
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFF7F8C8D),
+                    ),
                   ),
                 ),
                 TextButton(
@@ -450,7 +457,9 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                   },
                   child: Text(
                     'Logout',
-                    style: GoogleFonts.montserrat(color: const Color(0xFFE74C3C)),
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFFE74C3C),
+                    ),
                   ),
                 ),
               ],
@@ -460,7 +469,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF2C3E50),
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(30),
           ),
@@ -484,100 +493,52 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     );
   }
 
-  Widget _buildBottomNavBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-          // Handle navigation
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/recruiter-dashboard');
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF5A8B8E),
-        unselectedItemColor: const Color(0xFF95A5A6),
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        elevation: 0,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            label: 'Dashboard',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.work_outline),
-            label: 'Job Drives',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.description_outlined),
-            label: 'Applications',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            label: 'Notifications',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
         backgroundColor: const Color(0xFF4A7477),
-        body: Center(
-          child: CircularProgressIndicator(
-            color: Colors.white,
-          ),
-        ),
+        body: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF4A7477),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildAppBar(),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildProfileHeader(),
-                    _buildContactInfo(),
-                    _buildStatsCards(),
-                    _buildQualifications(),
-                    const SizedBox(height: 20),
-                    _buildLogoutButton(),
-                    const SizedBox(height: 20),
-                  ],
-                ),
+  backgroundColor: Colors.transparent, // make Scaffold itself transparent
+  body: Container(
+    decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+      ),
+    ),
+    child: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomAppHeader(
+                    onProfileTap: () => setState(() => _selectedIndex = 4),
+                    primaryColor: CustomPallete.primaryColor,
+                    darkColor: CustomPallete.darkColor,
+                    lightColor: CustomPallete.lightColor,
+                  ),
+                  _buildProfileCard(),
+                  _buildStatsCards(),
+                  _buildQualifications(),
+                  _buildLogoutButton(),
+                  const SizedBox(height: 80),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
-    );
+    ),
+  ),
+);
   }
 }

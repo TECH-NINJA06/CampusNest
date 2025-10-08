@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/recruiter_screens/recruiter_appl.dart';
 import 'package:frontend/recruiter_screens/recruiter_drives.dart';
@@ -17,17 +18,50 @@ class RecruiterDashboardScreen extends StatefulWidget {
       _RecruiterDashboardScreenState();
 }
 
-class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
+class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
+    with TickerProviderStateMixin {
   bool isLoading = false;
   Map<String, dynamic> dashboardData = {};
   int _selectedIndex = 0;
+  late AnimationController _animationController;
+  late AnimationController _cardAnimationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
     fetchData();
+
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    );
+
+    _cardAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _cardAnimationController,
+            curve: Curves.elasticOut,
+          ),
+        );
+
+    _animationController.forward();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      _cardAnimationController.forward();
+    });
   }
 
+  // ----------------- FETCH DATA -----------------
   Future<String> getToken() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
@@ -40,11 +74,12 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
 
   Future<void> fetchData() async {
     setState(() => isLoading = true);
+
     final token = await getToken();
     final role = await getRole();
 
     if (token.isEmpty) {
-      print('No token found');
+      debugPrint('No token found');
       setState(() => isLoading = false);
       return;
     }
@@ -62,143 +97,221 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        debugPrint('Data: $data');
+
         setState(() {
           dashboardData = data;
           isLoading = false;
         });
       } else {
-        print('Failed to load data: ${response.body}');
+        debugPrint('Failed to load data: ${response.body}');
         setState(() => isLoading = false);
       }
     } catch (e) {
-      print('Error fetching data: $e');
+      debugPrint('Error fetching data: $e');
       setState(() => isLoading = false);
     }
   }
 
-  // ---------- MAIN DASHBOARD ----------
+  // ----------------- DASHBOARD CONTENT -----------------
   Widget _buildDashboardContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
+          CustomAppHeader(
+            onProfileTap: () => setState(() => _selectedIndex = 4),
+            primaryColor: CustomPallete.primaryColor,
+            darkColor: CustomPallete.darkColor,
+            lightColor: CustomPallete.lightColor,
+          ),
           const SizedBox(height: 20),
-          _buildStatGrid(),
+          _buildWelcomeCard(),
+          const SizedBox(height: 20),
+          Wrap(
+  spacing: 12,
+  runSpacing: 12,
+  children: [
+    SizedBox(
+      width: (MediaQuery.of(context).size.width - 64) / 3,
+      child: _buildStatCard(
+        'Total Job\nPostings',
+        dashboardData['totalJobs']?.toString() ?? '25',
+        Icons.work_outline,
+        const Color(0xFF3498DB),
+      ),
+    ),
+    SizedBox(
+      width: (MediaQuery.of(context).size.width - 64) / 3,
+      child: _buildStatCard(
+        'Total Applications\nReceived',
+        dashboardData['totalApplications']?.toString() ?? '120',
+        Icons.description_outlined,
+        const Color(0xFFE74C3C),
+      ),
+    ),
+    SizedBox(
+      width: (MediaQuery.of(context).size.width - 64) / 3,
+      child: _buildStatCard(
+        'Shortlisted\nby You',
+        dashboardData['shortlisted']?.toString() ?? '25',
+        Icons.check_circle_outline,
+        const Color(0xFF27AE60),
+      ),
+    ),
+  ],
+),
+
           const SizedBox(height: 20),
           _buildCompanyStats(),
           const SizedBox(height: 20),
           _buildShortlistedCandidates(),
           const SizedBox(height: 20),
           _buildRecentActivities(),
+          const SizedBox(height: 80),
         ],
       ),
     );
   }
 
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: CustomPallete.primaryColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.business_center, color: CustomPallete.primaryColor),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'CampusNest',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Recruiter',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
+  // ----------------- WELCOME CARD -----------------
+  Widget _buildWelcomeCard() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Container(
+          margin: const EdgeInsets.only(left: 6, right: 6, top: 8, bottom: 8),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: CustomPallete.darkColor.withOpacity(0.3),
+                blurRadius: 15,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Text(
-            'Dashboard Overview',
-            style: GoogleFonts.montserrat(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -20,
+                right: -10,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -15,
+                left: -5,
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.waving_hand,
+                          color: Colors.amber,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Welcome Back, Shawn Kenneth!',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: CustomPallete.lightColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Track your placement journey and discover new opportunities',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: CustomPallete.lightColor.withOpacity(0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.trending_up,
+                              color: Colors.greenAccent,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Active Status',
+                              style: GoogleFonts.montserrat(
+                                color: Colors.greenAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 5),
-          Text(
-            'Active drives, progress, and stats',
-            style: GoogleFonts.montserrat(
-              fontSize: 13,
-              color: Colors.white.withOpacity(0.9),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildStatGrid() {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 0.85,
-      children: [
-        _buildStatCard(
-          'Total Job\nPostings',
-          dashboardData['totalJobs']?.toString() ?? '25',
-          Icons.work_outline,
-          Colors.blueAccent,
-        ),
-        _buildStatCard(
-          'Applications\nReceived',
-          dashboardData['totalApplications']?.toString() ?? '120',
-          Icons.assignment_outlined,
-          Colors.orangeAccent,
-        ),
-        _buildStatCard(
-          'Shortlisted\nCandidates',
-          dashboardData['shortlisted']?.toString() ?? '25',
-          Icons.check_circle_outline,
-          Colors.green,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -215,23 +328,23 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 30),
-          const SizedBox(height: 10),
+          Icon(icon, color: color, size: 32),
+          const SizedBox(height: 12),
           Text(
             value,
             style: GoogleFonts.montserrat(
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: CustomPallete.darkColor,
+              color: const Color(0xFF2C3E50),
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             title,
             textAlign: TextAlign.center,
             style: GoogleFonts.montserrat(
               fontSize: 12,
-              color: CustomPallete.grayColor,
+              color: const Color(0xFF7F8C8D),
             ),
           ),
         ],
@@ -261,15 +374,24 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
             style: GoogleFonts.montserrat(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: CustomPallete.darkColor,
+              color: const Color(0xFF2C3E50),
             ),
           ),
           const SizedBox(height: 16),
-          _buildStatRow('Total Applications:', dashboardData['totalApplications']?.toString() ?? '450'),
-          const SizedBox(height: 10),
-          _buildStatRow('Shortlisted Today:', dashboardData['shortlistedToday']?.toString() ?? '30'),
-          const SizedBox(height: 10),
-          _buildStatRow('Offers Released:', dashboardData['offersReleased']?.toString() ?? '12'),
+          _buildStatRow(
+            'Total Applications:',
+            dashboardData['totalApplications']?.toString() ?? '450',
+          ),
+          const SizedBox(height: 12),
+          _buildStatRow(
+            'Shortlisted Today:',
+            dashboardData['shortlistedToday']?.toString() ?? '30',
+          ),
+          const SizedBox(height: 12),
+          _buildStatRow(
+            'Offers Released:',
+            dashboardData['offersReleased']?.toString() ?? '12',
+          ),
         ],
       ),
     );
@@ -279,22 +401,131 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.montserrat(fontSize: 14, color: CustomPallete.grayColor)),
-        Text(value, style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.bold, color: CustomPallete.darkColor)),
+        Text(
+          label,
+          style: GoogleFonts.montserrat(
+            fontSize: 14,
+            color: const Color(0xFF7F8C8D),
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.montserrat(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF2C3E50),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildShortlistedCandidates() {
     final candidates = dashboardData['shortlistedCandidates'] as List? ?? [];
-    return Column(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Shortlisted Candidates',
-          style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold, color: CustomPallete.darkColor),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Shortlisted Candidates',
+            style: GoogleFonts.montserrat(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF2C3E50),
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        ...candidates.take(2).map((candidate) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: const Color(0xFF5A8B8E),
+                  child: Text(
+                    candidate['name']?[0] ?? 'A',
+                    style: GoogleFonts.montserrat(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        candidate['name'] ?? 'Unknown',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2C3E50),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        candidate['position'] ?? 'Position',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12,
+                          color: const Color(0xFF7F8C8D),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF27AE60).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    candidate['cgpa']?.toString() ?? 'CGPA: 7.8',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF27AE60),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
         if (candidates.isEmpty)
           Container(
             padding: const EdgeInsets.all(20),
@@ -303,10 +534,31 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Center(
-              child: Text('No shortlisted candidates yet', style: GoogleFonts.montserrat(fontSize: 14, color: CustomPallete.grayColor)),
+              child: Text(
+                'No shortlisted candidates yet',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  color: const Color(0xFF7F8C8D),
+                ),
+              ),
             ),
           ),
+        const SizedBox(height: 12),
+        Center(
+          child: TextButton(
+            onPressed: () {},
+            child: Text(
+              'View All →',
+              style: GoogleFonts.montserrat(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF5A8B8E),
+              ),
+            ),
+          ),
+        ),
       ],
+      ),
     );
   }
 
@@ -330,25 +582,162 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.history, color: Color(0xFF5A8B8E)),
+              const Icon(Icons.history, size: 20, color: Color(0xFF5A8B8E)),
               const SizedBox(width: 8),
               Text(
                 'Recent Activities',
-                style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold, color: CustomPallete.darkColor),
+                style: GoogleFonts.montserrat(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2C3E50),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          ...activities.take(3).map((activity) {
+            return _buildActivityItem(
+              activity['title'] ?? '',
+              activity['time'] ?? '',
+              _getActivityIcon(activity['type']),
+            );
+          }).toList(),
           if (activities.isEmpty)
-            Center(
-              child: Text('No recent activities', style: GoogleFonts.montserrat(color: CustomPallete.grayColor)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: Text(
+                  'No recent activities',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    color: const Color(0xFF7F8C8D),
+                  ),
+                ),
+              ),
             ),
         ],
       ),
     );
   }
 
-  // ---------- Floating Bottom Navigation ----------
+  IconData _getActivityIcon(String? type) {
+    switch (type) {
+      case 'interview':
+        return Icons.event;
+      case 'shortlist':
+        return Icons.check_circle_outline;
+      case 'offer':
+        return Icons.description_outlined;
+      default:
+        return Icons.notifications_outlined;
+    }
+  }
+
+  Widget _buildActivityItem(String title, String time, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF5A8B8E).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 20, color: const Color(0xFF5A8B8E)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 13,
+                    color: const Color(0xFF2C3E50),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  time,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 11,
+                    color: const Color(0xFF7F8C8D),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ----------------- BUILD METHOD -----------------
+  @override
+  Widget build(BuildContext context) {
+  if (isLoading) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+        ),
+      ),
+      child: Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF5A8B8E),
+        ),
+      ),
+    );
+  }
+
+  // All pages including dashboard
+  final List<Widget> pages = [
+    _buildDashboardContent(), // Dashboard content
+    const RecruiterDrivesScreen(),
+    const RecruiterApplicationsScreen(),
+    const RecruiterNotificationsScreen(),
+    const RecruiterProfileScreen(),
+  ];
+
+  return Scaffold(
+  backgroundColor: Colors.transparent, // 👈 make transparent
+  body: Container(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          CustomPallete.secondaryColor,
+          CustomPallete.grayColor,
+          CustomPallete.primaryColor,
+        ],
+      ),
+    ),
+    child: SafeArea(
+      child: Stack(
+        children: [
+          IndexedStack(
+            index: _selectedIndex,
+            children: pages,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: _buildFloatingNavBar(),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+}
+
+  // ----------------- FLOATING NAV BAR -----------------
   Widget _buildFloatingNavBar() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 25),
@@ -384,40 +773,26 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon,
-              color: isSelected ? CustomPallete.primaryColor : CustomPallete.grayColor, size: 24),
+          Icon(
+            icon,
+            size: 24,
+            color: isSelected
+                ? CustomPallete.primaryColor
+                : CustomPallete.grayColor,
+          ),
           const SizedBox(height: 4),
-          Text(label,
-              style: GoogleFonts.montserrat(
-                fontSize: 10,
-                color: isSelected ? CustomPallete.primaryColor : CustomPallete.grayColor,
-              )),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 10,
+              color: isSelected
+                  ? CustomPallete.primaryColor
+                  : CustomPallete.grayColor,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF5F7FA),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF5A8B8E))),
-      );
-    }
-
-    final pages = [
-      _buildDashboardContent(),
-      const RecruiterDrivesScreen(),
-      const RecruiterApplicationsScreen(),
-      const RecruiterNotificationsScreen(),
-      const RecruiterProfileScreen(),
-    ];
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      body: SafeArea(child: IndexedStack(index: _selectedIndex, children: pages)),
-      bottomNavigationBar: _buildFloatingNavBar(),
     );
   }
 }
