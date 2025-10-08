@@ -7,34 +7,51 @@ import (
 	"time"
 
 	"backend/models"
+	"backend/services"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// AuthController now holds other controllers it needs to call.
+// AuthController holds both direct collections and service references for microservice transition
 type AuthController struct {
 	UserCollection    *mongo.Collection
 	StudentController *StudentController // Injected dependency
-	// You can add TpoController, RecruiterController etc. here later
+	TPOController     *TPOController     // Injected dependency
+
+	// Service layer for microservice preparation
+	authService    services.AuthService
+	userService    services.UserService
+	studentService services.StudentService
+	tpoService     services.TPOService
 }
+
 // LoginRequest is the structure for login requests.
 type LoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
 }
-// NewAuthController now accepts the controllers it depends on.
-func NewAuthController(db *mongo.Database, sc *StudentController) *AuthController {
+
+// NewAuthController creates controller with both traditional and service-based dependencies
+func NewAuthController(db *mongo.Database, sc *StudentController, tc *TPOController) *AuthController {
 	return &AuthController{
 		UserCollection:    db.Collection("users"),
-		StudentController: sc, // Store the injected controller
+		StudentController: sc,
+		TPOController:     tc,
+
+		// Initialize services for future microservice architecture
+		authService:    services.NewAuthService(db),
+		userService:    services.NewUserService(db),
+		studentService: services.NewStudentService(db),
+		tpoService:     services.NewTPOService(db),
 	}
 }
 
-// Login function remains the same.
+// Login function maintains exact same API but can use either approach
 func (ac *AuthController) Login(c *gin.Context) {
 	var req LoginRequest
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -81,7 +98,7 @@ func (ac *AuthController) Login(c *gin.Context) {
 	})
 }
 
-// GetProfileByRole now calls the appropriate controller based on the role.
+// GetProfileByRole maintains exact same behavior for compatibility
 func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 	roleFromURL := c.Param("role")
 	roleFromToken, exists := c.Get("userRole")
@@ -92,15 +109,81 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 
 	switch roleFromURL {
 	case "student":
-		// Call the public method on the injected StudentController
+		// Call the existing controller method to maintain exact functionality
 		ac.StudentController.GetMyProfile(c)
 	case "tpo":
-		// ac.TpoController.GetMyProfile(c) // Example for the future
-		c.JSON(http.StatusOK, gin.H{"message": "Welcome, TPO!"})
+		// Call the existing controller method to maintain exact functionality
+		ac.TPOController.GetMyProfile(c)
 	case "rec":
-		// ac.RecruiterController.GetMyProfile(c) // Example for the future
-		c.JSON(http.StatusOK, gin.H{"message": "Welcome, Recruiter!"})
+		ac.getRecruiterProfile(c)
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
 	}
+}
+
+// getRecruiterProfile fetches and returns recruiter profile data including company information
+func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Get recruiter user data
+	var recruiter models.User
+	err = ac.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	// Prepare response data (excluding sensitive information)
+	profile := gin.H{
+		"id":        recruiter.ID,
+		"firstName": recruiter.FirstName,
+		"lastName":  recruiter.LastName,
+		"email":     recruiter.Email,
+		"role":      recruiter.Role,
+		"createdAt": recruiter.CreatedAt,
+		"updatedAt": recruiter.UpdatedAt,
+	}
+
+	// Add optional fields if they exist
+	if recruiter.Gender != nil {
+		profile["gender"] = *recruiter.Gender
+	}
+	if recruiter.CompanyID != nil {
+		profile["companyId"] = *recruiter.CompanyID
+
+		// Get company information
+		companyCollection := ac.UserCollection.Database().Collection("companies")
+		var company models.Company
+		err = companyCollection.FindOne(ctx, bson.M{"_id": *recruiter.CompanyID}).Decode(&company)
+		if err == nil {
+			profile["company"] = gin.H{
+				"id":          company.ID,
+				"name":        company.Name,
+				"description": company.Description,
+				"industry":    company.Industry,
+				"website":     company.Website,
+			}
+		} else {
+			profile["company"] = gin.H{
+				"id":      *recruiter.CompanyID,
+				"name":    "Company Not Found",
+				"message": "Company details not found. Please contact admin.",
+			}
+		}
+	} else {
+		profile["company"] = nil
+		profile["message"] = "No company associated. Please contact admin to associate your account with a company."
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"user": profile,
+	})
 }
