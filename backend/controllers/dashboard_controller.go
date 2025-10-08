@@ -115,6 +115,11 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		return
 	}
 
+	// Ensure deadlines is never null - initialize empty array if nil
+	if deadlines == nil {
+		deadlines = []models.Job{}
+	}
+
 	// Fetch Recommended Jobs
 	var user models.User
 	if err := dc.UserCollection.FindOne(ctx, bson.M{"_id": studentID}).Decode(&user); err != nil {
@@ -127,6 +132,28 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		var resume models.Resume
 		if err := dc.ResumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume); err == nil {
 			skills = resume.ParsedData.Skills
+			// Ensure skills is never null
+			if skills == nil {
+				skills = []string{}
+			}
+		}
+	}
+	// Initialize empty skills array if still nil
+	if skills == nil {
+		skills = []string{}
+	}
+
+	// Also handle user skills - merge with resume skills if available
+	if user.Skills != nil && len(user.Skills) > 0 {
+		// Merge user skills with resume skills
+		skillsMap := make(map[string]bool)
+		for _, skill := range skills {
+			skillsMap[skill] = true
+		}
+		for _, skill := range user.Skills {
+			if !skillsMap[skill] {
+				skills = append(skills, skill)
+			}
 		}
 	}
 
@@ -151,6 +178,11 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 	if err = cursor.All(ctx, &recommendations); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode recommendations"})
 		return
+	}
+
+	// Ensure recommendations is never null - initialize empty array if nil
+	if recommendations == nil {
+		recommendations = []models.Job{}
 	}
 
 	userName := user.FirstName + " " + user.LastName
