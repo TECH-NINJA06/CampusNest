@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 void main() {
@@ -100,7 +101,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                     ),
                   ),
                   // Header
-                  _buildHeader(),
+                  CustomAppHeader(onProfileTap: () => setState(() => _selectedIndex = 4), primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
                   // Search Bar
                   _buildSearchBar(),
                   // Filter Chips
@@ -145,64 +146,6 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 45,
-                height: 45,
-                decoration: BoxDecoration(
-                  color: darkColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.school,
-                  color: lightColor,
-                  size: 24,
-                ),
-              ),
-              SizedBox(width: 12),
-              Text(
-                'CampusNest',
-                style: GoogleFonts.montserrat(
-                  color: darkColor,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          GestureDetector(
-            onTap: () => setState(() => _selectedIndex = 4),
-            child: Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                color: darkColor,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  'Sk',
-                  style: GoogleFonts.montserrat(
-                    color: lightColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -241,7 +184,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
   }
 
   Widget _buildFilterChips() {
-    final filters = ['All Drives', 'Add Drive', 'Past Drives'];
+    final filters = ['All Drives', 'Upcoming', 'Past Drives'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.symmetric(horizontal: 16),
@@ -344,7 +287,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                       drive['forDate'],
                       style: GoogleFonts.montserrat(
                         fontSize: 13,
-                        color: grayColor,
+                        color: primaryColor,
                       ),
                     ),
                   ],
@@ -378,7 +321,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                     'Applicants: ${drive['applicants']}',
                     style: GoogleFonts.montserrat(
                       fontSize: 13,
-                      color: grayColor,
+                      color: primaryColor,
                     ),
                   ),
                   SizedBox(height: 2),
@@ -386,7 +329,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                     'Shortlisted: ${drive['shortlisted']}',
                     style: GoogleFonts.montserrat(
                       fontSize: 13,
-                      color: grayColor,
+                      color: primaryColor,
                     ),
                   ),
                 ],

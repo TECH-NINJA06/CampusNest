@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class JobListingScreen extends StatefulWidget {
@@ -87,7 +88,7 @@ class _JobListingScreenState extends State<JobListingScreen> {
                     ),
                   ),
                   // Header
-                  _buildHeader(),
+                  CustomAppHeader(onProfileTap: ()=> setState(()=> _selectedIndex=4) , primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
                   // Search Bar
                   _buildSearchBar(),
                   // Filter Chips
@@ -126,64 +127,6 @@ class _JobListingScreenState extends State<JobListingScreen> {
             right: 0,
             bottom: 20,
             child: _buildFloatingNavBar(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 45,
-                height: 45,
-                decoration: BoxDecoration(
-                  color: darkColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.school,
-                  color: lightColor,
-                  size: 24,
-                ),
-              ),
-              SizedBox(width: 12),
-              Text(
-                'CampusNest',
-                style: GoogleFonts.montserrat(
-                  color: darkColor,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          GestureDetector(
-            onTap: () => setState(() => _selectedIndex = 4),
-            child: Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                color: darkColor,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  'AJ',
-                  style: GoogleFonts.montserrat(
-                    color: lightColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
