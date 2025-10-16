@@ -137,7 +137,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
         'Total Job\nPostings',
-        dashboardData['totalJobs']?.toString() ?? '25',
+        dashboardData['overview']?['totalJobDrives']?.toString() ?? '0',
         Icons.work_outline,
         const Color(0xFF3498DB),
       ),
@@ -146,7 +146,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
         'Total Applications\nReceived',
-        dashboardData['totalApplications']?.toString() ?? '120',
+        dashboardData['overview']?['totalApplications']?.toString() ?? '0',
         Icons.description_outlined,
         const Color(0xFFE74C3C),
       ),
@@ -155,7 +155,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
         'Shortlisted\nby You',
-        dashboardData['shortlisted']?.toString() ?? '25',
+        dashboardData['overview']?['totalShortlisted']?.toString() ?? '0',
         Icons.check_circle_outline,
         const Color(0xFF27AE60),
       ),
@@ -166,7 +166,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
           const SizedBox(height: 20),
           _buildCompanyStats(),
           const SizedBox(height: 20),
-          _buildShortlistedCandidates(),
+          _buildRecentJobDrives(),
           const SizedBox(height: 20),
           _buildRecentActivities(),
           const SizedBox(height: 80),
@@ -245,7 +245,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Welcome Back, Shawn Kenneth!',
+                          'Welcome Back, ${dashboardData['recruiterName'] ?? 'Recruiter'}!',
                           style: GoogleFonts.montserrat(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
@@ -380,17 +380,17 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
           const SizedBox(height: 16),
           _buildStatRow(
             'Total Applications:',
-            dashboardData['totalApplications']?.toString() ?? '450',
+            dashboardData['overview']?['totalApplications']?.toString() ?? '0',
           ),
           const SizedBox(height: 12),
           _buildStatRow(
-            'Shortlisted Today:',
-            dashboardData['shortlistedToday']?.toString() ?? '30',
+            'Active Job Drives:',
+            dashboardData['overview']?['activeJobDrives']?.toString() ?? '0',
           ),
           const SizedBox(height: 12),
           _buildStatRow(
-            'Offers Released:',
-            dashboardData['offersReleased']?.toString() ?? '12',
+            'Total Shortlisted:',
+            dashboardData['overview']?['totalShortlisted']?.toString() ?? '0',
           ),
         ],
       ),
@@ -420,8 +420,8 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     );
   }
 
-  Widget _buildShortlistedCandidates() {
-    final candidates = dashboardData['shortlistedCandidates'] as List? ?? [];
+  Widget _buildRecentJobDrives() {
+    final recentJobDrives = dashboardData['recentJobDrives'] as List? ?? [];
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -442,7 +442,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Shortlisted Candidates',
+            'Recent Job Drives',
             style: GoogleFonts.montserrat(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -451,7 +451,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
           ),
         ),
         const SizedBox(height: 12),
-        ...candidates.take(2).map((candidate) {
+        ...recentJobDrives.take(3).map((jobDrive) {
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
@@ -471,13 +471,10 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
                 CircleAvatar(
                   radius: 24,
                   backgroundColor: const Color(0xFF5A8B8E),
-                  child: Text(
-                    candidate['name']?[0] ?? 'A',
-                    style: GoogleFonts.montserrat(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: const Icon(
+                    Icons.work,
+                    color: Colors.white,
+                    size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -486,7 +483,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        candidate['name'] ?? 'Unknown',
+                        jobDrive['position'] ?? 'Unknown Position',
                         style: GoogleFonts.montserrat(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -495,7 +492,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        candidate['position'] ?? 'Position',
+                        'Status: ${jobDrive['status'] ?? 'Unknown'}',
                         style: GoogleFonts.montserrat(
                           fontSize: 12,
                           color: const Color(0xFF7F8C8D),
@@ -514,7 +511,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    candidate['cgpa']?.toString() ?? 'CGPA: 7.8',
+                    '${jobDrive['totalApplications'] ?? 0} Apps',
                     style: GoogleFonts.montserrat(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -526,7 +523,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
             ),
           );
         }).toList(),
-        if (candidates.isEmpty)
+        if (recentJobDrives.isEmpty)
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -535,7 +532,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
             ),
             child: Center(
               child: Text(
-                'No shortlisted candidates yet',
+                'No job drives yet',
                 style: GoogleFonts.montserrat(
                   fontSize: 14,
                   color: const Color(0xFF7F8C8D),
@@ -546,7 +543,10 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         const SizedBox(height: 12),
         Center(
           child: TextButton(
-            onPressed: () {},
+            onPressed: () {
+              // Navigate to job drives screen
+              setState(() => _selectedIndex = 1);
+            },
             child: Text(
               'View All →',
               style: GoogleFonts.montserrat(
@@ -564,6 +564,28 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
 
   Widget _buildRecentActivities() {
     final activities = dashboardData['recentActivities'] as List? ?? [];
+    
+    // Default activities if no backend data
+    final defaultActivities = [
+      {
+        'title': 'New application received for Software Engineer',
+        'time': '2 hours ago',
+        'type': 'application'
+      },
+      {
+        'title': 'Interview scheduled for Data Analyst position',
+        'time': '1 day ago', 
+        'type': 'interview'
+      },
+      {
+        'title': 'Candidate shortlisted for Product Manager role',
+        'time': '2 days ago',
+        'type': 'shortlist'
+      }
+    ];
+    
+    final displayActivities = activities.isEmpty ? defaultActivities : activities;
+    
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -595,26 +617,13 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
             ],
           ),
           const SizedBox(height: 16),
-          ...activities.take(3).map((activity) {
+          ...displayActivities.take(3).map((activity) {
             return _buildActivityItem(
               activity['title'] ?? '',
               activity['time'] ?? '',
               _getActivityIcon(activity['type']),
             );
           }).toList(),
-          if (activities.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Center(
-                child: Text(
-                  'No recent activities',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    color: const Color(0xFF7F8C8D),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -628,6 +637,8 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         return Icons.check_circle_outline;
       case 'offer':
         return Icons.description_outlined;
+      case 'application':
+        return Icons.assignment_outlined;
       default:
         return Icons.notifications_outlined;
     }

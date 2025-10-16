@@ -16,7 +16,6 @@ class RecruiterProfileScreen extends StatefulWidget {
 class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
   bool isLoading = false;
   Map<String, dynamic> profileData = {};
-  int _selectedIndex = 4;
 
   @override
   void initState() {
@@ -66,7 +65,8 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
         print('Profile Data: $data');
 
         setState(() {
-          profileData = data;
+          // Extract user data from the response
+          profileData = data['user'] ?? {};
           isLoading = false;
         });
       } else {
@@ -133,7 +133,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                 children: [
                   // Name
                   Text(
-                    profileData['name'] ?? 'Shawn Kenneth',
+                    '${profileData['firstName'] ?? 'Unknown'} ${profileData['lastName'] ?? 'User'}',
                     style: GoogleFonts.montserrat(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -141,7 +141,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  // Title
+                  // Company Name from company object
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -150,7 +150,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      profileData['title'] ?? 'Co-Founder of Fluxatic Global',
+                      profileData['company']?['name'] ?? 'Company Not Available',
                       style: GoogleFonts.montserrat(
                         fontSize: 13,
                         color: Colors.white,
@@ -158,7 +158,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  // Mentor Badge
+                  // Industry/Role Badge
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -167,7 +167,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      'Mentor',
+                      '${profileData['company']?['industry'] ?? 'Technology'} Recruiter',
                       style: GoogleFonts.montserrat(
                         fontSize: 12,
                         color: Colors.white,
@@ -197,7 +197,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                       color: Colors.white70, size: 20),
                   const SizedBox(width: 12),
                   Text(
-                    profileData['email'] ?? 'recruiter1@test.com',
+                    profileData['email'] ?? 'recruiter@example.com',
                     style: GoogleFonts.montserrat(
                       fontSize: 14,
                       color: Colors.white,
@@ -212,7 +212,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                       color: Colors.white70, size: 20),
                   const SizedBox(width: 12),
                   Text(
-                    profileData['phone'] ?? '+91 8467154268',
+                    profileData['phone'] ?? 'Phone not available',
                     style: GoogleFonts.montserrat(
                       fontSize: 14,
                       color: Colors.white,
@@ -265,7 +265,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
           Expanded(
             child: _buildStatCard(
               Icons.work_outline,
-              profileData['totalJobPostings']?.toString() ?? '12',
+              profileData['totalJobPostings']?.toString() ?? '0',
               'Total Job\nPostings',
               const Color(0xFF3498DB),
             ),
@@ -274,7 +274,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
           Expanded(
             child: _buildStatCard(
               Icons.description_outlined,
-              profileData['totalApplications']?.toString() ?? '120',
+              profileData['totalApplications']?.toString() ?? '0',
               'Total Applications\nReceived',
               const Color(0xFFF39C12),
             ),
@@ -283,7 +283,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
           Expanded(
             child: _buildStatCard(
               Icons.check_circle_outline,
-              profileData['shortlisted']?.toString() ?? '25',
+              profileData['shortlistedCount']?.toString() ?? '0',
               'Shortlisted\nby You',
               const Color(0xFF27AE60),
             ),
@@ -339,32 +339,32 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     );
   }
 
-  Widget _buildQualifications() {
-    final qualifications = profileData['qualifications'] as List? ?? [];
+  Widget _buildCompanyInfo() {
+    final company = profileData['company'] as Map<String, dynamic>? ?? {};
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(20),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.2),
-          blurRadius: 12,
-          offset: const Offset(0, 6),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-      ],
-    ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Qualifications',
+            'Company Information',
             style: GoogleFonts.montserrat(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -372,54 +372,72 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ...qualifications.map((qual) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          if (company.isNotEmpty) ...[
+            _buildCompanyInfoRow(Icons.business, 'Company', company['name'] ?? 'N/A'),
+            const SizedBox(height: 12),
+            _buildCompanyInfoRow(Icons.category, 'Industry', company['industry'] ?? 'N/A'),
+            const SizedBox(height: 12),
+            _buildCompanyInfoRow(Icons.description, 'Description', company['description'] ?? 'No description available'),
+            const SizedBox(height: 12),
+            if (company['website'] != null)
+              _buildCompanyInfoRow(Icons.language, 'Website', company['website']),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF6B9B9E),
-                borderRadius: BorderRadius.circular(25),
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                qual.toString(),
-                textAlign: TextAlign.center,
+                'No company information available',
                 style: GoogleFonts.montserrat(
-                  fontSize: 13,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                  color: Colors.white70,
                 ),
               ),
-            );
-          }).toList(),
-          if (qualifications.isEmpty) ...[
-            _buildQualificationChip('B.Tech in Computer Science Engineering'),
-            const SizedBox(height: 12),
-            _buildQualificationChip('M.Tech in Computer Science Engineering'),
-            const SizedBox(height: 12),
-            _buildQualificationChip('Honours degree in AI/ML'),
-            const SizedBox(height: 12),
-            _buildQualificationChip('Academic Excellence Award Winner 2004'),
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildQualificationChip(String text) {
+  Widget _buildCompanyInfoRow(IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF6B9B9E),
-        borderRadius: BorderRadius.circular(25),
+        color: Colors.white.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.montserrat(
-          fontSize: 13,
-          color: Colors.white,
-          fontWeight: FontWeight.w500,
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.white70, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -521,14 +539,14 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomAppHeader(
-                    onProfileTap: () => setState(() => _selectedIndex = 4),
+                    onProfileTap: () => {}, // Remove unused index
                     primaryColor: CustomPallete.primaryColor,
                     darkColor: CustomPallete.darkColor,
                     lightColor: CustomPallete.lightColor,
                   ),
                   _buildProfileCard(),
                   _buildStatsCards(),
-                  _buildQualifications(),
+                  _buildCompanyInfo(),
                   _buildLogoutButton(),
                   const SizedBox(height: 80),
                 ],
