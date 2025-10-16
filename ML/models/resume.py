@@ -32,7 +32,7 @@ except Exception as e:
 
 def extract_from_pdf(pdf_path: str) -> str:
     try:
-        doc = fitz.open(pdf_path)
+        doc = fitz.open(stream=BytesIO(pdf_bytes), filetype="pdf")
         text = "\n".join([page.get_text() for page in doc])
         return text
     except Exception as e:
@@ -92,14 +92,13 @@ def groq_llm(text: str) -> Dict:
 # In[ ]:
 
 
-def parse_resume(pdf_path: str) -> Dict:
-    print(f"Parsing resume: {pdf_path}")
-    raw_text = extract_from_pdf(pdf_path)
-
+def parse_resume(pdf_bytes: bytes) -> Dict:
+    print(f"Parsing resume.")
+    raw_text = extract_from_pdf(pdf_bytes)
     if raw_text:
         return groq_llm(raw_text)
     else:
-        return {"error": f"Could not extract text from {pdf_path}."}
+        return {"error": "Could not extract text from resume bytes."}
 
 
 # In[ ]:
