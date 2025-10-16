@@ -38,7 +38,7 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       return;
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/tpo/drives');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/tpo/drives');
 
     try {
       final response = await http.get(

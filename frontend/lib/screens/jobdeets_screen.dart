@@ -487,7 +487,7 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
     }
 
     final url = Uri.parse(
-      'http://localhost:8080/api/v1/student/jobs/${widget.jobId}',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs/${widget.jobId}',
     );
 
     try {
@@ -552,7 +552,7 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
     }
 
     final url = Uri.parse(
-      'http://localhost:8080/api/v1/student/jobs/${widget.jobId}/apply',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs/${widget.jobId}/apply',
     );
 
     try {

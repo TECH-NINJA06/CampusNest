@@ -37,7 +37,7 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
       return;
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/tpo/students');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/tpo/students');
 
     try {
       final response = await http.get(

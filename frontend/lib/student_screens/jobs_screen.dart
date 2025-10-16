@@ -310,7 +310,7 @@ class _JobsPageState extends State<JobsPage> {
       print('Token found: $token');
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/student/jobs');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs');
 
     try {
       final response = await http.get(

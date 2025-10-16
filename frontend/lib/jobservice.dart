@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class JobApplicationService {
-  static const String baseUrl = "http://localhost:8080/api/v1/student/jobs";
+  static const String baseUrl = "https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs";
 
   // Get auth token from SharedPreferences
   static Future<String?> _getToken() async {

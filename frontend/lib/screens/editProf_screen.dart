@@ -45,7 +45,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       print('Token found: $token');
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/profile/$role');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
 
     final response = await http.get(
       url,
@@ -84,7 +84,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       "achievements": profileData["achievements"],
     };
 
-    final url = Uri.parse('http://localhost:8080/api/v1/profile/$role/update');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role/update');
 
     final response = await http.put(
       url,

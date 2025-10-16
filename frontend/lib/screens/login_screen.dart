@@ -19,8 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  // Replace with your actual IP address
-  final String backendUrl = 'http://localhost:8080/api/v1/auth/login';
+  final String backendUrl = 'https://campusnest-backend-lkue.onrender.com/api/v1/auth/login';
 
   static const Color backgroundGray = Color(0xFFA1B5B7);
   static const Color lightBackground = Color(0xFFF8F9F9);

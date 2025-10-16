@@ -84,7 +84,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
       return;
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/dashboard/$role');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role');
 
     try {
       final response = await http.get(

@@ -26,7 +26,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
       return null;
     }
 
-    final url = Uri.parse('http://localhost:8080/api/v1/profile/student');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/student');
 
     final response = await http.get(
       url,
@@ -55,7 +55,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
     if (token.isEmpty) return false;
 
     final url = Uri.parse(
-      'http://localhost:8080/api/v1/profile/student/update',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/profile/student/update',
     );
 
     final response = await http.post(
