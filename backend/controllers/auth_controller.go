@@ -183,6 +183,50 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		profile["message"] = "No company associated. Please contact admin to associate your account with a company."
 	}
 
+	// Calculate statistics for the recruiter
+	jobCollection := ac.UserCollection.Database().Collection("jobs")
+	applicationCollection := ac.UserCollection.Database().Collection("applications")
+
+	// Count total job postings by this recruiter's company
+	totalJobs := int64(0)
+	if recruiter.CompanyID != nil {
+		totalJobs, _ = jobCollection.CountDocuments(ctx, bson.M{"companyId": *recruiter.CompanyID})
+	}
+
+	// Count total applications for jobs posted by this recruiter's company
+	totalApplications := int64(0)
+	shortlistedCount := int64(0)
+
+	if recruiter.CompanyID != nil {
+		// Get all job IDs for this company
+		jobCursor, err := jobCollection.Find(ctx, bson.M{"companyId": *recruiter.CompanyID})
+		if err == nil {
+			var jobs []models.Job
+			jobCursor.All(ctx, &jobs)
+
+			if len(jobs) > 0 {
+				var jobIDs []primitive.ObjectID
+				for _, job := range jobs {
+					jobIDs = append(jobIDs, job.ID)
+				}
+
+				// Count total applications for these jobs
+				totalApplications, _ = applicationCollection.CountDocuments(ctx, bson.M{"jobId": bson.M{"$in": jobIDs}})
+
+				// Count shortlisted applications for these jobs
+				shortlistedCount, _ = applicationCollection.CountDocuments(ctx, bson.M{
+					"jobId":  bson.M{"$in": jobIDs},
+					"status": "shortlisted",
+				})
+			}
+		}
+	}
+
+	// Add statistics to profile
+	profile["totalJobPostings"] = totalJobs
+	profile["totalApplications"] = totalApplications
+	profile["shortlistedCount"] = shortlistedCount
+
 	c.JSON(http.StatusOK, gin.H{
 		"user": profile,
 	})

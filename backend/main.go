@@ -4,6 +4,7 @@ import (
 	"context"
 	//	"fmt"
 	"log"
+	"os"
 
 	"backend/config"
 	"backend/routes"
@@ -102,9 +103,14 @@ func main() {
 	//Setup routes
 	routes.SetupRoutes(r, client)
 
-	//Start the server
-	if err := r.Run(":8080"); err != nil {
+	// Start the server (use PORT env var for Render compatibility)
+	port := "8080"
+	if p := os.Getenv("PORT"); p != "" {
+		port = p
+	}
+
+	if err := r.Run(":" + port); err != nil {
 		log.Fatal("Error starting server:", err)
 	}
-	log.Println("Server started on port 8080")
+	log.Printf("Server started on port %s", port)
 }
