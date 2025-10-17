@@ -152,17 +152,18 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Could not find your user profile"})
 		return
 	}
-	if user.ActiveResumeID == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "You must have an active resume to apply"})
+	// Check if user has at least one resume
+	if len(user.ActiveResumeID) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "You must upload a resume before applying"})
 		return
 	}
 
-	// 4. Create the new application document.
+	// 4. Create the new application document using the first (most recent) resume.
 	newApplication := models.Application{
 		ID:        primitive.NewObjectID(),
 		JobID:     jobID,
 		StudentID: studentID,
-		ResumeID:  *user.ActiveResumeID,
+		ResumeID:  user.ActiveResumeID[0], // Use the first (most recent) resume
 		Status:    "applied",
 		AppliedOn: time.Now(),
 	}

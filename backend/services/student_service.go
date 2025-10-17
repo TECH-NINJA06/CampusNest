@@ -38,13 +38,18 @@ func (ss *StudentServiceImpl) GetStudentProfile(studentID primitive.ObjectID) (*
 	var skills []string
 	var resumeLink string
 
-	if user.ActiveResumeID != nil {
+	// Get skills and resume link from the first (most recent) resume
+	if len(user.ActiveResumeID) > 0 {
 		var resume models.Resume
-		err = ss.resumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume)
+		err = ss.resumeCollection.FindOne(ctx, bson.M{"_id": user.ActiveResumeID[0]}).Decode(&resume)
 		if err == nil {
 			resumeLink = resume.FileURL
 			skills = resume.ParsedData.Skills
 		}
+	}
+	// If no resume skills, use skills from user document
+	if skills == nil {
+		skills = user.Skills
 	}
 
 	return &StudentProfileResponse{
