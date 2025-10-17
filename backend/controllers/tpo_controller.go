@@ -153,22 +153,24 @@ func (tc *TPOController) GetStudentsInDepartment(c *gin.Context) {
 	}
 	defer cursor.Close(ctx)
 
-	var students []models.User
-	if err = cursor.All(ctx, &students); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode students"})
+	// Decode into raw BSON first to handle any corrupted fields gracefully
+	var rawStudents []bson.M
+	if err = cursor.All(ctx, &rawStudents); err != nil {
+		println("DEBUG: Error decoding raw students:", err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode students", "details": err.Error()})
 		return
 	}
 
 	// Calculate placement statistics and prepare response data
 	placedCount := 0
 	unplacedCount := 0
-	studentData := make([]gin.H, len(students))
+	studentData := make([]gin.H, 0, len(rawStudents))
 
-	for i, student := range students {
-		// Get placement status from user model
+	for _, rawStudent := range rawStudents {
+		// Extract placement status
 		placementStatus := "Unplaced"
-		if student.PlacementStatus != nil && *student.PlacementStatus != "" {
-			placementStatus = *student.PlacementStatus
+		if status, ok := rawStudent["placedStatus"].(string); ok && status != "" {
+			placementStatus = status
 		}
 
 		// Count for statistics
@@ -178,21 +180,31 @@ func (tc *TPOController) GetStudentsInDepartment(c *gin.Context) {
 			unplacedCount++
 		}
 
-		studentData[i] = gin.H{
-			"id":              student.ID,
-			"firstName":       student.FirstName,
-			"lastName":        student.LastName,
-			"email":           student.Email,
-			"rollNumber":      student.RollNumber,
-			"department":      student.Department,
-			"cgpa":            student.CGPA,
-			"placementStatus": placementStatus,
-			"skills":          student.Skills,
+		// Extract skills (handle both array and null cases)
+		var skills []string
+		if skillsData, ok := rawStudent["skills"].(primitive.A); ok {
+			for _, skill := range skillsData {
+				if skillStr, ok := skill.(string); ok {
+					skills = append(skills, skillStr)
+				}
+			}
 		}
+
+		studentData = append(studentData, gin.H{
+			"id":              rawStudent["_id"],
+			"firstName":       rawStudent["firstName"],
+			"lastName":        rawStudent["lastName"],
+			"email":           rawStudent["email"],
+			"rollNumber":      rawStudent["rollNumber"],
+			"department":      rawStudent["department"],
+			"cgpa":            rawStudent["cgpa"],
+			"placementStatus": placementStatus,
+			"skills":          skills,
+		})
 	}
 
 	// Calculate placement rate
-	totalStudents := len(students)
+	totalStudents := len(rawStudents)
 	placementRate := 0.0
 	if totalStudents > 0 {
 		placementRate = float64(placedCount) / float64(totalStudents) * 100

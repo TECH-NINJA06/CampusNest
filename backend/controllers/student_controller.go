@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"time"
 
@@ -72,70 +73,82 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 		return
 	}
 
-	var skills []string
-	var resumeLink string
 	var resumesList []gin.H
 
-	if user.ActiveResumeID != nil {
-		var resume models.Resume
-		err = sc.ResumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume)
+	// DEBUG: Log the ActiveResumeID to see what we're getting from the database
+	log.Printf("DEBUG: User %s has %d resume IDs: %v", user.Email, len(user.ActiveResumeID), user.ActiveResumeID)
+
+	// Fetch all resumes from ActiveResumeID array
+	if len(user.ActiveResumeID) > 0 {
+		log.Printf("DEBUG: Querying resumes collection for IDs: %v", user.ActiveResumeID)
+
+		// First, let's see the raw documents from MongoDB
+		cursor, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": user.ActiveResumeID}})
 		if err == nil {
-			resumeLink = resume.FileURL
-			skills = resume.ParsedData.Skills
-		} else if err != mongo.ErrNoDocuments {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error fetching resume"})
-			return
+			var rawDocs []bson.M
+			if err = cursor.All(ctx, &rawDocs); err == nil {
+				log.Printf("DEBUG: Found %d raw documents in database", len(rawDocs))
+				for i, doc := range rawDocs {
+					log.Printf("DEBUG: Raw document %d: %+v", i, doc)
+				}
+			} else {
+				log.Printf("DEBUG: Error decoding raw docs: %v", err)
+			}
 		}
-	}
 
-	// Fetch full resumes list (preserve order from user.Resumes, limit to 10)
-	if len(user.Resumes) > 0 {
-		// cap to last 10 resumes
-		maxReturn := 10
-		count := len(user.Resumes)
-		if count < maxReturn {
-			maxReturn = count
-		}
-		idsToFetch := user.Resumes[:maxReturn]
-
-		cursor, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": idsToFetch}})
+		// Now try to decode into Resume structs
+		cursor2, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": user.ActiveResumeID}})
 		if err == nil {
 			var fetched []models.Resume
-			if err = cursor.All(ctx, &fetched); err == nil {
-				// map by ID for ordering
-				m := make(map[primitive.ObjectID]models.Resume)
-				for _, r := range fetched {
-					m[r.ID] = r
+			if err = cursor2.All(ctx, &fetched); err == nil {
+				log.Printf("DEBUG: Fetched %d resumes from database", len(fetched))
+				for i, r := range fetched {
+					log.Printf("DEBUG: Resume %d: ID=%v, FileURL=%s, Skills=%v", i, r.ID, r.FileURL, r.ParsedData.Skills)
 				}
 
-				for _, rid := range idsToFetch {
-					if r, ok := m[rid]; ok {
+				// Create a map for quick lookup by ID
+				resumeMap := make(map[primitive.ObjectID]models.Resume)
+				for _, r := range fetched {
+					resumeMap[r.ID] = r
+				}
+
+				// Build resumesList preserving the order from user.ActiveResumeID
+				for _, rid := range user.ActiveResumeID {
+					if r, ok := resumeMap[rid]; ok {
 						resumesList = append(resumesList, gin.H{
 							"id":         r.ID,
 							"fileURL":    r.FileURL,
 							"uploadedAt": r.UploadedAt,
 							"skills":     r.ParsedData.Skills,
 						})
+					} else {
+						log.Printf("DEBUG: Resume ID %s not found in fetched resumes", rid.Hex())
 					}
 				}
+			} else {
+				log.Printf("DEBUG: Error decoding resumes: %v", err)
 			}
+		} else {
+			log.Printf("DEBUG: Error finding resumes: %v", err)
 		}
+	} else {
+		log.Printf("DEBUG: User has no resume IDs in activeResumeId array")
 	}
 
+	log.Printf("DEBUG: Returning %d resumes to client", len(resumesList))
+
 	c.JSON(http.StatusOK, gin.H{
-		"id":             user.ID,
-		"firstName":      user.FirstName,
-		"lastName":       user.LastName,
-		"email":          user.Email,
-		"role":           user.Role,
-		"department":     user.Department,
-		"cgpa":           user.CGPA,
-		"skills":         skills,
-		"rollNumber":     user.RollNumber,
-		"resumeLink":     resumeLink,
-		"activeResumeId": user.ActiveResumeID,
-		"resumes":        resumesList,
-		"notifications":  user.Notifications, // Include notifications in profile
+		"id":            user.ID,
+		"firstName":     user.FirstName,
+		"lastName":      user.LastName,
+		"email":         user.Email,
+		"role":          user.Role,
+		"department":    user.Department,
+		"cgpa":          user.CGPA,
+		"skills":        user.Skills, // Return skills directly from user document
+		"rollNumber":    user.RollNumber,
+		"resumes":       resumesList, // Return all resumes
+		"notifications": user.Notifications,
 	})
 }
 

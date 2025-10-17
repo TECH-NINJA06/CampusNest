@@ -128,9 +128,10 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 	}
 
 	var skills []string
-	if user.ActiveResumeID != nil {
+	// Get skills from the first (most recent) resume in the array
+	if len(user.ActiveResumeID) > 0 {
 		var resume models.Resume
-		if err := dc.ResumeCollection.FindOne(ctx, bson.M{"_id": *user.ActiveResumeID}).Decode(&resume); err == nil {
+		if err := dc.ResumeCollection.FindOne(ctx, bson.M{"_id": user.ActiveResumeID[0]}).Decode(&resume); err == nil {
 			skills = resume.ParsedData.Skills
 			// Ensure skills is never null
 			if skills == nil {
@@ -138,9 +139,12 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 			}
 		}
 	}
-	// Initialize empty skills array if still nil
+	// If no resume, use skills from user document
 	if skills == nil {
-		skills = []string{}
+		skills = user.Skills
+		if skills == nil {
+			skills = []string{}
+		}
 	}
 
 	// Also handle user skills - merge with resume skills if available
@@ -658,6 +662,65 @@ func (dc *DashboardController) CreateDrive(c *gin.Context) {
 	var job models.Job
 	if err := c.ShouldBindJSON(&job); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// FIELD VALIDATION - Test all required fields and business logic
+
+	// 1. Validate required fields are present
+	if job.Position == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Position is required"})
+		return
+	}
+	if job.CompanyName.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Company name is required"})
+		return
+	}
+	if job.Description == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Job description is required"})
+		return
+	}
+
+	// 2. Validate the company exists in database (if CompanyID is provided)
+	if !job.CompanyName.CompanyID.IsZero() {
+		var company models.Company
+		err = dc.CompanyCollection.FindOne(ctx, bson.M{"_id": job.CompanyName.CompanyID}).Decode(&company)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid company ID - company not found"})
+			return
+		}
+	}
+
+	// 3. Validate deadline is in the future
+	if job.ApplicationDeadline.Before(time.Now()) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Application deadline must be in the future"})
+		return
+	}
+
+	// 4. Validate eligibility criteria - MinCGPA is a float64, not a pointer
+	if job.Eligibility.MinCGPA < 0 || job.Eligibility.MinCGPA > 10 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Minimum CGPA must be between 0 and 10"})
+		return
+	}
+
+	// 5. Validate graduation year (if provided)
+	if job.Eligibility.GraduationYear != 0 {
+		currentYear := time.Now().Year()
+		if job.Eligibility.GraduationYear < currentYear || job.Eligibility.GraduationYear > currentYear+10 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Graduation year must be between %d and %d", currentYear, currentYear+10)})
+			return
+		}
+	}
+
+	// 6. Validate max backlogs is not negative
+	if job.Eligibility.MaxBacklogs < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum backlogs cannot be negative"})
+		return
+	}
+
+	// 7. Validate location is provided
+	if job.Location == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Job location is required"})
 		return
 	}
 
