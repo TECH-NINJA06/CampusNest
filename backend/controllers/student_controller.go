@@ -74,6 +74,7 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 
 	var skills []string
 	var resumeLink string
+	var resumesList []gin.H
 
 	if user.ActiveResumeID != nil {
 		var resume models.Resume
@@ -87,18 +88,54 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 		}
 	}
 
+	// Fetch full resumes list (preserve order from user.Resumes, limit to 10)
+	if len(user.Resumes) > 0 {
+		// cap to last 10 resumes
+		maxReturn := 10
+		count := len(user.Resumes)
+		if count < maxReturn {
+			maxReturn = count
+		}
+		idsToFetch := user.Resumes[:maxReturn]
+
+		cursor, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": idsToFetch}})
+		if err == nil {
+			var fetched []models.Resume
+			if err = cursor.All(ctx, &fetched); err == nil {
+				// map by ID for ordering
+				m := make(map[primitive.ObjectID]models.Resume)
+				for _, r := range fetched {
+					m[r.ID] = r
+				}
+
+				for _, rid := range idsToFetch {
+					if r, ok := m[rid]; ok {
+						resumesList = append(resumesList, gin.H{
+							"id":         r.ID,
+							"fileURL":    r.FileURL,
+							"uploadedAt": r.UploadedAt,
+							"skills":     r.ParsedData.Skills,
+						})
+					}
+				}
+			}
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"id":            user.ID,
-		"firstName":     user.FirstName,
-		"lastName":      user.LastName,
-		"email":         user.Email,
-		"role":          user.Role,
-		"department":    user.Department,
-		"cgpa":          user.CGPA,
-		"skills":        skills,
-		"rollNumber":    user.RollNumber,
-		"resumeLink":    resumeLink,
-		"notifications": user.Notifications, // Include notifications in profile
+		"id":             user.ID,
+		"firstName":      user.FirstName,
+		"lastName":       user.LastName,
+		"email":          user.Email,
+		"role":           user.Role,
+		"department":     user.Department,
+		"cgpa":           user.CGPA,
+		"skills":         skills,
+		"rollNumber":     user.RollNumber,
+		"resumeLink":     resumeLink,
+		"activeResumeId": user.ActiveResumeID,
+		"resumes":        resumesList,
+		"notifications":  user.Notifications, // Include notifications in profile
 	})
 }
 
