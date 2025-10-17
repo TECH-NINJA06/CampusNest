@@ -19,11 +19,14 @@ type User struct {
 	Department      *string            `bson:"department,omitempty"`
 	PlacementStatus *string            `bson:"placedStatus,omitempty" default:"Placed"`
 	// --- Student-specific fields ---
-	RollNumber     *string             `bson:"rollNumber,omitempty"`
-	CGPA           *float64            `bson:"cgpa,omitempty"`
-	ActiveResumeID *primitive.ObjectID `bson:"activeResumeId,omitempty"`
-	Skills         []string            `bson:"skills,omitempty"`
-	Notifications  []Notification      `bson:"notifications,omitempty"`
+	RollNumber *string  `bson:"rollNumber,omitempty"`
+	CGPA       *float64 `bson:"cgpa,omitempty"`
+	// Keep ActiveResumeID for backward compatibility. Prefer using `Resumes`.
+	ActiveResumeID *primitive.ObjectID `bson:"activeResumeId,omitempty" json:"activeResumeId,omitempty"`
+	// Resumes holds all resume document IDs uploaded by the user (most recent first).
+	Resumes       []primitive.ObjectID `bson:"resumes,omitempty" json:"resumes,omitempty"`
+	Skills        []string             `bson:"skills,omitempty"`
+	Notifications []Notification       `bson:"notifications,omitempty"`
 	// --- TPO-specific fields ---
 	Qualifications []string `bson:"qualifications,omitempty"`
 	// --- Recruiter-specific fields ---
