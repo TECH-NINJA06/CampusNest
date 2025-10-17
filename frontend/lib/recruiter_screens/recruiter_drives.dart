@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
+import 'package:frontend/notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 void main() {
@@ -101,7 +102,18 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                     ),
                   ),
                   // Header
-                  CustomAppHeader(onProfileTap: () => setState(() => _selectedIndex = 4), primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
+                  CustomAppHeader(
+                    onProfileTap: () => setState(() => _selectedIndex = 4),
+                    primaryColor: primaryColor,
+                    darkColor: darkColor,
+                    lightColor: lightColor,
+                    onNotificationTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const NotificationsPage(),
+                      ),
+                    ),
+                  ),
                   // Search Bar
                   _buildSearchBar(),
                   // Filter Chips
@@ -128,7 +140,8 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                     child: ListView.builder(
                       padding: EdgeInsets.fromLTRB(16, 0, 16, 100),
                       itemCount: drives.length,
-                      itemBuilder: (context, index) => _buildDriveCard(drives[index]),
+                      itemBuilder: (context, index) =>
+                          _buildDriveCard(drives[index]),
                     ),
                   ),
                 ],
@@ -173,10 +186,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
             prefixIcon: Icon(Icons.menu, color: grayColor),
             suffixIcon: Icon(Icons.search, color: grayColor),
             border: InputBorder.none,
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 15,
-            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           ),
         ),
       ),
@@ -376,11 +386,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 24,
-            color: isSelected ? primaryColor : grayColor,
-          ),
+          Icon(icon, size: 24, color: isSelected ? primaryColor : grayColor),
           SizedBox(height: 4),
           Text(
             label,

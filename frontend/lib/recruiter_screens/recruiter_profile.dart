@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
+import 'package:frontend/notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:frontend/screens/login_screen.dart';
@@ -547,6 +548,14 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     primaryColor: CustomPallete.primaryColor,
                     darkColor: CustomPallete.darkColor,
                     lightColor: CustomPallete.lightColor,
+                    onNotificationTap: () => {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsPage(),
+                        ),
+                      )
+                    },
                   ),
                   _buildProfileCard(),
                   _buildStatsCards(),

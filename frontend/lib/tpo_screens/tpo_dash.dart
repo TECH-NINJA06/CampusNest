@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/notifications.dart';
 import 'package:frontend/tpo_screens/app_screen.dart';
 import 'package:frontend/tpo_screens/jobs_mng_screen.dart';
 import 'package:frontend/tpo_screens/stud_list_screen.dart';
@@ -154,6 +155,14 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
             lightColor: lightColor,
             onProfileTap: () {
               setState(() => _selectedIndex = 4);
+            },
+            onNotificationTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const NotificationsPage(),
+                ),
+              );
             },
           ),
           Expanded(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
+import 'package:frontend/notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class JobListingScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _JobListingScreenState extends State<JobListingScreen> {
                     ),
                   ),
                   // Header
-                  CustomAppHeader(onProfileTap: ()=> setState(()=> _selectedIndex=4) , primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
+                  CustomAppHeader(onProfileTap: ()=> setState(()=> _selectedIndex=4) , onNotificationTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const NotificationsPage())), primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
                   // Search Bar
                   _buildSearchBar(),
                   // Filter Chips

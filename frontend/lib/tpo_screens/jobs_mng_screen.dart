@@ -71,9 +71,9 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
 
     // Filter by status
     if (selectedFilter == 'Upcoming') {
-      filtered = drives.where((d) => d['status'] == 'open').toList();
+      filtered = drives.where((d) => d['status'] == 'Open').toList();
     } else if (selectedFilter == 'Completed') {
-      filtered = drives.where((d) => d['status'] == 'closed').toList();
+      filtered = drives.where((d) => d['status'] == 'Closed').toList();
     }
 
     if (searchController.text.isNotEmpty) {
@@ -290,7 +290,7 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
             ),
             child: Center(
               child: Text(
-                company[0].toUpperCase(),
+                company.isNotEmpty ? company[0].toUpperCase() : '?',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 24,

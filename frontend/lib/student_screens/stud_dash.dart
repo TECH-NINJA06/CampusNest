@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/notifications.dart';
 import 'package:frontend/screens/jobdeets_screen.dart';
 import 'package:frontend/student_screens/jobs_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -123,6 +124,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               primaryColor: primaryColor,
               darkColor: darkColor,
               lightColor: lightColor,
+              onNotificationTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => const NotificationsPage()))
             ),
             Expanded(
               child: Center(
@@ -222,6 +227,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             ),
             CustomAppHeader(
               onProfileTap: () => setState(() => _selectedIndex = 4),
+              onNotificationTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => const NotificationsPage())),
               primaryColor: primaryColor,
               darkColor: darkColor,
               lightColor: lightColor,

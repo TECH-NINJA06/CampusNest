@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
+import 'package:frontend/notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class RecruiterApplicationsScreen extends StatefulWidget {
@@ -88,6 +89,12 @@ class _RecruiterApplicationsScreenState
                     primaryColor: primaryColor,
                     darkColor: darkColor,
                     lightColor: lightColor,
+                    onNotificationTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const NotificationsPage(),
+                      ),
+                    ),
                   ),
                   // Search Bar
                   // Search Bar

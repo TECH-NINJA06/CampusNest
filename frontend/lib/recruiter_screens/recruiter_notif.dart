@@ -42,7 +42,8 @@ class _RecruiterNotificationsScreenState
     {
       'icon': Icons.access_time,
       'title': 'Reminder',
-      'description': 'Interview rounds scheduled tomorrow with shortlisted students',
+      'description':
+          'Interview rounds scheduled tomorrow with shortlisted students',
       'time': '2 days ago',
     },
     {
@@ -60,7 +61,8 @@ class _RecruiterNotificationsScreenState
     {
       'icon': Icons.access_time,
       'title': 'Reminder',
-      'description': 'Interview rounds scheduled tomorrow with shortlisted students',
+      'description':
+          'Interview rounds scheduled tomorrow with shortlisted students',
       'time': '2 days ago',
     },
   ];
@@ -95,7 +97,21 @@ class _RecruiterNotificationsScreenState
                     ),
                   ),
                   // Header
-                  CustomAppHeader(onProfileTap: ()=> setState(()=> _selectedIndex=4) , primaryColor: primaryColor, darkColor: darkColor, lightColor: lightColor),
+                  CustomAppHeader(
+                    onProfileTap: () => setState(() => _selectedIndex = 4),
+                    primaryColor: primaryColor,
+                    darkColor: darkColor,
+                    lightColor: lightColor,
+                    onNotificationTap: () => {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const RecruiterNotificationsScreen(),
+                        ),
+                      )
+                    },
+                  ),
                   // Search Bar
                   // Title
                   Padding(
@@ -113,11 +129,7 @@ class _RecruiterNotificationsScreenState
                             ),
                           ),
                           SizedBox(width: 8),
-                          Icon(
-                            Icons.notifications,
-                            color: darkColor,
-                            size: 24,
-                          ),
+                          Icon(Icons.notifications, color: darkColor, size: 24),
                         ],
                       ),
                     ),
@@ -186,11 +198,7 @@ class _RecruiterNotificationsScreenState
               color: iconBgColor,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              notification['icon'],
-              color: iconColor,
-              size: 24,
-            ),
+            child: Icon(notification['icon'], color: iconColor, size: 24),
           ),
           SizedBox(width: 14),
           Expanded(
@@ -276,11 +284,7 @@ class _RecruiterNotificationsScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 24,
-            color: isSelected ? primaryColor : grayColor,
-          ),
+          Icon(icon, size: 24, color: isSelected ? primaryColor : grayColor),
           SizedBox(height: 4),
           Text(
             label,

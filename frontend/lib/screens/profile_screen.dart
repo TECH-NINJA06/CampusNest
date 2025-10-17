@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/notifications.dart';
 import 'package:frontend/screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,6 +51,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
+                onNotificationTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const NotificationsPage()))
               ),
               Expanded(
                 child: SingleChildScrollView(

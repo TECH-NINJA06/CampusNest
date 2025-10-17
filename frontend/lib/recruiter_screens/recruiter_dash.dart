@@ -125,6 +125,14 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
             primaryColor: CustomPallete.primaryColor,
             darkColor: CustomPallete.darkColor,
             lightColor: CustomPallete.lightColor,
+            onNotificationTap: () => {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const RecruiterNotificationsScreen(),
+                ),
+              )
+            },
           ),
           const SizedBox(height: 20),
           _buildWelcomeCard(),
