@@ -89,6 +89,10 @@ func main() {
 		createTestUser(userCollection) // Call the seeder function
 	*/
 	//Initialize Gin router
+	// Set Gin to release mode in production
+	if os.Getenv("GIN_MODE") == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	r := gin.Default()
 	//CORS configuration
 	cors_config := cors.Config{

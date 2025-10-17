@@ -12,6 +12,11 @@ import (
 func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	db := client.Database("campusNestDB")
 
+	// Health check endpoint (for keeping Render alive)
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{"status": "ok", "message": "Server is running"})
+	})
+
 	// Instantiate controllers
 	studentController := controllers.NewStudentController(db)
 	tpoController := controllers.NewTPOController(db)

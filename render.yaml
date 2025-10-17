@@ -6,8 +6,11 @@ services:
     plan: free
     buildCommand: cd backend && go build -v -o ../server .
     startCommand: ./server
+    healthCheckPath: /health
     envVars:
       - key: MONGO_URI
         scope: runtime
       - key: JWT_SECRET
         scope: runtime
+      - key: GIN_MODE
+        value: release
