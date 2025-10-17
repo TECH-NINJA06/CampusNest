@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify
 import requests
-from models.resume import parse_resume_from_bytes
+from models.resume import parse_resume
 from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
@@ -28,7 +28,7 @@ def parse_resume_from_url():
             return jsonify({"error": "Failed to fetch resume from URL"}), 400
 
         # Parse directly from bytes
-        parsed_data = parse_resume_from_bytes(response.content)
+        parsed_data = parse_resume(response.content)
 
         # Prepare new resume entry
         resume_entry = {
