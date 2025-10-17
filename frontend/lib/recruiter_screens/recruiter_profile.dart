@@ -4,6 +4,7 @@ import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:frontend/screens/login_screen.dart';
 import 'package:http/http.dart' as http;
 
 class RecruiterProfileScreen extends StatefulWidget {
@@ -65,7 +66,6 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
         print('Profile Data: $data');
 
         setState(() {
-          // Extract user data from the response
           profileData = data['user'] ?? {};
           isLoading = false;
         });
@@ -83,13 +83,17 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     }
   }
 
-  Future<void> logout() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, '/login');
-    }
-  }
+  Future<void> _logout(BuildContext context) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('auth_token');
+  await prefs.remove('user_role');
+
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (context) => const LoginScreen()),
+    (Route<dynamic> route) => false,
+  );
+}
 
  Widget _buildProfileCard() {
   return Container(
@@ -471,7 +475,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                 TextButton(
                   onPressed: () {
                     Navigator.pop(context);
-                    logout();
+                    _logout(context);
                   },
                   child: Text(
                     'Logout',
