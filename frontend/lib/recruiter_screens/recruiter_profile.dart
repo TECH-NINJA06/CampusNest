@@ -543,7 +543,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomAppHeader(
-                    onProfileTap: () => {}, // Remove unused index
+                    onProfileTap: () => {},
                     primaryColor: CustomPallete.primaryColor,
                     darkColor: CustomPallete.darkColor,
                     lightColor: CustomPallete.lightColor,

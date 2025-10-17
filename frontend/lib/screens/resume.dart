@@ -26,7 +26,9 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
       return null;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/student');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/profile/student',
+    );
 
     final response = await http.get(
       url,
@@ -50,31 +52,31 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
     return prefs.getString('auth_token') ?? '';
   }
 
-  Future<bool> updateResumeLinks(List<String> updatedLinks) async {
-    final token = await getToken();
-    if (token.isEmpty) return false;
+  // Future<bool> updateResumeLinks(List<String> updatedLinks) async {
+  //   final token = await getToken();
+  //   if (token.isEmpty) return false;
 
-    final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/profile/student/update',
-    );
+  //   final url = Uri.parse(
+  //     'https://campusnest-backend-lkue.onrender.com/api/v1/profile/student/update',
+  //   );
 
-    final response = await http.post(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({"resumeLink": updatedLinks}),
-    );
+  //   final response = await http.post(
+  //     url,
+  //     headers: {
+  //       'Content-Type': 'application/json',
+  //       'Authorization': 'Bearer $token',
+  //     },
+  //     body: jsonEncode({"resumeLink": updatedLinks}),
+  //   );
 
-    if (response.statusCode == 200) {
-      print("Resume links updated in backend ✅");
-      return true;
-    } else {
-      print("Failed to update profile: ${response.body}");
-      return false;
-    }
-  }
+  //   if (response.statusCode == 200) {
+  //     print("Resume links updated in backend ✅");
+  //     return true;
+  //   } else {
+  //     print("Failed to update profile: ${response.body}");
+  //     return false;
+  //   }
+  // }
 
   Future<void> _pickAndUploadResume() async {
     try {
@@ -95,18 +97,18 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
       });
 
       String cloudName = "dd6jsu194";
-      String uploadPreset = "dbms_project";
+      String uploadPreset = "campusNest";
 
-      // Upload to Cloudinary
       FormData formData = FormData.fromMap({
         "file": MultipartFile.fromBytes(fileBytes!, filename: fileName),
         "upload_preset": uploadPreset,
       });
 
       var response = await Dio().post(
-        "https://api.cloudinary.com/v1_1/$cloudName/auto/upload",
+        "https://api.cloudinary.com/v1_1/$cloudName/raw/upload",
         data: formData,
       );
+      print(response.data);
 
       if (response.statusCode == 200) {
         String fileUrl = response.data["secure_url"];
@@ -114,33 +116,26 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
         final profile = await fetchProfile();
         if (profile == null) return;
 
-        // Append new resume
-        List<String> resumeLinks = List<String>.from(
-          profile["resumeLink"] ?? [],
-        );
+        dynamic rawResumeLinks = profile["resumeLink"];
+        List<String> resumeLinks = (rawResumeLinks is List)
+            ? List<String>.from(rawResumeLinks)
+            : [];
+
         resumeLinks.add(fileUrl);
 
-        // 🔑 Update Go backend
-        bool updated = await updateResumeLinks(resumeLinks);
+        // bool updated = await updateResumeLinks(resumeLinks);
+        var flaskResponse = await http.post(
+          Uri.parse("http://localhost:5000/resume"),
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
+        );
 
-        if (updated) {
-          // 🔑 Send to Flask backend also
-          var flaskResponse = await http.post(
-            Uri.parse("http://localhost:5000/resume"),
-            headers: {"Content-Type": "application/json"},
-            body: jsonEncode({"resume": fileUrl}),
-          );
-
-          if (flaskResponse.statusCode == 200) {
-            setState(() {
-              _result =
-                  "Resume uploaded, backend updated, and Flask notified 🎉";
-            });
-          } else {
-            setState(() {
-              _result = "Error sending to Flask: ${flaskResponse.body}";
-            });
-          }
+        if (flaskResponse.statusCode == 200) {
+          setState(() {
+            _result = "Resume uploaded, backend updated, and Flask notified 🎉";
+          });
+        } else {
+          print("Failed to notify Flask: ${flaskResponse.body}");
         }
       }
     } catch (e) {
