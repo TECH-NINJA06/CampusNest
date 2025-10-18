@@ -4,6 +4,7 @@
 # In[ ]:
 
 
+from io import BytesIO
 import fitz
 import json
 import os
