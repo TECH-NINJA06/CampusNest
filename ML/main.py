@@ -3,23 +3,15 @@ from flask_cors import CORS
 import requests
 from models.resume import parse_resume
 from pymongo import MongoClient
-from pymongo.errors import ConnectionFailure
 from bson import ObjectId
 from datetime import datetime
 import os
-from dotenv import load_dotenv
-
-# Load environment variables from .env file (for local development)
-load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
 MONGO_URI = os.getenv("MONGO_URI")
 DB_NAME = "campusNestDB"
-
-# Port configuration for Render
-PORT = int(os.getenv("PORT", 5000))
 
 try:
     client = MongoClient(MONGO_URI)
@@ -47,27 +39,6 @@ if client:
 else:
     users_collection = None
     resumes_collection = None
-
-
-@app.route("/", methods=["GET"])
-def home():
-    """Health check endpoint"""
-    return jsonify({
-        "status": "ok",
-        "message": "CampusNest ML API is running",
-        "version": "1.0.0"
-    }), 200
-
-
-@app.route("/health", methods=["GET"])
-def health_check():
-    """Health check for Render"""
-    db_status = "connected" if client is not None else "disconnected"
-    return jsonify({
-        "status": "ok",
-        "database": db_status,
-        "service": "ml-api"
-    }), 200
 
 
 @app.route("/resume", methods=["POST"])
@@ -122,5 +93,4 @@ def parse_and_store_resume():
 
 
 if __name__ == "__main__":
-    # Use 0.0.0.0 to make the app accessible from outside
-    app.run(host="0.0.0.0", debug=False, port=PORT)
+    app.run(debug=True, port=5000)
