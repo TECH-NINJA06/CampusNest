@@ -20,11 +20,10 @@ try:
     print("✅ MongoDB connection successful.")
 except ConnectionFailure as e:
     print(f"❌ MongoDB connection failed. Please check your MONGO_URI. Error: {e}")
-    client = None # Ensure client is None if connection fails
+    client = None
 
 if client:
     db = client[DB_NAME]
-    # --- Check for visible collections ---
     try:
         collections = db.list_collection_names()
         print(f"🔍 Connected to database '{DB_NAME}'.")
@@ -75,7 +74,9 @@ def parse_and_store_resume():
 
         result_update = users_collection.update_one(
             {"_id": user_oid},
-            {"$push": {"resumes": resume_url}} 
+            {"$push": {"ActiveResumeID": resume_url}},
+            {"$push": {"skills": {"$each": parsed_data.get("skills", [])}}},
+            {"$push": {"qualifications": {"$each": parsed_data.get("education", [])}}},
         )
         
         if result_update.matched_count == 0:
