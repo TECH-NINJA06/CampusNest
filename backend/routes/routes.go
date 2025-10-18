@@ -39,7 +39,9 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			studentRoutes.GET("/jobs", jobController.GetAvailableJobs)
 			studentRoutes.GET("/jobs/:jobId", jobController.GetJobById)
 			studentRoutes.GET("/applications", studentController.GetMyApplications)
+			studentRoutes.GET("/applications/:applicationId", studentController.GetApplicationDetails)
 			studentRoutes.POST("/jobs/:jobId/apply", jobController.ApplyForJob)
+			studentRoutes.GET("/notifications", studentController.GetMyNotifications)
 		}
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
@@ -81,7 +83,12 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			// New dynamic routes for detailed job drive management
 			recruiterRoutes.GET("/job-drives/:jobId", dashboardController.GetJobDriveDetails)
 			recruiterRoutes.GET("/job-drives/:jobId/students/:studentId", dashboardController.GetStudentDetailsForJobDrive)
-			recruiterRoutes.PUT("/job-drives/:jobId/students/:studentId/status", dashboardController.UpdateStudentApplicationStatus)
+
+			// Bulk status update with automated notifications
+			recruiterRoutes.PUT("/job-drives/:jobId/students/status", dashboardController.UpdateStudentApplicationStatus)
+
+			// Recruiter notifications
+			recruiterRoutes.GET("/notifications", dashboardController.GetRecruiterNotifications)
 		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "rec"))

@@ -138,17 +138,16 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 	log.Printf("DEBUG: Returning %d resumes to client", len(resumesList))
 
 	c.JSON(http.StatusOK, gin.H{
-		"id":            user.ID,
-		"firstName":     user.FirstName,
-		"lastName":      user.LastName,
-		"email":         user.Email,
-		"role":          user.Role,
-		"department":    user.Department,
-		"cgpa":          user.CGPA,
-		"skills":        user.Skills, // Return skills directly from user document
-		"rollNumber":    user.RollNumber,
-		"resumes":       resumesList, // Return all resumes
-		"notifications": user.Notifications,
+		"id":         user.ID,
+		"firstName":  user.FirstName,
+		"lastName":   user.LastName,
+		"email":      user.Email,
+		"role":       user.Role,
+		"department": user.Department,
+		"cgpa":       user.CGPA,
+		"skills":     user.Skills, // Return skills directly from user document
+		"rollNumber": user.RollNumber,
+		"resumes":    resumesList, // Return all resumes
 	})
 }
 
@@ -197,4 +196,172 @@ func (sc *StudentController) GetMyApplications(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, results)
+}
+
+// GetApplicationDetails retrieves detailed information about a specific application
+func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Get student ID from JWT token
+	userIDHex, _ := c.Get("userID")
+	studentID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Get application ID from URL parameter
+	applicationID := c.Param("applicationId")
+	applicationObjectID, err := primitive.ObjectIDFromHex(applicationID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid application ID"})
+		return
+	}
+
+	// Aggregation pipeline to fetch complete application details
+	pipeline := mongo.Pipeline{
+		// Stage 1: Match the specific application for this student
+		{{Key: "$match", Value: bson.D{
+			{Key: "_id", Value: applicationObjectID},
+			{Key: "student_id", Value: studentID},
+		}}},
+		// Stage 2: Join with jobs collection
+		{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "jobs"},
+			{Key: "localField", Value: "job_id"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "jobDetails"},
+		}}},
+		{{Key: "$unwind", Value: "$jobDetails"}},
+		// Stage 3: Join with users collection to get student details
+		{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "users"},
+			{Key: "localField", Value: "student_id"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "studentDetails"},
+		}}},
+		{{Key: "$unwind", Value: "$studentDetails"}},
+		// Stage 4: Join with resumes collection
+		{{Key: "$lookup", Value: bson.D{
+			{Key: "from", Value: "resumes"},
+			{Key: "localField", Value: "studentDetails.activeResumeId"},
+			{Key: "foreignField", Value: "_id"},
+			{Key: "as", Value: "resumes"},
+		}}},
+		// Stage 5: Project the final structure
+		{{Key: "$project", Value: bson.D{
+			{Key: "_id", Value: 1},
+			{Key: "status", Value: 1},
+			{Key: "applied_on", Value: 1},
+			{Key: "updated_on", Value: 1},
+			{Key: "remarks", Value: 1},
+			// Student details
+			{Key: "student", Value: bson.D{
+				{Key: "_id", Value: "$studentDetails._id"},
+				{Key: "firstName", Value: "$studentDetails.firstName"},
+				{Key: "lastName", Value: "$studentDetails.lastName"},
+				{Key: "email", Value: "$studentDetails.email"},
+				{Key: "phone", Value: "$studentDetails.phone"},
+				{Key: "department", Value: "$studentDetails.department"},
+				{Key: "year", Value: "$studentDetails.year"},
+				{Key: "cgpa", Value: "$studentDetails.cgpa"},
+				{Key: "skills", Value: "$studentDetails.skills"},
+				{Key: "enrollmentNo", Value: "$studentDetails.enrollmentNo"},
+			}},
+			// Job details
+			{Key: "job", Value: bson.D{
+				{Key: "_id", Value: "$jobDetails._id"},
+				{Key: "position", Value: "$jobDetails.position"},
+				{Key: "companyName", Value: "$jobDetails.company_name.name"},
+				{Key: "companyId", Value: "$jobDetails.company_name.companyId"},
+				{Key: "jobType", Value: "$jobDetails.job_type"},
+				{Key: "location", Value: "$jobDetails.location"},
+				{Key: "description", Value: "$jobDetails.description"},
+				{Key: "salary", Value: "$jobDetails.salary"},
+				{Key: "applicationDeadline", Value: "$jobDetails.application_deadline"},
+				{Key: "eligibilityCriteria", Value: "$jobDetails.eligibility_criteria"},
+				{Key: "requiredSkills", Value: "$jobDetails.required_skills"},
+				{Key: "createdAt", Value: "$jobDetails.created_at"},
+			}},
+			// Resume details
+			{Key: "resumes", Value: bson.D{
+				{Key: "$map", Value: bson.D{
+					{Key: "input", Value: "$resumes"},
+					{Key: "as", Value: "resume"},
+					{Key: "in", Value: bson.D{
+						{Key: "_id", Value: "$$resume._id"},
+						{Key: "fileName", Value: "$$resume.file_name"},
+						{Key: "fileUrl", Value: "$$resume.file_url"},
+						{Key: "uploadedAt", Value: "$$resume.uploaded_at"},
+					}},
+				}},
+			}},
+		}}},
+	}
+
+	cursor, err := sc.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch application details"})
+		return
+	}
+
+	var results []bson.M
+	if err = cursor.All(ctx, &results); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode application data"})
+		return
+	}
+
+	if len(results) == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found or you don't have access"})
+		return
+	}
+
+	c.JSON(http.StatusOK, results[0])
+}
+
+// GetMyNotifications retrieves all notifications for the logged-in student
+func (sc *StudentController) GetMyNotifications(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Get student ID from JWT token
+	userIDHex, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	studentID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Fetch student user with notifications
+	var user models.User
+	err = sc.UserCollection.FindOne(ctx, bson.M{
+		"_id":  studentID,
+		"role": "student",
+	}).Decode(&user)
+
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Student not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notifications"})
+		return
+	}
+
+	// Return notifications (empty array if none exist)
+	notifications := user.Notifications
+	if notifications == nil {
+		notifications = []models.Notification{}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"notifications": notifications,
+		"count":         len(notifications),
+	})
 }
