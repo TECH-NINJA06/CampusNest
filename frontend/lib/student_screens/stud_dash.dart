@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../screens/profile_screen.dart';
+import 'package:frontend/student_screens/applications.dart';
 import '../custom_header.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
@@ -839,7 +840,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           _screens.addAll([
             _buildMainContent(),
             _buildPlaceholderScreen('Search', Icons.search),
-            _buildPlaceholderScreen('Bookmarks', Icons.bookmark),
+            ApplicationsScreen(),
             _buildPlaceholderScreen('Notifications', Icons.notifications),
             ProfileScreen(),
           ]);
