@@ -18,8 +18,7 @@ load_dotenv()
 
 # In[ ]:
 
-
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+GROQ_API_KEY = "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"
 
 try:
     client = Groq(api_key=GROQ_API_KEY)
@@ -30,10 +29,9 @@ except Exception as e:
 
 # In[ ]:
 
-
 def extract_from_pdf(pdf_path: str) -> str:
     try:
-        doc = fitz.open(stream=BytesIO(pdf_bytes), filetype="pdf")
+        doc = fitz.open(stream=BytesIO(pdf_path), filetype="pdf")
         text = "\n".join([page.get_text() for page in doc])
         return text
     except Exception as e:
@@ -77,7 +75,7 @@ def groq_llm(text: str) -> Dict:
                     "content": prompt,
                 }
             ],
-            model="llama3-8b-8192",
+            model="llama-3.1-8b-instant",
             temperature=0.1,
             response_format={"type": "json_object"},
         )

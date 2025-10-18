@@ -1,4 +1,4 @@
-package com.example.frontend
+package com.campusnest.app
 
 import io.flutter.embedding.android.FlutterActivity
 
