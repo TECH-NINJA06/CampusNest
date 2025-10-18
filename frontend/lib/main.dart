@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
+import 'package:frontend/recruiter_screens/recruiter_dash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -65,11 +66,10 @@ class _SplashScreenState extends State<SplashScreen>
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (context) => TPODashboardScreen()),
         );
-      } else if (role == 'recruiter') {
-        // Navigate to Recruiter Dashboard (to be implemented)
-        // Navigator.of(context).pushReplacement(
-        //   MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
-        // );
+      } else if (role == 'rec') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
+        );
       } else if (role == 'admin') {
         // Navigate to Admin Dashboard (to be implemented)
         // Navigator.of(context).pushReplacement(

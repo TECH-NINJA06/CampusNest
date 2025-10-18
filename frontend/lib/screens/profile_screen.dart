@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/chatbot.dart';
 import 'package:frontend/notifications.dart';
 import 'package:frontend/screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
@@ -748,7 +749,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatbotPage(),
+                ),
+              );
+            },
             icon: Icon(Icons.chat),
             label: Text('Start Chat'),
             style: ElevatedButton.styleFrom(
