@@ -2605,9 +2605,9 @@ func (dc *DashboardController) UpdateStudentPlacementStatus(c *gin.Context) {
 	})
 }
 
-// UpdateStudentApplicationStatus updates the application status using job and student IDs from URL
+// UpdateStudentApplicationStatus updates the application status for multiple students with automated notifications
 func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	// Get recruiter's user ID from token
@@ -2618,50 +2618,53 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 		return
 	}
 
-	// Get job and student IDs from URL parameters
+	// Get job ID from URL parameter
 	jobID := c.Param("jobId")
-	studentID := c.Param("studentId")
-
 	jobObjectID, err := primitive.ObjectIDFromHex(jobID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid job ID"})
 		return
 	}
 
-	studentObjectID, err := primitive.ObjectIDFromHex(studentID)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid student ID"})
+	// Parse request body - now accepts array of students with their statuses
+	type StudentStatusUpdate struct {
+		StudentID string `json:"studentId" binding:"required"`
+		Status    string `json:"status" binding:"required"`
+		Remarks   string `json:"remarks,omitempty"`
+	}
+
+	type BulkStatusUpdateRequest struct {
+		Updates []StudentStatusUpdate `json:"updates" binding:"required"`
+	}
+
+	var req BulkStatusUpdateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format", "details": err.Error()})
 		return
 	}
 
-	// Parse request body
-	type ApplicationStatusUpdate struct {
-		Status  string `json:"status" binding:"required"`
-		Remarks string `json:"remarks,omitempty"`
-	}
-
-	var req ApplicationStatusUpdate
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+	if len(req.Updates) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "At least one student update is required"})
 		return
 	}
 
 	// Validate application status values
 	validStatuses := []string{"applied", "shortlisted", "selected", "rejected", "interviewed"}
-	isValidStatus := false
-	for _, status := range validStatuses {
-		if req.Status == status {
-			isValidStatus = true
-			break
+	for _, update := range req.Updates {
+		isValidStatus := false
+		for _, status := range validStatuses {
+			if update.Status == status {
+				isValidStatus = true
+				break
+			}
 		}
-	}
-
-	if !isValidStatus {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":         "Invalid application status",
-			"validStatuses": validStatuses,
-		})
-		return
+		if !isValidStatus {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":         "Invalid application status: " + update.Status,
+				"validStatuses": validStatuses,
+			})
+			return
+		}
 	}
 
 	// Get recruiter's company to verify permission
@@ -2688,109 +2691,196 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 		return
 	}
 
-	// Find the specific application
-	var application models.Application
-	err = dc.ApplicationCollection.FindOne(ctx, bson.M{
-		"job_id":     jobObjectID,
-		"student_id": studentObjectID,
-	}).Decode(&application)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found"})
-		return
-	}
+	// Process each student update
+	successCount := 0
+	failedCount := 0
+	var updateResults []gin.H
 
-	// Update application status
-	update := bson.M{
-		"$set": bson.M{
-			"status":     req.Status,
-			"updated_on": time.Now(),
-			"remarks":    req.Remarks,
-		},
-	}
+	// Group students by status for notification
+	statusGroups := make(map[string][]primitive.ObjectID)
 
-	result, err := dc.ApplicationCollection.UpdateByID(ctx, application.ID, update)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update application status"})
-		return
-	}
+	for _, update := range req.Updates {
+		studentObjectID, err := primitive.ObjectIDFromHex(update.StudentID)
+		if err != nil {
+			failedCount++
+			updateResults = append(updateResults, gin.H{
+				"studentId": update.StudentID,
+				"status":    "failed",
+				"error":     "Invalid student ID",
+			})
+			continue
+		}
 
-	if result.MatchedCount == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found"})
-		return
-	}
+		// Find and update the application
+		filter := bson.M{
+			"job_id":     jobObjectID,
+			"student_id": studentObjectID,
+		}
 
-	// Get updated application data with student details
-	pipeline := []bson.M{
-		{
-			"$match": bson.M{"_id": application.ID},
-		},
-		{
-			"$lookup": bson.M{
-				"from":         "users",
-				"localField":   "student_id",
-				"foreignField": "_id",
-				"as":           "student",
+		updateDoc := bson.M{
+			"$set": bson.M{
+				"status":     update.Status,
+				"updated_on": time.Now(),
+				"remarks":    update.Remarks,
 			},
-		},
-		{
-			"$lookup": bson.M{
-				"from":         "jobs",
-				"localField":   "job_id",
-				"foreignField": "_id",
-				"as":           "job",
+		}
+
+		result, err := dc.ApplicationCollection.UpdateOne(ctx, filter, updateDoc)
+		if err != nil || result.MatchedCount == 0 {
+			failedCount++
+			updateResults = append(updateResults, gin.H{
+				"studentId": update.StudentID,
+				"status":    "failed",
+				"error":     "Application not found or update failed",
+			})
+			continue
+		}
+
+		successCount++
+		updateResults = append(updateResults, gin.H{
+			"studentId": update.StudentID,
+			"status":    "success",
+			"newStatus": update.Status,
+		})
+
+		// Group by status for notifications
+		if statusGroups[update.Status] == nil {
+			statusGroups[update.Status] = []primitive.ObjectID{}
+		}
+		statusGroups[update.Status] = append(statusGroups[update.Status], studentObjectID)
+	}
+
+	// Send automated notifications based on status
+	notificationsSent := 0
+	companyName := job.CompanyName.Name
+	position := job.Position
+
+	for status, studentIDs := range statusGroups {
+		var notification models.Notification
+
+		// Pre-written notifications based on status
+		switch status {
+		case "shortlisted":
+			notification = models.Notification{
+				ID:        primitive.NewObjectID(),
+				Subject:   "Congratulations! You've been shortlisted",
+				Message:   fmt.Sprintf("Great news! Your application for the position of %s at %s has been shortlisted. You will be contacted soon for the next round of the selection process. Please keep your phone and email accessible.", position, companyName),
+				IsRead:    false,
+				CreatedAt: time.Now(),
+			}
+		case "selected":
+			notification = models.Notification{
+				ID:        primitive.NewObjectID(),
+				Subject:   "🎉 Congratulations! You've been selected",
+				Message:   fmt.Sprintf("Congratulations! We are pleased to inform you that you have been selected for the position of %s at %s. Our HR team will contact you shortly with the offer letter and next steps. Well done!", position, companyName),
+				IsRead:    false,
+				CreatedAt: time.Now(),
+			}
+		case "rejected":
+			notification = models.Notification{
+				ID:        primitive.NewObjectID(),
+				Subject:   "Application Status Update",
+				Message:   fmt.Sprintf("Thank you for your interest in the position of %s at %s. After careful consideration, we regret to inform you that we are unable to proceed with your application at this time. We encourage you to apply for other suitable positions. Best wishes for your career!", position, companyName),
+				IsRead:    false,
+				CreatedAt: time.Now(),
+			}
+		case "interviewed":
+			notification = models.Notification{
+				ID:        primitive.NewObjectID(),
+				Subject:   "Interview Scheduled",
+				Message:   fmt.Sprintf("Your interview for the position of %s at %s has been scheduled. Please check your email for detailed information about the interview date, time, and venue. Prepare well and good luck!", position, companyName),
+				IsRead:    false,
+				CreatedAt: time.Now(),
+			}
+		default:
+			// For "applied" or other statuses, skip notification
+			continue
+		}
+
+		// Send notification to all students in this status group
+		filter := bson.M{
+			"_id":  bson.M{"$in": studentIDs},
+			"role": "student",
+		}
+
+		updateDoc := bson.M{
+			"$push": bson.M{
+				"notifications": notification,
 			},
-		},
-		{
-			"$unwind": "$student",
-		},
-		{
-			"$unwind": "$job",
-		},
-		{
-			"$project": bson.M{
-				"_id":        1,
-				"status":     1,
-				"updated_on": 1,
-				"remarks":    1,
-				"student": bson.M{
-					"_id":       "$student._id",
-					"firstName": "$student.firstName",
-					"lastName":  "$student.lastName",
-					"email":     "$student.email",
-				},
-				"job": bson.M{
-					"_id":      "$job._id",
-					"position": "$job.position",
-					"company":  "$job.company_name",
-				},
-			},
-		},
-	}
+		}
 
-	cursor, err := dc.ApplicationCollection.Aggregate(ctx, pipeline)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch updated application data"})
-		return
-	}
-
-	var results []bson.M
-	if err = cursor.All(ctx, &results); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode updated application"})
-		return
-	}
-
-	var updatedApplication bson.M
-	if len(results) > 0 {
-		updatedApplication = results[0]
+		result, err := dc.UserCollection.UpdateMany(ctx, filter, updateDoc)
+		if err == nil {
+			notificationsSent += int(result.ModifiedCount)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message":     "Application status updated successfully",
-		"application": updatedApplication,
+		"message":           "Bulk status update completed",
+		"totalUpdates":      len(req.Updates),
+		"successCount":      successCount,
+		"failedCount":       failedCount,
+		"notificationsSent": notificationsSent,
+		"results":           updateResults,
+		"job": gin.H{
+			"id":       job.ID,
+			"position": job.Position,
+			"company":  companyName,
+		},
 		"updatedBy": gin.H{
 			"recruiterId":   recruiter.ID,
 			"recruiterName": recruiter.FirstName + " " + recruiter.LastName,
-			"company":       recruiter.CompanyID,
+		},
+	})
+}
+
+// GetRecruiterNotifications retrieves all notifications sent by the recruiter
+func (dc *DashboardController) GetRecruiterNotifications(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Get recruiter ID from JWT token
+	userIDHex, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Fetch recruiter user with notifications
+	var recruiter models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{
+		"_id":  recruiterID,
+		"role": "rec",
+	}).Decode(&recruiter)
+
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notifications"})
+		return
+	}
+
+	// Return notifications (empty array if none exist)
+	notifications := recruiter.Notifications
+	if notifications == nil {
+		notifications = []models.Notification{}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"notifications": notifications,
+		"count":         len(notifications),
+		"recruiter": gin.H{
+			"id":      recruiter.ID,
+			"name":    recruiter.FirstName + " " + recruiter.LastName,
+			"company": recruiter.CompanyID,
 		},
 	})
 }
