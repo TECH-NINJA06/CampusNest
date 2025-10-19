@@ -573,7 +573,11 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () {},
+              onPressed: () {
+                setState(() {
+                  _selectedIndex = 2;
+                });
+              },
               child: Text(
                 'View All ->',
                 style: GoogleFonts.montserrat(
