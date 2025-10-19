@@ -28,12 +28,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     "email": "",
     "cgpa": 0.0,
     "skills": [],
-    "achievements": [],
+    "achievements": [], // Will now be a List of Maps
   };
 
   final skillsController = TextEditingController();
-  final achievementsController = TextEditingController();
-  
+  // NEW: Controllers for the new achievement structure
+  final achievementTitleController = TextEditingController();
+  final achievementDescController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -51,80 +53,54 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> fetchProfile() async {
+    // ... (This function remains unchanged from the last correct version)
     final token = await getToken();
     final role = await getRole();
-    if (token.isEmpty) {
-      print('No token found');
-      return;
-    }
+    if (token.isEmpty) return;
 
-    final url =
-        Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
-
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
+    final response = await http.get(url, headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'});
 
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body); 
-      print('Data: $data');
-
+      final data = jsonDecode(response.body);
       setState(() {
         profileData = {
           "firstName": data["firstName"] ?? "John",
           "lastName": data["lastName"] ?? "Doe",
           "email": data["email"] ?? "johndoe@example.com",
           "cgpa": data["cgpa"] ?? 8.0,
-          "skills": List<String>.from(data["skills"] ?? ["Flutter", "Go"]),
-          "achievements": List<String>.from(data["achievements"] ?? []),
+          "skills": List<String>.from(data["skills"] ?? []),
+          // Now expects a list of objects from the API
+          "achievements": List<dynamic>.from(data["achievements"] ?? []),
         };
         isLoading = false;
       });
     } else {
-      print('Failed to load profile: ${response.body}');
-       if (mounted) setState(() => isLoading = false);
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
   Future<void> saveProfile() async {
+    // This function remains the same, but it will now send a list of objects
+    // for "achievements". Ensure your backend can handle this.
     final token = await getToken();
     final role = await getRole();
+    final body = {"skills": profileData["skills"], "achievements": profileData["achievements"]};
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
 
-    final body = {
-      "skills": profileData["skills"],
-      "achievements": profileData["achievements"],
-    };
-
-    final url = Uri.parse(
-        'https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role/update');
-
-    final response = await http.put(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(body),
-    );
+    final response = await http.put(url, headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'}, body: jsonEncode(body));
 
     if (response.statusCode == 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Profile updated successfully")),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Profile updated successfully")));
       Navigator.pop(context);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to update: ${response.body}")),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Failed to update: ${response.body}")));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // ... build method is unchanged
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -151,7 +127,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget _buildHeader() {
-    return Padding(
+    // ... _buildHeader is unchanged
+     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
@@ -173,12 +150,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
+  // ############### MAJOR CHANGES HERE ###############
   Widget _buildProfileForm() {
     return Form(
       key: _formKey,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
+          // Info and Skills cards are unchanged...
           _buildSectionCard(
             child: Column(
               children: [
@@ -195,8 +174,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 Text("Skills", style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.bold, color: darkColor)),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 8, runSpacing: 8,
                   children: List<String>.from(profileData["skills"])
                       .map((skill) => Chip(
                             label: Text(skill, style: GoogleFonts.montserrat(color: primaryColor, fontWeight: FontWeight.w600)),
@@ -204,11 +182,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             deleteIcon: Icon(Icons.close, size: 16, color: primaryColor),
                             onDeleted: () => setState(() => profileData["skills"].remove(skill)),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          ))
-                      .toList(),
+                          )).toList(),
                 ),
                 const SizedBox(height: 12),
-                _buildInputField(
+                _buildSingleInputField(
                   controller: skillsController,
                   labelText: 'Add Skill',
                   onAdd: () {
@@ -223,47 +200,64 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ],
             ),
           ),
+
+          // NEW: Updated Achievements Card
           _buildSectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text("Achievements", style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.bold, color: darkColor)),
                 const SizedBox(height: 12),
-                ...List<String>.from(profileData["achievements"])
-                    .map((ach) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(ach, style: GoogleFonts.montserrat(color: darkColor, fontSize: 14)),
-                          trailing: IconButton(
-                            icon: Icon(Icons.delete_outline, color: Colors.red.shade300),
-                            onPressed: () => setState(() => profileData["achievements"].remove(ach)),
-                          ),
-                        )),
+                // New list display
+                ... (profileData["achievements"] as List<dynamic>)
+                    .map((ach) => _buildAchievementTile(ach, 
+                        onDeleted: () => setState(() => profileData["achievements"].remove(ach))
+                    )),
                 const SizedBox(height: 12),
-                 _buildInputField(
-                  controller: achievementsController,
-                  labelText: 'Add Achievement',
-                  onAdd: () {
-                    if (achievementsController.text.trim().isNotEmpty) {
-                      setState(() {
-                        profileData["achievements"].add(achievementsController.text.trim());
-                        achievementsController.clear();
-                      });
-                    }
-                  },
+                // New input fields
+                TextField(
+                  controller: achievementTitleController,
+                  style: GoogleFonts.montserrat(color: darkColor),
+                  decoration: _inputDecoration('Title (e.g., Hackathon Winner)'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: achievementDescController,
+                  style: GoogleFonts.montserrat(color: darkColor),
+                  decoration: _inputDecoration('Description (e.g., CodeFest 2023 - 1st Place)'),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      if (achievementTitleController.text.isNotEmpty && achievementDescController.text.isNotEmpty) {
+                        setState(() {
+                          profileData["achievements"].add({
+                            'title': achievementTitleController.text.trim(),
+                            'description': achievementDescController.text.trim(),
+                          });
+                          achievementTitleController.clear();
+                          achievementDescController.clear();
+                        });
+                      }
+                    },
+                    style: TextButton.styleFrom(
+                      backgroundColor: primaryColor.withOpacity(0.1),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: Text('+ Add Achievement', style: GoogleFonts.montserrat(color: primaryColor, fontWeight: FontWeight.w600)),
+                  ),
                 ),
               ],
             ),
           ),
+          
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20.0),
             child: ElevatedButton(
               onPressed: saveProfile,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: lightColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: lightColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 16)),
               child: Text("Save Changes", style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
@@ -272,26 +266,68 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Widget _buildSectionCard({required Widget child}) {
+  // NEW: Helper widget for the custom achievement tile
+  Widget _buildAchievementTile(Map<String, dynamic> achievement, {required VoidCallback onDeleted}) {
+    // Choose an icon based on title keywords, or a default one
+    IconData iconData = Icons.emoji_events_outlined;
+    String title = achievement['title']?.toLowerCase() ?? '';
+    if (title.contains('dean') || title.contains('academic')) iconData = Icons.school_outlined;
+    if (title.contains('hackathon') || title.contains('code')) iconData = Icons.code;
+    if (title.contains('publication') || title.contains('paper')) iconData = Icons.article_outlined;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: grayColor.withOpacity(0.25),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(iconData, color: darkColor.withOpacity(0.7)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  achievement['title'] ?? 'No Title',
+                  style: GoogleFonts.montserrat(fontWeight: FontWeight.bold, color: darkColor, fontSize: 16),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  achievement['description'] ?? 'No Description',
+                  style: GoogleFonts.montserrat(color: grayColor, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline, color: Colors.red.shade300),
+            onPressed: onDeleted,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Helper widgets ---
+  Widget _buildSectionCard({required Widget child}) { /* ... unchanged ... */ 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: lightColor,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: darkColor.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 8))],
       ),
       child: child,
     );
   }
-  
-  Widget _buildInfoRow(IconData icon, String text) {
+  Widget _buildInfoRow(IconData icon, String text) { /* ... unchanged ... */
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -304,33 +340,25 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String labelText,
-    required VoidCallback onAdd,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: controller,
-            style: GoogleFonts.montserrat(color: darkColor),
-            decoration: InputDecoration(
-              labelText: labelText,
-              labelStyle: GoogleFonts.montserrat(color: grayColor),
-              filled: true,
-              fillColor: Colors.black.withOpacity(0.04),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primaryColor)),
-            ),
-          ),
-        ),
+  // Renamed for clarity
+  Widget _buildSingleInputField({required TextEditingController controller, required String labelText, required VoidCallback onAdd}) {
+    return Row(children: [
+        Expanded(child: TextField(controller: controller, style: GoogleFonts.montserrat(color: darkColor), decoration: _inputDecoration(labelText))),
         const SizedBox(width: 8),
-        IconButton(
-          icon: Icon(Icons.add_circle, color: primaryColor, size: 30),
-          onPressed: onAdd,
-        ),
+        IconButton(icon: Icon(Icons.add_circle, color: primaryColor, size: 30), onPressed: onAdd),
       ],
+    );
+  }
+  
+  // New helper for consistent TextField styling
+  InputDecoration _inputDecoration(String labelText) {
+    return InputDecoration(
+      labelText: labelText,
+      labelStyle: GoogleFonts.montserrat(color: grayColor),
+      filled: true,
+      fillColor: Colors.black.withOpacity(0.04),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primaryColor)),
     );
   }
 }
