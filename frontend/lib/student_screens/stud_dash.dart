@@ -185,7 +185,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           _buildNavIcon(Icons.home, 0),
           _buildNavIcon(Icons.search, 1),
           _buildNavIcon(Icons.bookmark_border, 2),
-          _buildNavIcon(Icons.notifications_none, 3),
           _buildNavIcon(Icons.person_outline, 4),
         ],
       ),
