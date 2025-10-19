@@ -74,9 +74,13 @@ def parse_and_store_resume():
 
         result_update = users_collection.update_one(
             {"_id": user_oid},
-            {"$push": {"ActiveResumeID": resume_url}},
-            {"$push": {"skills": {"$each": parsed_data.get("skills", [])}}},
-            {"$push": {"qualifications": {"$each": parsed_data.get("education", [])}}},
+            {
+                "$push": {
+                    "ActiveResumeID": resume_url,
+                    "skills": { "$each": parsed_data.get("skills", []) },
+                    "qualifications": { "$each": parsed_data.get("education", []) }
+                }
+        }
         )
         
         if result_update.matched_count == 0:
