@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
 import 'package:frontend/notifications.dart';
+import 'package:frontend/student_screens/jobdeets_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -258,7 +259,9 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
             )),
             const SizedBox(width: 12),
             Expanded(child: ElevatedButton(
-              onPressed: () {/* TODO: Navigate to details */},
+              onPressed: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => JobDetailsPage(jobId: job['ID'])));
+              },
               style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: lightColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
               child: Text('View Details', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600)),
             )),

@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:frontend/jobservice.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -16,365 +14,137 @@ class JobDetailsPage extends StatefulWidget {
   _JobDetailsPageState createState() => _JobDetailsPageState();
 }
 
-class _JobDetailsPageState extends State<JobDetailsPage> {
+class _JobDetailsPageState extends State<JobDetailsPage>
+    with TickerProviderStateMixin {
+  final Color primaryColor = const Color(0xFF5D9493);
+  final Color secondaryColor = const Color(0xFF8CA1A4);
+  final Color darkColor = const Color(0xFF21464E);
+  final Color lightColor = const Color(0xFFF8F9F9);
+  final Color grayColor = const Color(0xFFA1B5B7);
+
   bool isLoading = true;
   Map<String, dynamic>? jobDetails;
   bool isApplying = false;
+  bool isBookmarked = false;
+  late AnimationController _animationController;
 
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
     fetchJobDetails();
   }
 
   @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Color cardColor = const Color(0xFFEFF6F3);
-    final Color primaryColor = const Color(0xFF6BAF92);
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F8F7),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Job Details',
-          style: GoogleFonts.montserrat(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [secondaryColor, grayColor, primaryColor],
           ),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black87),
-          onPressed: () => Navigator.pop(context),
+        child: SafeArea(
+          child: isLoading
+              ? Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(lightColor),
+                  ),
+                )
+              : jobDetails == null
+                  ? _buildErrorState()
+                  : Column(
+                      children: [
+                        // Notch
+                        Container(
+                          width: 150,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.only(
+                              bottomLeft: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
+                            ),
+                          ),
+                        ),
+                        // Header
+                        _buildHeader(),
+                        // Content
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.only(bottom: 100),
+                            child: Column(
+                              children: [
+                                _buildHeroCard(),
+                                _buildQuickInfoCards(),
+                                _buildDescriptionCard(),
+                                _buildRequirementsCard(),
+                                _buildSkillsCard(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Apply Button
+                        _buildApplyButton(),
+                      ],
+                    ),
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.bookmark_border, color: Colors.grey[600]),
-            onPressed: () {
-              // Handle bookmark functionality
-            },
-          ),
-        ],
       ),
-      body: isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF6BAF92)),
-            )
-          : jobDetails == null
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Failed to load job details',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 16,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: fetchJobDetails,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
-                    ),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Company Header Card
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.15),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          // Company Logo
-                          Container(
-                            height: 80,
-                            width: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.withOpacity(0.1),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Text(
-                                _getCompanyInitial(),
-                                style: TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: primaryColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          // Job Title
-                          Text(
-                            jobDetails!['title'] ?? 'Job Title',
-                            style: GoogleFonts.montserrat(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          // Company Name
-                          Text(
-                            jobDetails!['company'] ?? 'Company Name',
-                            style: GoogleFonts.montserrat(
-                              fontSize: 16,
-                              color: Colors.grey[700],
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          // Job Info Row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              _buildInfoChip(
-                                Icons.location_on_outlined,
-                                jobDetails!['location'] ?? 'Location',
-                              ),
-                              _buildInfoChip(
-                                Icons.people_outline,
-                                '${jobDetails!['openings'] ?? 0} Openings',
-                              ),
-                              _buildInfoChip(
-                                Icons.work_outline,
-                                jobDetails!['type'] ?? 'Full-time',
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Salary & Deadline Card
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.15),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Salary',
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 14,
-                                    color: Colors.grey[600],
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  jobDetails!['salary'] ?? '₹Not specified',
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 40,
-                            color: Colors.grey[300],
-                          ),
-                          const SizedBox(width: 20),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Deadline',
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 14,
-                                    color: Colors.grey[600],
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  DateFormat('d MMMM yyyy').format(
-                                        DateTime.parse(jobDetails!['deadline']),
-                                      ) ??
-                                      'Not specified',
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red[600],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Job Description
-                  _buildSectionCard(
-                    'Job Description',
-                    jobDetails!['description'] ?? 'No description available.',
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Requirements
-                  _buildSectionCard(
-                    'Requirements',
-                    jobDetails!['requirements'] ?? 'No requirements specified.',
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Skills Required
-                  if (jobDetails!['skills'] != null &&
-                      jobDetails!['skills'].isNotEmpty)
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.grey.withOpacity(0.15),
-                            blurRadius: 6,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Skills Required',
-                              style: GoogleFonts.montserrat(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: _buildSkillChips(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 32),
-
-                  // Apply Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        await JobApplicationService.applyForJob(
-                          context,
-                          jobDetails?['ID'],
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 24,
-                        ),
-                      ),
-                      child: Text(
-                        "Apply Now",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
-            ),
     );
   }
 
-  Widget _buildInfoChip(IconData icon, String text) {
+  Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
+      padding: const EdgeInsets.all(20),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.grey[600]),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[700],
-              fontWeight: FontWeight.w500,
+          Container(
+            decoration: BoxDecoration(
+              color: lightColor.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: Icon(Icons.arrow_back, color: lightColor),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              'Job Details',
+              style: GoogleFonts.montserrat(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: lightColor,
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: lightColor.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: Icon(
+                isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                color: lightColor,
+              ),
+              onPressed: () {
+                setState(() {
+                  isBookmarked = !isBookmarked;
+                });
+              },
             ),
           ),
         ],
@@ -382,40 +152,128 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
     );
   }
 
-  Widget _buildSectionCard(String title, String content) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6F3),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.15),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+  Widget _buildHeroCard() {
+    return _buildAnimatedCard(
+      0,
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [primaryColor, darkColor],
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: darkColor.withOpacity(0.4),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: GoogleFonts.montserrat(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Center(
+                child: Text(
+                  _getCompanyInitial(),
+                  style: GoogleFonts.montserrat(
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             Text(
-              content,
+              jobDetails!['title'] ?? 'Job Title',
               style: GoogleFonts.montserrat(
-                fontSize: 14,
-                color: Colors.grey[700],
-                height: 1.5,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              jobDetails!['company'] ?? 'Company Name',
+              style: GoogleFonts.montserrat(
+                fontSize: 16,
+                color: Colors.white.withOpacity(0.9),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.location_on_outlined,
+                    color: Colors.white.withOpacity(0.9), size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  jobDetails!['location'] ?? 'Location',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    color: Colors.white.withOpacity(0.9),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickInfoCards() {
+    final deadline = DateTime.tryParse(jobDetails!['deadline'] ?? '');
+    final daysLeft = deadline?.difference(DateTime.now()).inDays ?? 0;
+    final isUrgent = daysLeft <= 7 && daysLeft >= 0;
+
+    return _buildAnimatedCard(
+      0.1,
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildInfoMetricCard(
+                Icons.attach_money,
+                'Salary',
+                jobDetails!['salary'] ?? '₹Not specified',
+                Colors.green,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildInfoMetricCard(
+                Icons.work_outline,
+                'Openings',
+                '${jobDetails!['openings'] ?? 0}',
+                Colors.blue,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildInfoMetricCard(
+                isUrgent ? Icons.access_time : Icons.calendar_today,
+                'Deadline',
+                deadline != null
+                    ? (isUrgent
+                        ? '$daysLeft days'
+                        : DateFormat('d MMM').format(deadline))
+                    : 'N/A',
+                isUrgent ? Colors.orange : Colors.purple,
               ),
             ),
           ],
@@ -424,7 +282,173 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
     );
   }
 
-  List<Widget> _buildSkillChips() {
+  Widget _buildInfoMetricCard(
+      IconData icon, String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: lightColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: GoogleFonts.montserrat(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: darkColor,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 11,
+              color: grayColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDescriptionCard() {
+    return _buildAnimatedCard(
+      0.2,
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: lightColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: darkColor.withOpacity(0.1),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.description_outlined, color: primaryColor, size: 24),
+                const SizedBox(width: 10),
+                Text(
+                  'Job Description',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: darkColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: primaryColor.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                jobDetails!['description'] ?? 'No description available.',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  color: darkColor.withOpacity(0.8),
+                  height: 1.6,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRequirementsCard() {
+    return _buildAnimatedCard(
+      0.3,
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: lightColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: darkColor.withOpacity(0.1),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.checklist_outlined, color: primaryColor, size: 24),
+                const SizedBox(width: 10),
+                Text(
+                  'Eligibility Requirements',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: darkColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: primaryColor.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                jobDetails!['requirements'] ?? 'No requirements specified.',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  color: darkColor.withOpacity(0.8),
+                  height: 1.6,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkillsCard() {
+    if (jobDetails!['skills'] == null || 
+        (jobDetails!['skills'] is List && (jobDetails!['skills'] as List).isEmpty)) {
+      return const SizedBox.shrink();
+    }
+
     List<String> skills = [];
     if (jobDetails!['skills'] is String) {
       skills = jobDetails!['skills'].split(',').map((s) => s.trim()).toList();
@@ -432,24 +456,235 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
       skills = List<String>.from(jobDetails!['skills']);
     }
 
-    return skills.map((skill) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    if (skills.isEmpty) return const SizedBox.shrink();
+
+    return _buildAnimatedCard(
+      0.4,
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: const Color(0xFF6BAF92).withOpacity(0.1),
+          color: lightColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF6BAF92).withOpacity(0.3)),
+          boxShadow: [
+            BoxShadow(
+              color: darkColor.withOpacity(0.1),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        child: Text(
-          skill,
-          style: TextStyle(
-            fontSize: 12,
-            color: const Color(0xFF6BAF92),
-            fontWeight: FontWeight.w500,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.star_outline, color: primaryColor, size: 24),
+                const SizedBox(width: 10),
+                Text(
+                  'Skills Required',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: darkColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: skills.map((skill) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        primaryColor.withOpacity(0.1),
+                        primaryColor.withOpacity(0.05),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: primaryColor.withOpacity(0.2),
+                    ),
+                  ),
+                  child: Text(
+                    skill,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: primaryColor,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildApplyButton() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: lightColor,
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: isApplying ? null : _applyForJob,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryColor,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: grayColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              elevation: 0,
+            ),
+            child: isApplying
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.send, size: 20),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Apply Now',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
-      );
-    }).toList();
+      ),
+    );
+  }
+
+  Widget _buildAnimatedCard(double delay, Widget child) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: Interval(
+            delay,
+            1.0,
+            curve: Curves.easeOut,
+          ),
+        ),
+      ),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.2),
+          end: Offset.zero,
+        ).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Interval(
+              delay,
+              1.0,
+              curve: Curves.easeOut,
+            ),
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Column(
+      children: [
+        Container(
+          width: 150,
+          height: 30,
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(20),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: lightColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(Icons.error_outline, size: 64, color: lightColor),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Failed to Load',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: lightColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Could not fetch job details',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    color: lightColor.withOpacity(0.8),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: fetchJobDetails,
+                  icon: Icon(Icons.refresh),
+                  label: Text('Retry'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: lightColor,
+                    foregroundColor: primaryColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 16,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   String _getCompanyInitial() {
@@ -523,6 +758,7 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
           };
           isLoading = false;
         });
+        _animationController.forward();
       } else {
         print('Failed to load job details: ${response.body}');
         setState(() {
@@ -565,33 +801,47 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Application submitted successfully!',
-              style: GoogleFonts.montserrat(),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Text(
+                  'Application submitted successfully!',
+                  style: GoogleFonts.montserrat(),
+                ),
+              ],
             ),
-            backgroundColor: const Color(0xFF6BAF92),
+            backgroundColor: primaryColor,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
+            margin: const EdgeInsets.all(16),
           ),
         );
       } else {
-        // Show error message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Failed to submit application. Please try again.',
-              style: GoogleFonts.montserrat(),
+            content: Row(
+              children: [
+                Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Failed to submit application',
+                    style: GoogleFonts.montserrat(),
+                  ),
+                ),
+              ],
             ),
             backgroundColor: Colors.red[600],
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
+            margin: const EdgeInsets.all(16),
           ),
         );
       }
@@ -599,15 +849,24 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
       print('Error applying for job: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'An error occurred. Please try again.',
-            style: GoogleFonts.montserrat(),
+          content: Row(
+            children: [
+              Icon(Icons.error, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'An error occurred',
+                  style: GoogleFonts.montserrat(),
+                ),
+              ),
+            ],
           ),
           backgroundColor: Colors.red[600],
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
+          margin: const EdgeInsets.all(16),
         ),
       );
     } finally {
