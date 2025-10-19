@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
 import 'package:frontend/notifications.dart';
+import 'package:frontend/student_screens/app_deets.dart';
 import 'package:frontend/student_screens/profile_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 
 class ApplicationsScreen extends StatefulWidget {
   const ApplicationsScreen({super.key});
@@ -36,7 +36,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     'Shortlisted',
     'Interviewed',
     'Offered',
-    'Rejected'
+    'Rejected',
   ];
 
   @override
@@ -74,7 +74,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
       return;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/student/applications');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/student/applications',
+    );
 
     try {
       final response = await http.get(
@@ -116,8 +118,11 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
         filteredApplications = applications;
       } else {
         filteredApplications = applications
-            .where((app) =>
-                app['status']?.toString().toLowerCase() == status.toLowerCase())
+            .where(
+              (app) =>
+                  app['status']?.toString().toLowerCase() ==
+                  status.toLowerCase(),
+            )
             .toList();
       }
     });
@@ -176,18 +181,22 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                 onProfileTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileScreen(),
+                    ),
                   );
                 },
                 onNotificationTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const NotificationsPage()),
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsPage(),
+                  ),
                 ),
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
               ),
-              
+
               // 2. ADDED a new widget for the title section
               _buildTitleHeader(),
 
@@ -203,8 +212,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                         ),
                       )
                     : filteredApplications.isEmpty
-                        ? _buildEmptyState()
-                        : _buildApplicationsList(),
+                    ? _buildEmptyState()
+                    : _buildApplicationsList(),
               ),
             ],
           ),
@@ -250,17 +259,12 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               color: lightColor.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.filter_list,
-              color: lightColor,
-              size: 24,
-            ),
+            child: Icon(Icons.filter_list, color: lightColor, size: 24),
           ),
         ],
       ),
     );
   }
-
 
   // 4. REMOVED the old _buildHeader() widget
 
@@ -279,14 +283,12 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
             onTap: () => filterApplications(filter),
             child: Container(
               margin: const EdgeInsets.only(right: 12),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 color: isSelected ? lightColor : lightColor.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(
-                  color:
-                      isSelected ? lightColor : lightColor.withOpacity(0.3),
+                  color: isSelected ? lightColor : lightColor.withOpacity(0.3),
                   width: 1,
                 ),
               ),
@@ -316,11 +318,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               color: lightColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Icon(
-              Icons.inbox,
-              size: 64,
-              color: lightColor,
-            ),
+            child: Icon(Icons.inbox, size: 64, color: lightColor),
           ),
           const SizedBox(height: 24),
           Text(
@@ -446,8 +444,10 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -455,11 +455,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      statusIcon,
-                      size: 14,
-                      color: statusColor,
-                    ),
+                    Icon(statusIcon, size: 14, color: statusColor),
                     const SizedBox(width: 4),
                     Text(
                       status,
@@ -483,10 +479,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               const SizedBox(width: 6),
               Text(
                 'Applied: ${application['appliedOn'] != null ? DateFormat('d MMM yyyy').format(DateTime.parse(application['appliedOn'])) : 'N/A'}',
-                style: GoogleFonts.montserrat(
-                  fontSize: 13,
-                  color: grayColor,
-                ),
+                style: GoogleFonts.montserrat(fontSize: 13, color: grayColor),
               ),
             ],
           ),
@@ -496,7 +489,14 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               Expanded(
                 child: OutlinedButton(
                   onPressed: () {
-                    // TODO: Navigate to job details screen
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ApplicationDetailsScreen(
+                          applicationId: application['id'],
+                        ),
+                      ),
+                    );
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryColor,
@@ -508,9 +508,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   ),
                   child: Text(
                     'View Details',
-                    style: GoogleFonts.montserrat(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -530,9 +528,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   ),
                   child: Text(
                     'Track Status',
-                    style: GoogleFonts.montserrat(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
