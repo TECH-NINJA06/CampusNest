@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +16,14 @@ class ResumeParserPage extends StatefulWidget {
 }
 
 class _ResumeParserPageState extends State<ResumeParserPage> {
+  // --- Your App's Theme Colors ---
+  final Color primaryColor = const Color(0xFF5D9493);
+  final Color secondaryColor = const Color(0xFF8CA1A4);
+  final Color darkColor = const Color(0xFF21464E);
+  final Color lightColor = const Color(0xFFF8F9F9);
+  final Color grayColor = const Color(0xFFA1B5B7);
+
+  // --- Your Original State and Logic (Unchanged) ---
   bool _loading = false;
   String? _result;
 
@@ -52,32 +60,6 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
     return prefs.getString('auth_token') ?? '';
   }
 
-  // Future<bool> updateResumeLinks(List<String> updatedLinks) async {
-  //   final token = await getToken();
-  //   if (token.isEmpty) return false;
-
-  //   final url = Uri.parse(
-  //     'https://campusnest-backend-lkue.onrender.com/api/v1/profile/student/update',
-  //   );
-
-  //   final response = await http.post(
-  //     url,
-  //     headers: {
-  //       'Content-Type': 'application/json',
-  //       'Authorization': 'Bearer $token',
-  //     },
-  //     body: jsonEncode({"resumeLink": updatedLinks}),
-  //   );
-
-  //   if (response.statusCode == 200) {
-  //     print("Resume links updated in backend ✅");
-  //     return true;
-  //   } else {
-  //     print("Failed to update profile: ${response.body}");
-  //     return false;
-  //   }
-  // }
-
   Future<void> _pickAndUploadResume() async {
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -93,7 +75,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
 
       setState(() {
         _loading = true;
-        _result = null;
+        _result = "Uploading: $fileName...";
       });
 
       String cloudName = "dd6jsu194";
@@ -114,33 +96,44 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
         String fileUrl = response.data["secure_url"];
 
         final profile = await fetchProfile();
-        if (profile == null) return;
+        if (profile == null) {
+          setState(
+            () => _result =
+                "Error: Could not fetch user profile to complete request.",
+          );
+          return;
+        }
+        ;
 
-        dynamic rawResumeLinks = profile["resumeLink"];
-        List<String> resumeLinks = (rawResumeLinks is List)
-            ? List<String>.from(rawResumeLinks)
-            : [];
-
-        resumeLinks.add(fileUrl);
-
-        // bool updated = await updateResumeLinks(resumeLinks);
+        // This part of your logic does not save the link to the backend.
+        // It only notifies the Flask API.
         var flaskResponse = await http.post(
-          Uri.parse("https://campusnest-ml-api.onrender.com//resume"),
+          Uri.parse(
+            "https://campusnest-ml-api.onrender.com/resume",
+          ), // Corrected URL
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
         );
 
         if (flaskResponse.statusCode == 200) {
           setState(() {
-            _result = "Resume uploaded, backend updated, and Flask notified 🎉";
+            _result = "Success! Resume uploaded and sent for analysis. 🎉";
           });
         } else {
-          print("Failed to notify Flask: ${flaskResponse.body}");
+          setState(
+            () => _result =
+                "Error: Failed to notify analysis server: ${flaskResponse.body}",
+          );
         }
+      } else {
+        setState(
+          () => _result =
+              "Error: Cloudinary upload failed with status ${response.statusCode}.",
+        );
       }
     } catch (e) {
       setState(() {
-        _result = "Error: $e";
+        _result = "An unexpected error occurred: $e";
       });
     } finally {
       setState(() {
@@ -149,22 +142,179 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
     }
   }
 
+  // --- New Styled UI ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Resume Parser")),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [secondaryColor, grayColor, primaryColor],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: _buildContentCard(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back, color: lightColor),
+            onPressed: () => Navigator.pop(context),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Upload & Analyze',
+            style: GoogleFonts.montserrat(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: lightColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContentCard() {
+    bool isError =
+        _result != null && _result!.toLowerCase().startsWith('error');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      decoration: BoxDecoration(
+        color: lightColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      // WRAP the Column with a SingleChildScrollView to prevent overflow
+      child: SingleChildScrollView(
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: primaryColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.upload_file_rounded,
+                color: primaryColor,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Upload Your Resume',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: darkColor,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Upload your PDF resume to extract skills and prepare your profile for job applications.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(
+                fontSize: 15,
+                color: grayColor,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 32),
             ElevatedButton(
               onPressed: _loading ? null : _pickAndUploadResume,
-              child: const Text("Upload Resume"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: lightColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              child: _loading
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: lightColor,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Uploading...',
+                          style: GoogleFonts.montserrat(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      'Choose PDF to Upload',
+                      style: GoogleFonts.montserrat(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
             ),
-            const SizedBox(height: 20),
-            if (_loading) const CircularProgressIndicator(),
             if (_result != null)
-              Expanded(child: SingleChildScrollView(child: Text(_result!))),
+              Padding(
+                padding: const EdgeInsets.only(top: 24.0),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isError
+                        ? Colors.red.withOpacity(0.1)
+                        : Colors.green.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _result!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.montserrat(
+                      color: isError
+                          ? Colors.red.shade800
+                          : Colors.green.shade800,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
