@@ -125,7 +125,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
 
         // bool updated = await updateResumeLinks(resumeLinks);
         var flaskResponse = await http.post(
-          Uri.parse("http://localhost:5000/resume"),
+          Uri.parse("https://campusnest-ml-api.onrender.com//resume"),
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
         );
