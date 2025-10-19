@@ -610,7 +610,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               ),
               TextButton(
                 onPressed: () {
-                  Navigator.pushReplacement(
+                  Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => JobsPage()),
                   );
