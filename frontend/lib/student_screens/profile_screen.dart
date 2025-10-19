@@ -220,11 +220,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => EditProfilePage()),
               );
+              fetchProfile();
             },
             icon: Icon(Icons.edit, size: 18),
             label: Text('Edit Profile'),
@@ -421,13 +422,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
+              onPressed: () async {
+                await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => ResumeParserPage(),
                   ),
                 );
+                fetchProfile();
               },
               icon: const Icon(Icons.upload_file),
               label: const Text('Upload New Resume'),
