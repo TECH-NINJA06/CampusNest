@@ -18,7 +18,7 @@ load_dotenv()
 
 # In[ ]:
 
-GROQ_API_KEY = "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"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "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")
 
 try:
     client = Groq(api_key=GROQ_API_KEY)
