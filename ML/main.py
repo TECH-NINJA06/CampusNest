@@ -18,7 +18,7 @@ try:
     # The ismaster command is cheap and does not require auth. It forces a connection check.
     client.admin.command('ismaster')
     print("✅ MongoDB connection successful.")
-except ConnectionFailure as e:
+except Exception as e:
     print(f"❌ MongoDB connection failed. Please check your MONGO_URI. Error: {e}")
     client = None
 
@@ -38,6 +38,11 @@ if client:
 else:
     users_collection = None
     resumes_collection = None
+
+
+@app.route("/", methods=["GET"])
+def health_check():
+    return jsonify({"status": "ok", "message": "ML API is running"}), 200
 
 
 @app.route("/resume", methods=["POST"])
