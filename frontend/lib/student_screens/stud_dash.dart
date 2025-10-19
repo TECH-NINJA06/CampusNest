@@ -610,10 +610,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               ),
               TextButton(
                 onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => JobsPage()),
-                  );
+                  setState(() {
+                    _selectedIndex = 1;
+                  });
                 },
                 child: Text(
                   'View All',
@@ -839,7 +838,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           isLoading = false;
           _screens.addAll([
             _buildMainContent(),
-            _buildPlaceholderScreen('Search', Icons.search),
+            JobsPage(),
             ApplicationsScreen(),
             _buildPlaceholderScreen('Notifications', Icons.notifications),
             ProfileScreen(),
