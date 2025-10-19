@@ -81,9 +81,11 @@ def parse_and_store_resume():
             {"_id": user_oid},
             {
                 "$push": {
-                    "ActiveResumeID": resume_url,
-                    "skills": { "$each": parsed_data.get("skills", []) },
+                    "ActiveResumeID": resume_url, # You likely always want to push a new resume URL
                     "qualifications": { "$each": parsed_data.get("education", []) }
+                },
+                "$addToSet": {
+                    "skills": { "$each": parsed_data.get("skills", []) }
                 }
         }
         )
