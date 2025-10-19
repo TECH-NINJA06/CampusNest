@@ -512,26 +512,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    // TODO: Implement application tracking logic
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: lightColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: Text(
-                    'Track Status',
-                    style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
             ],
           ),
         ],
