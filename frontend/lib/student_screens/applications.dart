@@ -1,9 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_header.dart';
+import 'package:frontend/notifications.dart';
+import 'package:frontend/student_screens/profile_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 
 class ApplicationsScreen extends StatefulWidget {
   const ApplicationsScreen({super.key});
@@ -64,7 +68,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     final token = await getToken();
     if (token.isEmpty) {
       print('No token found');
-      setState(() { isLoading = false; });
+      setState(() {
+        isLoading = false;
+      });
       return;
     }
 
@@ -103,7 +109,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     }
   }
 
-  // FIXED: Changed app['Status'] to app['status'] to match API data key.
   void filterApplications(String status) {
     setState(() {
       selectedFilter = status;
@@ -111,8 +116,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
         filteredApplications = applications;
       } else {
         filteredApplications = applications
-            .where((app) => app['status']?.toString().toLowerCase() ==
-                status.toLowerCase())
+            .where((app) =>
+                app['status']?.toString().toLowerCase() == status.toLowerCase())
             .toList();
       }
     });
@@ -165,30 +170,36 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
         ),
         child: SafeArea(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Notch
-              Container(
-                width: 150,
-                height: 30,
-                decoration: const BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
+              CustomAppHeader(
+                onProfileTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                  );
+                },
+                onNotificationTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const NotificationsPage()),
                 ),
+                primaryColor: primaryColor,
+                darkColor: darkColor,
+                lightColor: lightColor,
               ),
-              // Header
-              _buildHeader(),
+              
+              // 2. ADDED a new widget for the title section
+              _buildTitleHeader(),
+
               // Filter Chips
               _buildFilterChips(),
+
               // Applications List
               Expanded(
                 child: isLoading
                     ? Center(
                         child: CircularProgressIndicator(
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(lightColor),
+                          valueColor: AlwaysStoppedAnimation<Color>(lightColor),
                         ),
                       )
                     : filteredApplications.isEmpty
@@ -202,16 +213,14 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     );
   }
 
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(20),
+  // 3. CREATED a new header widget for the title
+  Widget _buildTitleHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: lightColor),
-            onPressed: () => Navigator.pop(context),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,6 +233,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                     color: lightColor,
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   '${filteredApplications.length} ${selectedFilter != "All" ? selectedFilter : ""} application${filteredApplications.length != 1 ? 's' : ''}',
                   style: GoogleFonts.montserrat(
@@ -251,6 +261,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     );
   }
 
+
+  // 4. REMOVED the old _buildHeader() widget
+
   Widget _buildFilterChips() {
     return Container(
       height: 50,
@@ -266,16 +279,14 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
             onTap: () => filterApplications(filter),
             child: Container(
               margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? lightColor
-                    : lightColor.withOpacity(0.2),
+                color: isSelected ? lightColor : lightColor.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(
-                  color: isSelected
-                      ? lightColor
-                      : lightColor.withOpacity(0.3),
+                  color:
+                      isSelected ? lightColor : lightColor.withOpacity(0.3),
                   width: 1,
                 ),
               ),
@@ -363,8 +374,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     );
   }
 
-  // ############### MAJOR CHANGES HERE ###############
-  // This widget has been updated to use the keys from your API response.
   Widget _buildApplicationCard(Map<String, dynamic> application) {
     final status = application['status']?.toString() ?? 'Unknown';
     final statusColor = getStatusColor(status);
@@ -397,7 +406,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
-                  // FIXED: Use 'companyName' key
                   child: Text(
                     application['companyName']
                             ?.toString()
@@ -417,7 +425,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // FIXED: Use 'role' key instead of nested 'Position'
                     Text(
                       application['role'] ?? 'Role Not Specified',
                       style: GoogleFonts.montserrat(
@@ -427,7 +434,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // FIXED: Use 'companyName' key
                     Text(
                       application['companyName'] ?? 'Company Name',
                       style: GoogleFonts.montserrat(
@@ -473,11 +479,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
           const SizedBox(height: 12),
           Row(
             children: [
-              // REMOVED: Location, as it's not in the API data.
-              // We'll just display the applied date here.
               Icon(Icons.calendar_today, size: 16, color: grayColor),
               const SizedBox(width: 6),
-              // FIXED: Use 'appliedOn' key instead of 'AppliedAt'
               Text(
                 'Applied: ${application['appliedOn'] != null ? DateFormat('d MMM yyyy').format(DateTime.parse(application['appliedOn'])) : 'N/A'}',
                 style: GoogleFonts.montserrat(
@@ -487,8 +490,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               ),
             ],
           ),
-          // REMOVED: Section for Salary and Deadline as they are not in the API data.
-          // REMOVED: Section for Notes as it's not in the API data.
           const SizedBox(height: 20),
           Row(
             children: [
