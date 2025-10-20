@@ -121,7 +121,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               ),
             ),
             CustomAppHeader(
-              onProfileTap: () => setState(() => _selectedIndex = 4),
+              onProfileTap: () => setState(() => _selectedIndex = 3),
               primaryColor: primaryColor,
               darkColor: darkColor,
               lightColor: lightColor,
@@ -185,7 +185,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           _buildNavIcon(Icons.home, 0),
           _buildNavIcon(Icons.search, 1),
           _buildNavIcon(Icons.bookmark_border, 2),
-          _buildNavIcon(Icons.person_outline, 4),
+          _buildNavIcon(Icons.person_outline, 3),
         ],
       ),
     );
@@ -226,7 +226,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               ),
             ),
             CustomAppHeader(
-              onProfileTap: () => setState(() => _selectedIndex = 4),
+              onProfileTap: () => setState(() => _selectedIndex = 3),
               onNotificationTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
