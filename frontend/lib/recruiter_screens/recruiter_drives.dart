@@ -1,23 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:frontend/custom_header.dart';
-import 'package:frontend/notifications.dart';
+import 'package:frontend/custom_header.dart'; // Assuming this is the correct path
+import 'package:frontend/custom_pallete.dart';
+import 'package:frontend/notifications.dart'; // Assuming this is the correct path
 import 'package:google_fonts/google_fonts.dart';
-
-void main() {
-  runApp(const RecruiterDrivesApp());
-}
-
-class RecruiterDrivesApp extends StatelessWidget {
-  const RecruiterDrivesApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: const RecruiterDrivesScreen(),
-    );
-  }
-}
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RecruiterDrivesScreen extends StatefulWidget {
   const RecruiterDrivesScreen({Key? key}) : super(key: key);
@@ -27,6 +16,7 @@ class RecruiterDrivesScreen extends StatefulWidget {
 }
 
 class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
+  // --- State & Theme ---
   int _selectedIndex = 1;
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);
@@ -37,40 +27,65 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
   String _selectedFilter = 'All Drives';
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> drives = [
-    {
-      'department': 'COMP DEPT',
-      'position': 'Software Engineer',
-      'forDate': 'For Students: 5 Oct 2025',
-      'applicants': 120,
-      'shortlisted': 25,
-      'status': 'Live',
-    },
-    {
-      'department': 'IT DEPT',
-      'position': 'Software Engineer',
-      'forDate': 'For Interview: 12 Oct 2025',
-      'applicants': 80,
-      'shortlisted': 15,
-      'status': 'Live',
-    },
-    {
-      'department': 'COMP DEPT',
-      'position': 'Data Analyst',
-      'forDate': 'For Interview: 8 Sept 2025',
-      'applicants': 60,
-      'shortlisted': 10,
-      'status': 'Closed',
-    },
-    {
-      'department': 'ETC DEPT',
-      'position': 'Project Manager',
-      'forDate': 'For Interview: 12 Aug 2025',
-      'applicants': 100,
-      'shortlisted': 20,
-      'status': 'Closed',
-    },
-  ];
+  bool _isLoading = true;
+  List<dynamic> _jobDrives = [];
+  List<dynamic> _filteredDrives = [];
+
+  @override
+  void initState() {
+    super.initState();
+    fetchJobDrives();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<String> _getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  Future<void> fetchJobDrives() async {
+    setState(() => _isLoading = true);
+    final token = await _getToken();
+    if (token.isEmpty) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives',
+    );
+
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200 && mounted) {
+        final data = jsonDecode(response.body);
+        print('Fetched job drives: $data');
+        setState(() {
+          _jobDrives = data['jobDrives'] ?? [];
+          _filteredDrives = _jobDrives;
+          _isLoading = false;
+        });
+      } else {
+        if (mounted) setState(() => _isLoading = false);
+        print('Failed to load job drives: ${response.body}');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+      print('An error occurred: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,11 +104,10 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
             child: SafeArea(
               child: Column(
                 children: [
-                  // Dynamic Island
                   Container(
                     width: 150,
                     height: 30,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: Colors.black,
                       borderRadius: BorderRadius.only(
                         bottomLeft: Radius.circular(20),
@@ -101,27 +115,25 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                       ),
                     ),
                   ),
-                  // Header
                   CustomAppHeader(
                     onProfileTap: () => setState(() => _selectedIndex = 4),
-                    primaryColor: primaryColor,
-                    darkColor: darkColor,
-                    lightColor: lightColor,
-                    onNotificationTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const NotificationsPage(),
+                    primaryColor: CustomPallete.primaryColor,
+                    darkColor: CustomPallete.darkColor,
+                    lightColor: CustomPallete.lightColor,
+                    onNotificationTap: () => {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsPage(),
+                        ),
                       ),
-                    ),
+                    },
                   ),
-                  // Search Bar
                   _buildSearchBar(),
-                  // Filter Chips
                   _buildFilterChips(),
-                  SizedBox(height: 16),
-                  // Title
+                  const SizedBox(height: 16),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -134,15 +146,28 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(height: 16),
-                  // Drives List
+                  const SizedBox(height: 16),
                   Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.fromLTRB(16, 0, 16, 100),
-                      itemCount: drives.length,
-                      itemBuilder: (context, index) =>
-                          _buildDriveCard(drives[index]),
-                    ),
+                    child: _isLoading
+                        ? Center(
+                            child: CircularProgressIndicator(color: lightColor),
+                          )
+                        : _filteredDrives.isEmpty
+                        ? Center(
+                            child: Text(
+                              "No job drives found.",
+                              style: GoogleFonts.montserrat(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                            itemCount: _filteredDrives.length,
+                            itemBuilder: (context, index) =>
+                                _buildDriveCard(_filteredDrives[index]),
+                          ),
                   ),
                 ],
               ),
@@ -159,6 +184,128 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
     );
   }
 
+  Widget _buildDriveCard(Map<String, dynamic> drive) {
+    final isLive = drive['status'] == 'Open';
+    final statusColor = isLive ? Colors.green : grayColor;
+    final statusBgColor = isLive
+        ? Colors.green.withOpacity(0.15)
+        : grayColor.withOpacity(0.15);
+
+    String formattedDate = 'No Deadline';
+    if (drive['application_deadline'] != null) {
+      final deadline = DateTime.tryParse(drive['application_deadline']);
+      if (deadline != null) {
+        formattedDate =
+            'Deadline: ${DateFormat('d MMM yyyy').format(deadline)}';
+      }
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: lightColor.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      drive['company_name']?['name'] ?? 'Company Name',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: darkColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      drive['position'] ?? 'Position',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 15,
+                        color: darkColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      formattedDate,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: statusBgColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  drive['status'] ?? 'N/A',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12,
+                    color: statusColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Applicants: ${drive['totalApplications'] ?? 0}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      color: primaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Shortlisted: ${drive['shortlistedCount'] ?? 0}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      color: primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Other Unchanged Helper Widgets ---
+
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -170,7 +317,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
             BoxShadow(
               color: darkColor.withOpacity(0.1),
               blurRadius: 10,
-              offset: Offset(0, 4),
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -186,7 +333,10 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
             prefixIcon: Icon(Icons.menu, color: grayColor),
             suffixIcon: Icon(Icons.search, color: grayColor),
             border: InputBorder.none,
-            contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 15,
+            ),
           ),
         ),
       ),
@@ -197,7 +347,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
     final filters = ['All Drives', 'Upcoming', 'Past Drives'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: filters.map((filter) => _buildFilterChip(filter)).toList(),
       ),
@@ -207,12 +357,10 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
   Widget _buildFilterChip(String label) {
     final isSelected = _selectedFilter == label;
     return GestureDetector(
-      onTap: () => setState(() {
-        _selectedFilter = label;
-      }),
+      onTap: () => setState(() => _selectedFilter = label),
       child: Container(
-        margin: EdgeInsets.only(right: 12),
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        margin: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
               ? lightColor.withOpacity(0.95)
@@ -226,7 +374,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
                   BoxShadow(
                     color: darkColor.withOpacity(0.1),
                     blurRadius: 8,
-                    offset: Offset(0, 4),
+                    offset: const Offset(0, 4),
                   ),
                 ]
               : [],
@@ -243,118 +391,10 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
     );
   }
 
-  Widget _buildDriveCard(Map<String, dynamic> drive) {
-    final isLive = drive['status'] == 'Live';
-    final statusColor = isLive ? Colors.green : grayColor;
-    final statusBgColor = isLive
-        ? Colors.green.withOpacity(0.15)
-        : grayColor.withOpacity(0.15);
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: lightColor.withOpacity(0.95),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: darkColor.withOpacity(0.08),
-            blurRadius: 12,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      drive['department'],
-                      style: GoogleFonts.montserrat(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: darkColor,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      drive['position'],
-                      style: GoogleFonts.montserrat(
-                        fontSize: 15,
-                        color: darkColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      drive['forDate'],
-                      style: GoogleFonts.montserrat(
-                        fontSize: 13,
-                        color: primaryColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: statusBgColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  drive['status'],
-                  style: GoogleFonts.montserrat(
-                    fontSize: 12,
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Applicants: ${drive['applicants']}',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      color: primaryColor,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Shortlisted: ${drive['shortlisted']}',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      color: primaryColor,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFloatingNavBar() {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 25),
-      padding: EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 25),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
@@ -362,7 +402,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
           BoxShadow(
             color: darkColor.withOpacity(0.2),
             blurRadius: 15,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -387,7 +427,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 24, color: isSelected ? primaryColor : grayColor),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.montserrat(
@@ -399,11 +439,5 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
         ],
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
   }
 }
