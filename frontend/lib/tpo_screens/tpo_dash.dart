@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/notifications.dart';
 import 'package:frontend/tpo_screens/app_screen.dart';
 import 'package:frontend/tpo_screens/jobs_mng_screen.dart';
 import 'package:frontend/tpo_screens/stud_list_screen.dart';
 import 'package:frontend/tpo_screens/tpoProfile.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 
@@ -23,6 +25,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
   final Color primaryColor = const Color(0xFF5D9493);
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
+  final Color grayColor = const Color(0xFF9E9E9E);
 
   bool isLoading = false;
   Map<String, dynamic> dashboardData = {};
@@ -33,7 +36,6 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
   void initState() {
     super.initState();
 
-    // Initial placeholder screens
     _screens = [
       const Center(child: CircularProgressIndicator()),
       const Center(child: Text("Jobs Management")),
@@ -74,7 +76,9 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
       return;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role',
+    );
 
     try {
       final response = await http.get(
@@ -90,7 +94,6 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
         print('Dashboard data: $data');
 
         setState(() {
-          // Map the API response to dashboard data structure
           final overview = data['overview'] ?? {};
           final appStats = data['applicationStats'] ?? {};
           final placementData = data['placementRateByDepartment'] ?? [];
@@ -142,73 +145,117 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      
-      backgroundColor: lightColor,
-      body: Column(
-        children: [
-          CustomAppHeader(
-            primaryColor: primaryColor,
-            darkColor: darkColor,
-            lightColor: lightColor,
-            onProfileTap: () {
-              setState(() => _selectedIndex = 4);
-            },
-            onNotificationTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationsPage(),
-                ),
-              );
-            },
-          ),
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _screens[_selectedIndex],
+  Widget _buildFloatingNavBar() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 25),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.2),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 10, spreadRadius: 2),
-          ],
-        ),
-        child: BottomNavigationBar(
-          type: BottomNavigationBarType.fixed,
-          currentIndex: _selectedIndex,
-          onTap: _onItemTapped,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          selectedItemColor: primaryColor,
-          unselectedItemColor: Colors.grey,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard),
-              label: 'Dashboard',
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildNavItem(Icons.dashboard_outlined, 'Dashboard', 0),
+          _buildNavItem(Icons.work_outline, 'Jobs', 1),
+          _buildNavItem(Icons.assignment_outlined, 'Apps', 2),
+          _buildNavItem(Icons.group_outlined, 'Students', 3),
+          _buildNavItem(Icons.person_outline, 'Profile', 4),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isSelected = _selectedIndex == index;
+    return GestureDetector(
+      onTap: () => _onItemTapped(index),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 24, color: isSelected ? primaryColor : grayColor),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 10,
+              color: isSelected ? primaryColor : grayColor,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Jobs'),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment),
-              label: 'Applications',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  CustomPallete.secondaryColor,
+                  CustomPallete.grayColor,
+                  CustomPallete.primaryColor,
+                ],
+              ),
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.group), label: 'Students'),
-            BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-          ],
-        ),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  CustomAppHeader(
+                    onProfileTap: () => setState(() => _selectedIndex = 4),
+                    primaryColor: CustomPallete.primaryColor,
+                    darkColor: CustomPallete.darkColor,
+                    lightColor: CustomPallete.lightColor,
+                    onNotificationTap: () => {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsPage(),
+                        ),
+                      ),
+                    },
+                  ),
+                  Expanded(
+                    child: isLoading
+                        ? Center(
+                            child: CircularProgressIndicator(color: lightColor),
+                          )
+                        : IndexedStack(
+                            index: _selectedIndex,
+                            children: _screens,
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: _buildFloatingNavBar(),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// --- Dashboard Home ---
 class _DashboardHome extends StatelessWidget {
   final Color primaryColor;
   final Color darkColor;
@@ -472,7 +519,6 @@ class _DashboardHome extends StatelessWidget {
           ),
           const SizedBox(height: 15),
 
-          // Placement Rate
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -521,7 +567,7 @@ class _DashboardHome extends StatelessWidget {
                     final rate = (dept['placementRate'] ?? 0).toDouble();
                     final placed = dept['placedStudents'] ?? 0;
                     final total = dept['totalStudents'] ?? 0;
-                    
+
                     // Assign colors based on department
                     Color deptColor;
                     if (deptName.toLowerCase().contains('computer')) {
@@ -549,7 +595,6 @@ class _DashboardHome extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Recent Activities
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -617,7 +662,6 @@ class _DashboardHome extends StatelessWidget {
   }
 }
 
-/// --- Helper Widgets ---
 class _StatCard extends StatelessWidget {
   final String title;
   final String value;
