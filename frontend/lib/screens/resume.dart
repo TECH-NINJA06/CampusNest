@@ -16,14 +16,12 @@ class ResumeParserPage extends StatefulWidget {
 }
 
 class _ResumeParserPageState extends State<ResumeParserPage> {
-  // --- Your App's Theme Colors ---
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
 
-  // --- Your Original State and Logic (Unchanged) ---
   bool _loading = false;
   String? _result;
 
@@ -103,14 +101,11 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
           );
           return;
         }
-        ;
 
-        // This part of your logic does not save the link to the backend.
-        // It only notifies the Flask API.
         var flaskResponse = await http.post(
           Uri.parse(
             "https://campusnest-ml-api.onrender.com/resume",
-          ), // Corrected URL
+          ),
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
         );
@@ -213,7 +208,6 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
           ),
         ],
       ),
-      // WRAP the Column with a SingleChildScrollView to prevent overflow
       child: SingleChildScrollView(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

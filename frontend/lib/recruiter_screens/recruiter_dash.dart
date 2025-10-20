@@ -113,7 +113,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     }
   }
 
-  // ----------------- DASHBOARD CONTENT -----------------
   Widget _buildDashboardContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -153,7 +152,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     SizedBox(
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
-        'Total Applications\nReceived',
+        'Total Applications',
         dashboardData['overview']?['totalApplications']?.toString() ?? '0',
         Icons.description_outlined,
         const Color(0xFFE74C3C),
@@ -183,7 +182,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     );
   }
 
-  // ----------------- WELCOME CARD -----------------
   Widget _buildWelcomeCard() {
     return FadeTransition(
       opacity: _fadeAnimation,
