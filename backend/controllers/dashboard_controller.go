@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -2873,5 +2874,343 @@ func (dc *DashboardController) GetRecruiterNotifications(c *gin.Context) {
 			"name":    recruiter.FirstName + " " + recruiter.LastName,
 			"company": recruiter.CompanyID,
 		},
+	})
+}
+
+// GetRecStats returns recruiter-focused candidate statistics
+func (dc *DashboardController) GetRecStats(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Get recruiter ID and company
+	userIDHex, _ := c.Get("userID")
+	recruiterID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recruiter ID"})
+		return
+	}
+
+	var recruiter models.User
+	if err := dc.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Recruiter not found"})
+		return
+	}
+
+	if recruiter.CompanyID == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No company associated"})
+		return
+	}
+
+	companyId := *recruiter.CompanyID
+
+	// 1) Quality distribution (CGPA bands and top departments)
+	// Get job IDs for the company
+	jobCursor, err := dc.JobCollection.Find(ctx, bson.M{"company_name.companyId": companyId})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch jobs"})
+		return
+	}
+	var jobs []models.Job
+	if err := jobCursor.All(ctx, &jobs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode jobs"})
+		return
+	}
+	var jobIDs []primitive.ObjectID
+	for _, j := range jobs {
+		jobIDs = append(jobIDs, j.ID)
+	}
+
+	// default empty response pieces
+	quality := gin.H{"cgpaBands": []gin.H{}, "topDepartments": []gin.H{}}
+	funnel := gin.H{}
+	availability := gin.H{}
+	skillFit := []gin.H{}
+	// New lightweight stats
+	applicationVelocity := []gin.H{}
+	pipelineAging := gin.H{}
+	var resumeRecency gin.H
+
+	if len(jobIDs) > 0 {
+		// Quality: group by CGPA bands and departments
+		qPipeline := []bson.M{
+			{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+			{"$lookup": bson.M{"from": "users", "localField": "student_id", "foreignField": "_id", "as": "student"}},
+			{"$unwind": "$student"},
+			{"$project": bson.M{"cgpa": "$student.cgpa", "department": "$student.department"}},
+			{"$group": bson.M{"_id": "$department", "count": bson.M{"$sum": 1}}},
+			{"$sort": bson.M{"count": -1}},
+			{"$limit": 5},
+		}
+		cur, err := dc.ApplicationCollection.Aggregate(ctx, qPipeline)
+		if err == nil {
+			var deps []bson.M
+			if err := cur.All(ctx, &deps); err == nil {
+				var tops []gin.H
+				for _, d := range deps {
+					tops = append(tops, gin.H{"department": d["_id"], "count": d["count"]})
+				}
+				quality["topDepartments"] = tops
+			}
+		}
+
+		// CGPA bands (simple counts via ranges)
+		cgpaPipeline := []bson.M{
+			{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+			{"$lookup": bson.M{"from": "users", "localField": "student_id", "foreignField": "_id", "as": "student"}},
+			{"$unwind": "$student"},
+			{"$project": bson.M{"cgpa": "$student.cgpa"}},
+			{"$bucket": bson.M{"groupBy": "$cgpa", "boundaries": []interface{}{0, 6.0, 7.5, 8.5, 10}, "default": "Unknown", "output": bson.M{"count": bson.M{"$sum": 1}}}},
+		}
+		cur2, err := dc.ApplicationCollection.Aggregate(ctx, cgpaPipeline)
+		if err == nil {
+			var bands []bson.M
+			if err := cur2.All(ctx, &bands); err == nil {
+				var out []gin.H
+				for _, b := range bands {
+					out = append(out, gin.H{"band": b["_id"], "count": b["count"]})
+				}
+				quality["cgpaBands"] = out
+			}
+		}
+
+		// 2) Funnel summary across company jobs
+		funnelPipeline := []bson.M{
+			{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+			{"$group": bson.M{"_id": "$status", "count": bson.M{"$sum": 1}}},
+		}
+		cur3, err := dc.ApplicationCollection.Aggregate(ctx, funnelPipeline)
+		if err == nil {
+			var groups []bson.M
+			if err := cur3.All(ctx, &groups); err == nil {
+				// build funnel counts and compute total
+				totalApplications := int64(0)
+				counts := map[string]int64{}
+				for _, g := range groups {
+					status := "unknown"
+					if s, ok := g["_id"].(string); ok {
+						status = s
+					}
+					var cntInt int64
+					if cnt, ok := g["count"].(int32); ok {
+						cntInt = int64(cnt)
+					} else if cnt64, ok := g["count"].(int64); ok {
+						cntInt = cnt64
+					}
+					counts[status] = cntInt
+					totalApplications += cntInt
+				}
+				// create funnel array with percentages for charting
+				var funnelArr []gin.H
+				for _, st := range []string{"applied", "shortlisted", "interviewed", "selected", "rejected"} {
+					cnt := counts[st]
+					pct := 0.0
+					if totalApplications > 0 {
+						pct = (float64(cnt) / float64(totalApplications)) * 100.0
+					}
+					funnelArr = append(funnelArr, gin.H{"status": st, "count": cnt, "percent": math.Round(pct*100) / 100})
+				}
+				funnel = gin.H{"total": totalApplications, "series": funnelArr}
+			}
+		}
+
+		// 3) Availability (placed vs not placed)
+		availPipeline := []bson.M{
+			{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+			{"$lookup": bson.M{"from": "users", "localField": "student_id", "foreignField": "_id", "as": "student"}},
+			{"$unwind": "$student"},
+			{"$group": bson.M{"_id": "$student.placedStatus", "count": bson.M{"$sum": 1}}},
+		}
+		cur4, err := dc.ApplicationCollection.Aggregate(ctx, availPipeline)
+		if err == nil {
+			var av []bson.M
+			if err := cur4.All(ctx, &av); err == nil {
+				for _, v := range av {
+					key := "unknown"
+					if k, ok := v["_id"].(string); ok && k != "" {
+						key = k
+					}
+					if cnt, ok := v["count"].(int32); ok {
+						availability[key] = cnt
+					} else if cnt64, ok := v["count"].(int64); ok {
+						availability[key] = cnt64
+					}
+				}
+			}
+		}
+
+		// 4) Skill fit - top requested skills and a basic counts (jobsRequesting and applicantsHavingSkill)
+		// Get top 5 skills requested by company jobs (use all statuses so we don't miss skills)
+		skillPipeline := []bson.M{
+			{"$match": bson.M{"company_name.companyId": companyId}},
+			{"$project": bson.M{"skills": "$eligibility.skills"}},
+			{"$unwind": "$skills"},
+			{"$group": bson.M{"_id": "$skills", "jobsRequesting": bson.M{"$sum": 1}}},
+			{"$sort": bson.M{"jobsRequesting": -1}},
+			{"$limit": 5},
+		}
+		cur5, err := dc.JobCollection.Aggregate(ctx, skillPipeline)
+		if err == nil {
+			var skills []bson.M
+			if err := cur5.All(ctx, &skills); err == nil {
+				for _, s := range skills {
+					skillName := ""
+					if sn, ok := s["_id"].(string); ok {
+						skillName = sn
+					}
+					jobsReq := int64(0)
+					if jr, ok := s["jobsRequesting"].(int32); ok {
+						jobsReq = int64(jr)
+					} else if jr64, ok := s["jobsRequesting"].(int64); ok {
+						jobsReq = jr64
+					}
+					// count applicants who applied to jobs that request this skill
+					// first find job IDs that request this skill
+					jobMatchCursor, _ := dc.JobCollection.Find(ctx, bson.M{"company_name.companyId": companyId, "eligibility.skills": skillName})
+					var skillJobs []models.Job
+					var skillJobIDs []primitive.ObjectID
+					if jobMatchCursor != nil {
+						_ = jobMatchCursor.All(ctx, &skillJobs)
+						for _, sj := range skillJobs {
+							skillJobIDs = append(skillJobIDs, sj.ID)
+						}
+					}
+					applicantsApplied := int64(0)
+					if len(skillJobIDs) > 0 {
+						cnt, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"job_id": bson.M{"$in": skillJobIDs}})
+						applicantsApplied = cnt
+					}
+					// applicantsHavingSkill: applicants (to company jobs) whose user.skills contains the skill
+					appMatch := []bson.M{
+						{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+						{"$lookup": bson.M{"from": "users", "localField": "student_id", "foreignField": "_id", "as": "student"}},
+						{"$unwind": "$student"},
+						{"$match": bson.M{"student.skills": skillName}},
+						{"$group": bson.M{"_id": nil, "count": bson.M{"$sum": 1}}},
+					}
+					curA, err := dc.ApplicationCollection.Aggregate(ctx, appMatch)
+					applicantsHaving := int64(0)
+					if err == nil {
+						var arr []bson.M
+						if err := curA.All(ctx, &arr); err == nil && len(arr) > 0 {
+							if cval, ok := arr[0]["count"].(int32); ok {
+								applicantsHaving = int64(cval)
+							} else if c64, ok := arr[0]["count"].(int64); ok {
+								applicantsHaving = c64
+							}
+						}
+					}
+					matchRate := 0.0
+					if applicantsApplied > 0 {
+						matchRate = float64(applicantsHaving) / float64(applicantsApplied)
+					}
+					skillFit = append(skillFit, gin.H{"skill": skillName, "jobsRequesting": jobsReq, "applicantsApplied": applicantsApplied, "applicantsHavingSkill": applicantsHaving, "matchRate": math.Round(matchRate*10000) / 100})
+				}
+			}
+		}
+
+		// New stat: application velocity (last 7 days) - group by applied_on date
+		velPipeline := []bson.M{
+			{"$match": bson.M{"job_id": bson.M{"$in": jobIDs}}},
+			{"$project": bson.M{"day": bson.M{"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$applied_on"}}}},
+			{"$group": bson.M{"_id": "$day", "count": bson.M{"$sum": 1}}},
+			{"$sort": bson.M{"_id": -1}},
+			{"$limit": 7},
+		}
+		curV, err := dc.ApplicationCollection.Aggregate(ctx, velPipeline)
+		if err == nil {
+			var rows []bson.M
+			if err := curV.All(ctx, &rows); err == nil {
+				for i := len(rows) - 1; i >= 0; i-- { // reverse to chronological order
+					r := rows[i]
+					day := ""
+					if d, ok := r["_id"].(string); ok {
+						day = d
+					}
+					cnt := int64(0)
+					if v, ok := r["count"].(int32); ok {
+						cnt = int64(v)
+					} else if v64, ok := r["count"].(int64); ok {
+						cnt = v64
+					}
+					applicationVelocity = append(applicationVelocity, gin.H{"date": day, "count": cnt})
+				}
+			}
+		}
+
+		// New stat: pipeline aging - counts of applications not updated for >7/14/30 days (excluding terminal statuses)
+		now := time.Now()
+		cut7 := now.Add(-7 * 24 * time.Hour)
+		cut14 := now.Add(-14 * 24 * time.Hour)
+		cut30 := now.Add(-30 * 24 * time.Hour)
+		terminal := []string{"selected", "rejected"}
+
+		filterBase := bson.M{"job_id": bson.M{"$in": jobIDs}, "status": bson.M{"$nin": terminal}}
+		// stale >30
+		f30 := bson.M{"updated_on": bson.M{"$lt": cut30}}
+		cnt30, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"$and": []bson.M{filterBase, f30}})
+		// stale >14
+		f14 := bson.M{"updated_on": bson.M{"$lt": cut14}}
+		cnt14, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"$and": []bson.M{filterBase, f14}})
+		// stale >7
+		f7 := bson.M{"updated_on": bson.M{"$lt": cut7}}
+		cnt7, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{"$and": []bson.M{filterBase, f7}})
+
+		pipelineAging = gin.H{"stale7": cnt7, "stale14": cnt14, "stale30": cnt30}
+
+		// Resume metrics: distinct resumes referenced by applications for company jobs
+		distinctRes, _ := dc.ApplicationCollection.Distinct(ctx, "resume_id", bson.M{"job_id": bson.M{"$in": jobIDs}})
+		var resumeIDs []primitive.ObjectID
+		for _, id := range distinctRes {
+			if oid, ok := id.(primitive.ObjectID); ok {
+				resumeIDs = append(resumeIDs, oid)
+			}
+		}
+		totalResumes := int64(len(resumeIDs))
+		parsedComplete := int64(0)
+		recentUploads := []gin.H{}
+		if totalResumes > 0 {
+			parsedComplete, _ = dc.ResumeCollection.CountDocuments(ctx, bson.M{"_id": bson.M{"$in": resumeIDs}, "parsedData.skills": bson.M{"$exists": true, "$ne": []interface{}{}}})
+			// recent uploads last 7 days
+			seven := time.Now().Add(-7 * 24 * time.Hour)
+			recentPipeline := []bson.M{
+				{"$match": bson.M{"_id": bson.M{"$in": resumeIDs}, "created_at": bson.M{"$gte": seven}}},
+				{"$project": bson.M{"day": bson.M{"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$created_at"}}}},
+				{"$group": bson.M{"_id": "$day", "count": bson.M{"$sum": 1}}},
+				{"$sort": bson.M{"_id": 1}},
+			}
+			curR, err := dc.ResumeCollection.Aggregate(ctx, recentPipeline)
+			if err == nil {
+				var rows []bson.M
+				if err := curR.All(ctx, &rows); err == nil {
+					for _, r := range rows {
+						day := ""
+						if d, ok := r["_id"].(string); ok {
+							day = d
+						}
+						cnt := int64(0)
+						if v, ok := r["count"].(int32); ok {
+							cnt = int64(v)
+						} else if v64, ok := r["count"].(int64); ok {
+							cnt = v64
+						}
+						recentUploads = append(recentUploads, gin.H{"date": day, "count": cnt})
+					}
+				}
+			}
+		}
+		resumeRecency := gin.H{"totalResumes": totalResumes, "parsedComplete": parsedComplete, "parsedCompletePct": 0.0, "recentUploads": recentUploads}
+		if totalResumes > 0 {
+			resumeRecency["parsedCompletePct"] = (float64(parsedComplete) / float64(totalResumes)) * 100.0
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"cgpaBands":           quality["cgpaBands"],
+		"topDepartments":      quality["topDepartments"],
+		"skillFit":            skillFit,
+		"funnel":              funnel,
+		"applicationVelocity": applicationVelocity,
+		"pipelineAging":       pipelineAging,
+		"resumeRecency":       resumeRecency,
 	})
 }
