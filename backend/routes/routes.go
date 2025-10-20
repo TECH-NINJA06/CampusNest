@@ -89,6 +89,9 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 
 			// Recruiter notifications
 			recruiterRoutes.GET("/notifications", dashboardController.GetRecruiterNotifications)
+
+			// Recruiter dashboard stats (candidate-focused)
+			recruiterRoutes.GET("/stats", dashboardController.GetRecStats)
 		}
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware("student", "tpo", "admin", "rec"))
