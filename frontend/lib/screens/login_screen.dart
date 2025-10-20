@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/toast.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/recruiter_screens/recruiter_dash.dart';
 import 'package:frontend/student_screens/stud_dash.dart';
@@ -48,16 +49,13 @@ class _LoginScreenState extends State<LoginScreen> {
         final token = data['token'];
         final role = data['user']['role'];
 
-        // ✅ Save token locally
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('auth_token', token);
         await prefs.setString('user_role', role);
 
         print('Token stored: $token');
 
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Login Successful')));
+        AppToast.success(context,'Login Successful');
 
         if (role == 'student') {
           Navigator.pushReplacement(
@@ -84,15 +82,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
       } else {
         print('Login failed: ${response.body}');
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Login Failed')));
+        AppToast.error(context, 'Login failed. Please check your credentials.');
       }
     } catch (e) {
       print('Error: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Something went wrong')));
+      AppToast.error(context, 'An error occurred. Please try again.');
     }
   }
 
