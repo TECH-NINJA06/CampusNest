@@ -13,6 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 // StudentController holds collections for student-specific actions and service layer
@@ -365,17 +366,29 @@ func (sc *StudentController) GetMyNotifications(c *gin.Context) {
 		"count":         len(notifications),
 	})
 
-	// After sending the response, mark all notifications as read asynchronously.
+	// After sending the response, mark unread notifications as read asynchronously.
 	// Use a short background context so this update does not block the HTTP response.
 	go func(uid primitive.ObjectID) {
 		ctxUp, cancelUp := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancelUp()
 
-		filter := bson.M{"_id": uid}
-		update := bson.M{"$set": bson.M{"notifications.$[].isRead": true}}
+		// Include role in the filter to be safe and only update this student's document
+		filter := bson.M{"_id": uid, "role": "student"}
 
-		if _, err := sc.UserCollection.UpdateOne(ctxUp, filter, update); err != nil {
+		// Use arrayFilters so we only set isRead=true for elements that are currently false.
+		update := bson.M{"$set": bson.M{"notifications.$[elem].isRead": true}}
+
+		opts := options.Update().SetArrayFilters(options.ArrayFilters{Filters: []interface{}{bson.M{"elem.isRead": false}}})
+
+		res, err := sc.UserCollection.UpdateOne(ctxUp, filter, update, opts)
+		if err != nil {
 			log.Printf("Failed to mark notifications read for user %s: %v", uid.Hex(), err)
+			return
 		}
+		if res.MatchedCount == 0 {
+			log.Printf("No matching student document found when marking notifications read for user %s", uid.Hex())
+			return
+		}
+		log.Printf("Marked %d notification(s) as read for user %s", res.ModifiedCount, uid.Hex())
 	}(studentID)
 }

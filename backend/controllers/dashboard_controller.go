@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,6 +10,8 @@ import (
 
 	"backend/models"
 	"backend/services"
+
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -148,7 +151,7 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 	}
 
 	// Also handle user skills - merge with resume skills if available
-	if user.Skills != nil && len(user.Skills) > 0 {
+	if len(user.Skills) > 0 {
 		// Merge user skills with resume skills
 		skillsMap := make(map[string]bool)
 		for _, skill := range skills {
@@ -2360,50 +2363,9 @@ func (dc *DashboardController) GetStudentDetailsForJobDrive(c *gin.Context) {
 
 	studentData := results[0]
 
-	// Get student's other applications for context
-	otherApplicationsPipeline := []bson.M{
-		{
-			"$match": bson.M{
-				"student_id": studentObjectID,
-				"job_id":     bson.M{"$ne": jobDriveObjectID},
-			},
-		},
-		{
-			"$lookup": bson.M{
-				"from":         "jobs",
-				"localField":   "job_id",
-				"foreignField": "_id",
-				"as":           "job",
-			},
-		},
-		{
-			"$unwind": "$job",
-		},
-		{
-			"$project": bson.M{
-				"_id":        1,
-				"status":     1,
-				"applied_on": 1,
-				"job": bson.M{
-					"position":     "$job.position",
-					"company_name": "$job.company_name",
-				},
-			},
-		},
-		{
-			"$sort": bson.M{"applied_on": -1},
-		},
-		{
-			"$limit": 5,
-		},
-	}
-
-	otherCursor, err := dc.ApplicationCollection.Aggregate(ctx, otherApplicationsPipeline)
-	if err == nil {
-		var otherApplications []bson.M
-		otherCursor.All(ctx, &otherApplications)
-		studentData["otherApplications"] = otherApplications
-	}
+	// Note: Removed fetching "otherApplications" to return only the application
+	// related to the current job drive. If needed later, re-add this lookup
+	// behind a query parameter (e.g., ?includeOtherApplications=true).
 
 	c.JSON(http.StatusOK, gin.H{
 		"jobDrive": gin.H{
@@ -2626,7 +2588,9 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 		return
 	}
 
-	// Parse request body - now accepts array of students with their statuses
+	// Parse request body - accepts either the full object:
+	// { "updates": [ {"studentId": "...", "status": "...", "remarks": "..."}, ... ] }
+	// or the compact array: [ { "id": "...", "status": "...", "remarks": "..." }, ... ]
 	type StudentStatusUpdate struct {
 		StudentID string `json:"studentId" binding:"required"`
 		Status    string `json:"status" binding:"required"`
@@ -2638,9 +2602,37 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 	}
 
 	var req BulkStatusUpdateRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format", "details": err.Error()})
+
+	// Read raw body so we can attempt multiple shapes
+	bodyBytes, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to read request body", "details": err.Error()})
 		return
+	}
+
+	// Try full shape first
+	if err := json.Unmarshal(bodyBytes, &req); err != nil {
+		// Try compact array shape
+		var compact []struct {
+			ID      string `json:"id"`
+			Status  string `json:"status"`
+			Remarks string `json:"remarks,omitempty"`
+		}
+		if err2 := json.Unmarshal(bodyBytes, &compact); err2 != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format", "details": err.Error()})
+			return
+		}
+
+		for _, v := range compact {
+			// normalize status to lowercase
+			normalized := strings.ToLower(v.Status)
+			req.Updates = append(req.Updates, StudentStatusUpdate{StudentID: v.ID, Status: normalized, Remarks: v.Remarks})
+		}
+	} else {
+		// normalize statuses for the bound shape
+		for i := range req.Updates {
+			req.Updates[i].Status = strings.ToLower(req.Updates[i].Status)
+		}
 	}
 
 	if len(req.Updates) == 0 {
@@ -2721,7 +2713,6 @@ func (dc *DashboardController) UpdateStudentApplicationStatus(c *gin.Context) {
 			"$set": bson.M{
 				"status":     update.Status,
 				"updated_on": time.Now(),
-				"remarks":    update.Remarks,
 			},
 		}
 

@@ -73,7 +73,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		}
 
 		// Recruiter Portal
-		recruiterRoutes := api.Group("/recruiter")
+		recruiterRoutes := api.Group("/rec")
 		recruiterRoutes.Use(middleware.AuthMiddleware("rec"))
 		{
 			recruiterRoutes.GET("/candidates", dashboardController.GetRecruiterCandidates)
