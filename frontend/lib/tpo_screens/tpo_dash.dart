@@ -39,7 +39,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
     _screens = [
       const Center(child: CircularProgressIndicator()),
       const Center(child: Text("Jobs Management")),
-      const Center(child: Text("Applications")),
+      const Center(child: Text("Analytics")),
       const Center(child: Text("Students")),
       const Center(child: Text("Profile")),
     ];
@@ -165,7 +165,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
         children: [
           _buildNavItem(Icons.dashboard_outlined, 'Dashboard', 0),
           _buildNavItem(Icons.work_outline, 'Jobs', 1),
-          _buildNavItem(Icons.assignment_outlined, 'Apps', 2),
+          _buildNavItem(Icons.bar_chart, 'Stats', 2),
           _buildNavItem(Icons.group_outlined, 'Students', 3),
           _buildNavItem(Icons.person_outline, 'Profile', 4),
         ],
