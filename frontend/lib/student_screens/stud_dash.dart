@@ -97,79 +97,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           );
   }
 
-  Widget _buildPlaceholderScreen(String title, IconData icon) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [secondaryColor, grayColor, primaryColor],
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: 150,
-              height: 30,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(20),
-                  bottomRight: Radius.circular(20),
-                ),
-              ),
-            ),
-            CustomAppHeader(
-              onProfileTap: () => setState(() => _selectedIndex = 3),
-              primaryColor: primaryColor,
-              darkColor: darkColor,
-              lightColor: lightColor,
-              onNotificationTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const NotificationsPage()))
-            ),
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: lightColor.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, size: 60, color: lightColor),
-                    ),
-                    SizedBox(height: 24),
-                    Text(
-                      title,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: lightColor,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Coming Soon',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 16,
-                        color: lightColor.withOpacity(0.7),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildFloatingNavBar() {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 25),
@@ -843,7 +770,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             _buildMainContent(),
             JobsPage(),
             ApplicationsScreen(),
-            _buildPlaceholderScreen('Notifications', Icons.notifications),
             ProfileScreen(),
           ]);
         });
