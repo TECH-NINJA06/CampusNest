@@ -91,8 +91,14 @@ class _NotificationsPageState extends State<NotificationsPage>
     return prefs.getString('auth_token') ?? '';
   }
 
+  Future<String> getRole() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? '';
+  }
+
   Future<void> _loadNotifications() async {
     final token = await getToken();
+    final role = await getRole();
     if (token.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -104,10 +110,16 @@ class _NotificationsPageState extends State<NotificationsPage>
       }
       return;
     }
-
-    final url = Uri.parse(
-        'https://campusnest-backend-lkue.onrender.com/api/v1/student/notifications');
-
+    final url;
+    if (role == 'rec') {
+      url = Uri.parse(
+        'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/notifications',
+      );
+    } else {
+      url = Uri.parse(
+        'https://campusnest-backend-lkue.onrender.com/api/v1/$role/notifications',
+      );
+    }
     try {
       final response = await http.get(
         url,
@@ -161,8 +173,7 @@ class _NotificationsPageState extends State<NotificationsPage>
     }
   }
 
-  int get _unreadCount =>
-      _notifications.where((n) => !n.isRead).length;
+  int get _unreadCount => _notifications.where((n) => !n.isRead).length;
 
   @override
   Widget build(BuildContext context) {
@@ -201,13 +212,12 @@ class _NotificationsPageState extends State<NotificationsPage>
                 child: _isLoading
                     ? Center(
                         child: CircularProgressIndicator(
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(lightColor),
+                          valueColor: AlwaysStoppedAnimation<Color>(lightColor),
                         ),
                       )
                     : _filteredNotifications.isEmpty
-                        ? _buildEmptyState()
-                        : _buildNotificationsList(),
+                    ? _buildEmptyState()
+                    : _buildNotificationsList(),
               ),
             ],
           ),
@@ -321,7 +331,11 @@ class _NotificationsPageState extends State<NotificationsPage>
   }
 
   Widget _buildStatCard(
-      IconData icon, String label, String value, Color color) {
+    IconData icon,
+    String label,
+    String value,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
@@ -385,9 +399,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                 color: isSelected ? lightColor : lightColor.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(
-                  color: isSelected
-                      ? lightColor
-                      : lightColor.withOpacity(0.3),
+                  color: isSelected ? lightColor : lightColor.withOpacity(0.3),
                   width: 1,
                 ),
               ),
@@ -418,27 +430,20 @@ class _NotificationsPageState extends State<NotificationsPage>
             opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
               CurvedAnimation(
                 parent: _animationController,
-                curve: Interval(
-                  index * 0.1,
-                  1.0,
-                  curve: Curves.easeOut,
-                ),
+                curve: Interval(index * 0.1, 1.0, curve: Curves.easeOut),
               ),
             ),
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.3, 0),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(
-                  parent: _animationController,
-                  curve: Interval(
-                    index * 0.1,
-                    1.0,
-                    curve: Curves.easeOut,
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(0.3, 0),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: _animationController,
+                      curve: Interval(index * 0.1, 1.0, curve: Curves.easeOut),
+                    ),
                   ),
-                ),
-              ),
               child: _buildNotificationCard(_filteredNotifications[index]),
             ),
           );
@@ -448,10 +453,13 @@ class _NotificationsPageState extends State<NotificationsPage>
   }
 
   Widget _buildNotificationCard(NotificationItem notification) {
-    final isToday = DateFormat('yyyy-MM-dd').format(notification.createdAt) ==
+    final isToday =
+        DateFormat('yyyy-MM-dd').format(notification.createdAt) ==
         DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final isYesterday = DateFormat('yyyy-MM-dd')
-            .format(notification.createdAt.add(Duration(days: 1))) ==
+    final isYesterday =
+        DateFormat(
+          'yyyy-MM-dd',
+        ).format(notification.createdAt.add(Duration(days: 1))) ==
         DateFormat('yyyy-MM-dd').format(DateTime.now());
 
     String timeText;
@@ -510,7 +518,10 @@ class _NotificationsPageState extends State<NotificationsPage>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: notification.isRead
-                          ? [grayColor.withOpacity(0.3), grayColor.withOpacity(0.2)]
+                          ? [
+                              grayColor.withOpacity(0.3),
+                              grayColor.withOpacity(0.2),
+                            ]
                           : [primaryColor, darkColor],
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -586,10 +597,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  color: grayColor.withOpacity(0.5),
-                ),
+                Icon(Icons.chevron_right, color: grayColor.withOpacity(0.5)),
               ],
             ),
           ),
@@ -628,11 +636,7 @@ class _NotificationsPageState extends State<NotificationsPage>
               color: lightColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Icon(
-              Icons.notifications_none,
-              size: 64,
-              color: lightColor,
-            ),
+            child: Icon(Icons.notifications_none, size: 64, color: lightColor),
           ),
           const SizedBox(height: 24),
           Text(
@@ -663,10 +667,7 @@ class _NotificationsPageState extends State<NotificationsPage>
             style: ElevatedButton.styleFrom(
               backgroundColor: lightColor,
               foregroundColor: primaryColor,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -727,7 +728,7 @@ class NotificationDetailPage extends StatelessWidget {
             colors: [
               const Color(0xFF8CA1A4),
               const Color(0xFFA1B5B7),
-              primaryColor
+              primaryColor,
             ],
           ),
         ),
@@ -826,8 +827,9 @@ class NotificationDetailPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    DateFormat('d MMMM yyyy, h:mm a')
-                                        .format(notification.createdAt),
+                                    DateFormat(
+                                      'd MMMM yyyy, h:mm a',
+                                    ).format(notification.createdAt),
                                     style: GoogleFonts.montserrat(
                                       fontSize: 13,
                                       color: grayColor,
@@ -904,10 +906,7 @@ class CreateNotificationPage extends StatelessWidget {
           child: Text(
             'Form to create and send a new notification will be here.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(
-              fontSize: 18,
-              color: Colors.grey,
-            ),
+            style: GoogleFonts.montserrat(fontSize: 18, color: Colors.grey),
           ),
         ),
       ),

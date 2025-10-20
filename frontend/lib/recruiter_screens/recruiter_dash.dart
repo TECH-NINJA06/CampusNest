@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
+import 'package:frontend/notifications.dart';
 import 'package:frontend/recruiter_screens/recruiter_appl.dart';
 import 'package:frontend/recruiter_screens/recruiter_drives.dart';
-import 'package:frontend/recruiter_screens/recruiter_notif.dart';
 import 'package:frontend/recruiter_screens/recruiter_profile.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,7 +113,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     }
   }
 
-  // ----------------- DASHBOARD CONTENT -----------------
   Widget _buildDashboardContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -129,7 +128,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const RecruiterNotificationsScreen(),
+                  builder: (context) => const NotificationsPage(),
                 ),
               )
             },
@@ -153,7 +152,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     SizedBox(
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
-        'Total Applications\nReceived',
+        'Total Applications',
         dashboardData['overview']?['totalApplications']?.toString() ?? '0',
         Icons.description_outlined,
         const Color(0xFFE74C3C),
@@ -183,7 +182,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     );
   }
 
-  // ----------------- WELCOME CARD -----------------
   Widget _buildWelcomeCard() {
     return FadeTransition(
       opacity: _fadeAnimation,
@@ -693,7 +691,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     );
   }
 
-  // ----------------- BUILD METHOD -----------------
   @override
   Widget build(BuildContext context) {
   if (isLoading) {
@@ -713,17 +710,15 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     );
   }
 
-  // All pages including dashboard
   final List<Widget> pages = [
-    _buildDashboardContent(), // Dashboard content
+    _buildDashboardContent(),
     const RecruiterDrivesScreen(),
     const RecruiterApplicationsScreen(),
-    const RecruiterNotificationsScreen(),
     const RecruiterProfileScreen(),
   ];
 
   return Scaffold(
-  backgroundColor: Colors.transparent, // 👈 make transparent
+  backgroundColor: Colors.transparent,
   body: Container(
     decoration: BoxDecoration(
       gradient: LinearGradient(
@@ -756,7 +751,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
 );
 }
 
-  // ----------------- FLOATING NAV BAR -----------------
   Widget _buildFloatingNavBar() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 25),
@@ -778,8 +772,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
           _buildNavItem(Icons.dashboard_outlined, 'Dashboard', 0),
           _buildNavItem(Icons.work_outline, 'Job Drives', 1),
           _buildNavItem(Icons.description_outlined, 'Applications', 2),
-          _buildNavItem(Icons.notifications_outlined, 'Notifications', 3),
-          _buildNavItem(Icons.person_outline, 'Profile', 4),
+          _buildNavItem(Icons.person_outline, 'Profile', 3),
         ],
       ),
     );

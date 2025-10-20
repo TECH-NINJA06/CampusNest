@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/toast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,8 +82,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> saveProfile() async {
-    // This function remains the same, but it will now send a list of objects
-    // for "achievements". Ensure your backend can handle this.
     final token = await getToken();
     final role = await getRole();
     final body = {"skills": profileData["skills"], "achievements": profileData["achievements"]};
@@ -91,16 +90,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final response = await http.put(url, headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'}, body: jsonEncode(body));
 
     if (response.statusCode == 200) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Profile updated successfully")));
+      AppToast.success(context, 'Profile updated successfully');
       Navigator.pop(context);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Failed to update: ${response.body}")));
+      AppToast.error(context, 'Failed to update profile. Please try again.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // ... build method is unchanged
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
