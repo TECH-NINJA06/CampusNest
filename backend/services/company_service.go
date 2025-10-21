@@ -12,12 +12,15 @@ import (
 
 type CompanyServiceImpl struct {
 	companyCollection *mongo.Collection
+	userCollection    *mongo.Collection
 }
 
 func NewCompanyService(db *mongo.Database) CompanyService {
 	return &CompanyServiceImpl{
 		companyCollection: db.Collection("companies"),
+		userCollection: db.Collection("users"),
 	}
+// Add recruiter to company (insert recruiter user with companyId)
 }
 
 func (cs *CompanyServiceImpl) GetAllCompanies() ([]*models.Company, error) {
@@ -64,4 +67,12 @@ func (cs *CompanyServiceImpl) CreateCompany(company *models.Company) (*primitive
 
 	insertedID := result.InsertedID.(primitive.ObjectID)
 	return &insertedID, nil
+}
+
+// Add recruiter to company (insert recruiter user with companyId)
+func (cs *CompanyServiceImpl) AddRecruiterToCompany(companyID primitive.ObjectID, recruiter map[string]interface{}) error {
+	recruiter["companyId"] = companyID
+	recruiter["role"] = "rec"
+	_, err := cs.userCollection.InsertOne(context.TODO(), recruiter)
+	return err
 }

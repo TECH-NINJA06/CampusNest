@@ -53,6 +53,7 @@ type CompanyService interface {
 	GetAllCompanies() ([]*models.Company, error)
 	GetCompanyByID(companyID primitive.ObjectID) (*models.Company, error)
 	CreateCompany(company *models.Company) (*primitive.ObjectID, error)
+	AddRecruiterToCompany(companyID primitive.ObjectID, recruiter map[string]interface{}) error
 }
 
 // Response DTOs
