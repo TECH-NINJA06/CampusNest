@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/admin/admin_dash.dart';
 import 'package:frontend/toast.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/recruiter_screens/recruiter_dash.dart';
@@ -101,10 +102,16 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               context,
               MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
             );
-          } else {
+          } else if (role == 'admin') {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const LoginScreen()),
+              MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
+            );
+          } else {
+            AppToast.error(context, 'Unknown user role');
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => LoginScreen()),
             );
           }
         }
