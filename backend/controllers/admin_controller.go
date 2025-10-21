@@ -1,9 +1,9 @@
 package controllers
 
 import (
-	"context"
 	"backend/services"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -373,12 +373,12 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		}
 
 		studentsOut = append(studentsOut, gin.H{
-			"id": s["_id"],
-			"firstName": s["firstName"],
-			"lastName": s["lastName"],
-			"email": s["email"],
-			"rollNumber": s["rollNumber"],
-			"department": s["department"],
+			"id":           s["_id"],
+			"firstName":    s["firstName"],
+			"lastName":     s["lastName"],
+			"email":        s["email"],
+			"rollNumber":   s["rollNumber"],
+			"department":   s["department"],
 			"placedStatus": ps,
 		})
 	}
@@ -391,11 +391,11 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		"students": studentsOut,
 		"statistics": gin.H{
 			"totalReturned": total,
-			"placed": placed,
-			"shortlisted": shortlisted,
-			"interviewed": interviewed,
-			"companies": companyCount,
-			"applications": applicationCount,
+			"placed":        placed,
+			"shortlisted":   shortlisted,
+			"interviewed":   interviewed,
+			"companies":     companyCount,
+			"applications":  applicationCount,
 		},
 	})
 }
