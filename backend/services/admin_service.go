@@ -273,33 +273,51 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 	// parse optional filters
 	var fromTime, toTime *time.Time
 	if f, ok := filters["from"]; ok && f != "" {
-		if t, err := time.Parse("2006-01-02", f); err == nil { fromTime = &t }
+		if t, err := time.Parse("2006-01-02", f); err == nil {
+			fromTime = &t
+		}
 	}
 	if tstr, ok := filters["to"]; ok && tstr != "" {
-		if t, err := time.Parse("2006-01-02", tstr); err == nil { t = t.Add(23*time.Hour + 59*time.Minute + 59*time.Second); toTime = &t }
+		if t, err := time.Parse("2006-01-02", tstr); err == nil {
+			t = t.Add(23*time.Hour + 59*time.Minute + 59*time.Second)
+			toTime = &t
+		}
 	}
 
 	match := bson.M{"role": "student"}
-	if dept, ok := filters["department"]; ok && dept != "" { match["department"] = dept }
+	if dept, ok := filters["department"]; ok && dept != "" {
+		match["department"] = dept
+	}
 	if fromTime != nil || toTime != nil {
 		dt := bson.M{}
-		if fromTime != nil { dt["$gte"] = *fromTime }
-		if toTime != nil { dt["$lte"] = *toTime }
+		if fromTime != nil {
+			dt["$gte"] = *fromTime
+		}
+		if toTime != nil {
+			dt["$lte"] = *toTime
+		}
 		match["createdAt"] = dt
 	}
 
 	// Overview
 	pipelineOverview := mongo.Pipeline{{{Key: "$match", Value: match}}, {{Key: "$group", Value: bson.M{"_id": "$placedStatus", "count": bson.M{"$sum": 1}}}}}
 	curO, err := as.userCollection.Aggregate(ctx, pipelineOverview)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	defer curO.Close(ctx)
 	overview := map[string]int64{}
 	totalStudents := int64(0)
 	for curO.Next(ctx) {
-		var r struct{ ID interface{} `bson:"_id"`; Count int64 `bson:"count"` }
+		var r struct {
+			ID    interface{} `bson:"_id"`
+			Count int64       `bson:"count"`
+		}
 		if err := curO.Decode(&r); err == nil {
 			key := "Unknown"
-			if r.ID != nil { key = fmt.Sprintf("%v", r.ID) }
+			if r.ID != nil {
+				key = fmt.Sprintf("%v", r.ID)
+			}
 			overview[key] = r.Count
 			totalStudents += r.Count
 		}
@@ -307,13 +325,23 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 
 	// Trend (monthly default)
 	interval := "month"
-	if iv, ok := filters["interval"]; ok && iv != "" { interval = iv }
+	if iv, ok := filters["interval"]; ok && iv != "" {
+		interval = iv
+	}
 	dateFormat := "%Y-%m"
-	if interval == "week" { dateFormat = "%Y-%U" } else if interval == "day" { dateFormat = "%Y-%m-%d" }
+	if interval == "week" {
+		dateFormat = "%Y-%U"
+	} else if interval == "day" {
+		dateFormat = "%Y-%m-%d"
+	}
 	trendFrom := time.Now().AddDate(0, -11, 0)
-	if fromTime != nil { trendFrom = *fromTime }
+	if fromTime != nil {
+		trendFrom = *fromTime
+	}
 	matchTrend := bson.M{"role": "student", "createdAt": bson.M{"$gte": trendFrom}}
-	if dept, ok := filters["department"]; ok && dept != "" { matchTrend["department"] = dept }
+	if dept, ok := filters["department"]; ok && dept != "" {
+		matchTrend["department"] = dept
+	}
 	pipelineTrend := mongo.Pipeline{
 		{{Key: "$match", Value: matchTrend}},
 		{{Key: "$project", Value: bson.M{"period": bson.M{"$dateToString": bson.M{"format": dateFormat, "date": "$createdAt"}}, "placedStatus": 1}}},
@@ -329,12 +357,22 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 			if err := curT.Decode(&r); err == nil {
 				period := fmt.Sprintf("%v", r["_id"])
 				var total, placed int64
-				if v, ok := r["total"].(int32); ok { total = int64(v) }
-				if v, ok := r["total"].(int64); ok { total = v }
-				if v, ok := r["placed"].(int32); ok { placed = int64(v) }
-				if v, ok := r["placed"].(int64); ok { placed = v }
+				if v, ok := r["total"].(int32); ok {
+					total = int64(v)
+				}
+				if v, ok := r["total"].(int64); ok {
+					total = v
+				}
+				if v, ok := r["placed"].(int32); ok {
+					placed = int64(v)
+				}
+				if v, ok := r["placed"].(int64); ok {
+					placed = v
+				}
 				rate := 0.0
-				if total > 0 { rate = float64(placed) / float64(total) * 100 }
+				if total > 0 {
+					rate = float64(placed) / float64(total) * 100
+				}
 				trendData = append(trendData, map[string]interface{}{"period": period, "total": total, "placed": placed, "placementRate": rate})
 			}
 		}
@@ -342,7 +380,11 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 
 	// Department breakdown (top N)
 	limit := int64(10)
-	if lstr, ok := filters["limit"]; ok && lstr != "" { if v, err := strconv.ParseInt(lstr, 10, 64); err == nil { limit = v } }
+	if lstr, ok := filters["limit"]; ok && lstr != "" {
+		if v, err := strconv.ParseInt(lstr, 10, 64); err == nil {
+			limit = v
+		}
+	}
 	pipelineDept := mongo.Pipeline{
 		{{Key: "$match", Value: bson.M{"role": "student"}}},
 		{{Key: "$group", Value: bson.M{"_id": "$department", "total": bson.M{"$sum": 1}, "placed": bson.M{"$sum": bson.M{"$cond": bson.A{bson.M{"$eq": bson.A{"$placedStatus", "Placed"}}, 1, 0}}}}}},
@@ -354,12 +396,20 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 	if curD != nil {
 		defer curD.Close(ctx)
 		for curD.Next(ctx) {
-			var r struct{ ID *string `bson:"_id"`; Total int64 `bson:"total"`; Placed int64 `bson:"placed"` }
+			var r struct {
+				ID     *string `bson:"_id"`
+				Total  int64   `bson:"total"`
+				Placed int64   `bson:"placed"`
+			}
 			if err := curD.Decode(&r); err == nil {
 				name := "Unknown"
-				if r.ID != nil { name = *r.ID }
+				if r.ID != nil {
+					name = *r.ID
+				}
 				rate := 0.0
-				if r.Total > 0 { rate = float64(r.Placed) / float64(r.Total) * 100 }
+				if r.Total > 0 {
+					rate = float64(r.Placed) / float64(r.Total) * 100
+				}
 				deptData = append(deptData, map[string]interface{}{"department": name, "totalStudents": r.Total, "placed": r.Placed, "placementRate": rate})
 			}
 		}
@@ -367,7 +417,11 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 
 	// recent drives
 	drivesN := int64(6)
-	if dstr, ok := filters["drives"]; ok && dstr != "" { if v, err := strconv.ParseInt(dstr, 10, 64); err == nil { drivesN = v } }
+	if dstr, ok := filters["drives"]; ok && dstr != "" {
+		if v, err := strconv.ParseInt(dstr, 10, 64); err == nil {
+			drivesN = v
+		}
+	}
 	jobsCol := as.userCollection.Database().Collection("jobs")
 	jobOpts := options.Find().SetSort(bson.M{"createdAt": -1}).SetLimit(drivesN)
 	jobCur, _ := jobsCol.Find(ctx, bson.M{}, jobOpts)
@@ -376,7 +430,9 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 		defer jobCur.Close(ctx)
 		for jobCur.Next(ctx) {
 			var job bson.M
-			if err := jobCur.Decode(&job); err != nil { continue }
+			if err := jobCur.Decode(&job); err != nil {
+				continue
+			}
 			jid, _ := job["_id"].(primitive.ObjectID)
 			title := fmt.Sprintf("%v", job["position"])
 			postedAt := job["createdAt"]
@@ -386,8 +442,13 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 			counts := map[string]int64{}
 			if appCur != nil {
 				for appCur.Next(ctx) {
-					var r struct{ ID string `bson:"_id"`; Count int64 `bson:"count"` }
-					if err := appCur.Decode(&r); err == nil { counts[r.ID] = r.Count }
+					var r struct {
+						ID    string `bson:"_id"`
+						Count int64  `bson:"count"`
+					}
+					if err := appCur.Decode(&r); err == nil {
+						counts[r.ID] = r.Count
+					}
 				}
 				appCur.Close(ctx)
 			}
@@ -396,9 +457,9 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 	}
 
 	resp := map[string]interface{}{
-		"overview": map[string]interface{}{"totalStudents": totalStudents, "byStatus": overview},
-		"trend": map[string]interface{}{"interval": interval, "data": trendData},
-		"departments": deptData,
+		"overview":     map[string]interface{}{"totalStudents": totalStudents, "byStatus": overview},
+		"trend":        map[string]interface{}{"interval": interval, "data": trendData},
+		"departments":  deptData,
 		"recentDrives": recentDrives,
 	}
 	return resp, nil
@@ -409,7 +470,11 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	limit := int64(10)
-	if lstr, ok := filters["limit"]; ok && lstr != "" { if v, err := strconv.ParseInt(lstr, 10, 64); err == nil { limit = v } }
+	if lstr, ok := filters["limit"]; ok && lstr != "" {
+		if v, err := strconv.ParseInt(lstr, 10, 64); err == nil {
+			limit = v
+		}
+	}
 	appCol := as.userCollection.Database().Collection("applications")
 	jobsCol := as.userCollection.Database().Collection("jobs")
 	companiesCol := as.userCollection.Database().Collection("companies")
@@ -420,12 +485,17 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 	if curH != nil {
 		defer curH.Close(ctx)
 		for curH.Next(ctx) {
-			var r struct{ ID *primitive.ObjectID `bson:"_id"`; Hires int64 `bson:"hires"` }
+			var r struct {
+				ID    *primitive.ObjectID `bson:"_id"`
+				Hires int64               `bson:"hires"`
+			}
 			if err := curH.Decode(&r); err == nil {
 				compName := "Unknown"
 				if r.ID != nil {
 					var comp bson.M
-					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil { compName = fmt.Sprintf("%v", comp["name"]) }
+					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil {
+						compName = fmt.Sprintf("%v", comp["name"])
+					}
 				}
 				topByHires = append(topByHires, map[string]interface{}{"companyId": r.ID, "companyName": compName, "hires": r.Hires})
 			}
@@ -438,12 +508,17 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 	if curD != nil {
 		defer curD.Close(ctx)
 		for curD.Next(ctx) {
-			var r struct{ ID *primitive.ObjectID `bson:"_id"`; Count int64 `bson:"jobDriveCount"` }
+			var r struct {
+				ID    *primitive.ObjectID `bson:"_id"`
+				Count int64               `bson:"jobDriveCount"`
+			}
 			if err := curD.Decode(&r); err == nil {
 				compName := "Unknown"
 				if r.ID != nil {
 					var comp bson.M
-					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil { compName = fmt.Sprintf("%v", comp["name"]) }
+					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil {
+						compName = fmt.Sprintf("%v", comp["name"])
+					}
 				}
 				topByDrives = append(topByDrives, map[string]interface{}{"companyId": r.ID, "companyName": compName, "jobDriveCount": r.Count})
 			}

@@ -254,12 +254,24 @@ func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 	// collect supported query params and forward to service
 	filters := map[string]string{}
-	if v := c.Query("from"); v != "" { filters["from"] = v }
-	if v := c.Query("to"); v != "" { filters["to"] = v }
-	if v := c.Query("department"); v != "" { filters["department"] = v }
-	if v := c.Query("interval"); v != "" { filters["interval"] = v }
-	if v := c.Query("limit"); v != "" { filters["limit"] = v }
-	if v := c.Query("drives"); v != "" { filters["drives"] = v }
+	if v := c.Query("from"); v != "" {
+		filters["from"] = v
+	}
+	if v := c.Query("to"); v != "" {
+		filters["to"] = v
+	}
+	if v := c.Query("department"); v != "" {
+		filters["department"] = v
+	}
+	if v := c.Query("interval"); v != "" {
+		filters["interval"] = v
+	}
+	if v := c.Query("limit"); v != "" {
+		filters["limit"] = v
+	}
+	if v := c.Query("drives"); v != "" {
+		filters["drives"] = v
+	}
 
 	// If underlying implementation supports filters, use it.
 	if impl, ok := ac.adminService.(*services.AdminServiceImpl); ok {
@@ -283,9 +295,15 @@ func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 // Company-wise analytics
 func (ac *AdminController) GetCompanyAnalytics(c *gin.Context) {
 	filters := map[string]string{}
-	if v := c.Query("from"); v != "" { filters["from"] = v }
-	if v := c.Query("to"); v != "" { filters["to"] = v }
-	if v := c.Query("limit"); v != "" { filters["limit"] = v }
+	if v := c.Query("from"); v != "" {
+		filters["from"] = v
+	}
+	if v := c.Query("to"); v != "" {
+		filters["to"] = v
+	}
+	if v := c.Query("limit"); v != "" {
+		filters["limit"] = v
+	}
 
 	if impl, ok := ac.adminService.(*services.AdminServiceImpl); ok {
 		analytics, err := impl.GetCompanyAnalyticsWithFilters(filters)
