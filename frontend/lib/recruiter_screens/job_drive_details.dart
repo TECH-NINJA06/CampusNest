@@ -58,7 +58,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
       return;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives/${widget.jobId}');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives/${widget.jobId}');
     
     try {
       final response = await http.get(
