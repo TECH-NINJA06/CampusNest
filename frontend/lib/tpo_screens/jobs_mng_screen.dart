@@ -110,7 +110,6 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
     final filteredDrives = getFilteredDrives();
 
     return Scaffold(
-      // 1. Set background to transparent to let the parent's gradient show through
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
