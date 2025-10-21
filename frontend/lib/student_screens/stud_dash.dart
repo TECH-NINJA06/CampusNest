@@ -155,9 +155,11 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             CustomAppHeader(
               onProfileTap: () => setState(() => _selectedIndex = 3),
               onNotificationTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const NotificationsPage())),
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const NotificationsPage(),
+                ),
+              ),
               primaryColor: primaryColor,
               darkColor: darkColor,
               lightColor: lightColor,
@@ -476,7 +478,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '- ${deadline['Position']}',
+                    '- ${deadline['position']}',
                     style: GoogleFonts.montserrat(
                       fontSize: 13,
                       color: darkColor,
@@ -485,7 +487,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   Text(
                     DateFormat(
                       'd MMMM yyyy',
-                    ).format(DateTime.parse(deadline['ApplicationDeadline']!)),
+                    ).format(DateTime.parse(deadline['application_deadline']!)),
                     style: GoogleFonts.montserrat(
                       fontSize: 13,
                       color: grayColor,
@@ -600,7 +602,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                 ),
                 child: Center(
                   child: Text(
-                    job['logo'] ?? 'G',
+                    (job['company_name']['name'] != null &&
+                            job['company_name']['name'].isNotEmpty)
+                        ? job['company_name']['name'][0]
+                        : 'C',
                     style: GoogleFonts.montserrat(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -616,7 +621,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  job['Location'] ?? '',
+                  job['location'] ?? '',
                   style: GoogleFonts.montserrat(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -628,7 +633,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           ),
           SizedBox(height: 16),
           Text(
-            job['Position'],
+            job['position'],
             style: GoogleFonts.montserrat(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -637,7 +642,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           ),
           SizedBox(height: 4),
           Text(
-            job['CompanyName']['Name'],
+            job['company_name']['name'],
             style: GoogleFonts.montserrat(
               fontSize: 14,
               color: grayColor,
@@ -651,7 +656,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  job['Location'] ?? '',
+                  job['location'] ?? '',
                   style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
                 ),
               ),
@@ -663,7 +668,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               Icon(Icons.work_outline, size: 16, color: grayColor),
               SizedBox(width: 4),
               Text(
-                (job['Eligibility']['MinCGPA']).toString(),
+                (job['eligibility']['min_cgpa']).toString(),
                 style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
               ),
             ],
@@ -673,7 +678,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                (job['SalaryRange'] ?? '').toString(),
+                (job['salary_range'] ?? '').toString(),
                 style: GoogleFonts.montserrat(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -683,7 +688,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
               Text(
                 DateFormat(
                   'd MMMM yyyy',
-                ).format(DateTime.parse(job['CreatedAt']!)),
+                ).format(DateTime.parse(job['created_at']!)),
                 style: GoogleFonts.montserrat(fontSize: 10, color: grayColor),
               ),
             ],
@@ -697,7 +702,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        JobDetailsPage(jobId: job['ID'].toString()),
+                        JobDetailsPage(jobId: job['id'].toString()),
                   ),
                 );
               },
@@ -743,7 +748,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       print('Token found: $token');
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role',
+    );
 
     try {
       final response = await http.get(
