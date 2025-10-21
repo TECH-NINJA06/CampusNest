@@ -116,6 +116,8 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 		ac.TPOController.GetMyProfile(c)
 	case "rec":
 		ac.getRecruiterProfile(c)
+	case "admin":
+		ac.getAdminProfile(c)
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
 	}
@@ -230,4 +232,68 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"user": profile,
 	})
+}
+
+// getAdminProfile returns basic admin user profile (no company data)
+func (ac *AuthController) getAdminProfile(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	adminID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	var admin models.User
+	err = ac.UserCollection.FindOne(ctx, bson.M{"_id": adminID}).Decode(&admin)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Admin user not found"})
+		return
+	}
+
+	profile := gin.H{
+		"id":        admin.ID,
+		"firstName": admin.FirstName,
+		"lastName":  admin.LastName,
+		"email":     admin.Email,
+		"role":      admin.Role,
+		"createdAt": admin.CreatedAt,
+		"updatedAt": admin.UpdatedAt,
+	}
+
+	if admin.Gender != nil {
+		profile["gender"] = *admin.Gender
+	}
+
+	// Additional admin-level summary statistics
+	userCollection := ac.UserCollection.Database().Collection("users")
+	applicationCollection := ac.UserCollection.Database().Collection("applications")
+	companyCollection := ac.UserCollection.Database().Collection("companies")
+
+	// number of students
+	studentsCount, _ := userCollection.CountDocuments(ctx, bson.M{"role": "student"})
+
+	// number of companies
+	companiesCount, _ := companyCollection.CountDocuments(ctx, bson.M{})
+
+	// total applications
+	applicationsCount, _ := applicationCollection.CountDocuments(ctx, bson.M{})
+
+	// application status counts (shortlisted, selected, interviewed)
+	shortlistedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "shortlisted"})
+	selectedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "selected"})
+	interviewedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "interviewed"})
+
+	summary := gin.H{
+		"students":     studentsCount,
+		"companies":    companiesCount,
+		"applications": applicationsCount,
+		"shortlisted":  shortlistedCount,
+		"selected":     selectedCount,
+		"interviewed":  interviewedCount,
+	}
+
+	c.JSON(http.StatusOK, gin.H{"user": profile, "summary": summary})
 }

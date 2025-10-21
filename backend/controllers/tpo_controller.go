@@ -129,10 +129,12 @@ func (tc *TPOController) GetStudentsInDepartment(c *gin.Context) {
 		"role": "student",
 	}
 
-	// Filter by TPO's department if department is set
-	if tpo.Department != nil && *tpo.Department != "" {
-		query["department"] = *tpo.Department
+	// Require TPO to have a department set; only return students from that department
+	if tpo.Department == nil || *tpo.Department == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "TPO department not set; cannot fetch students"})
+		return
 	}
+	query["department"] = *tpo.Department
 
 	// Add search functionality
 	search := c.Query("search")
