@@ -71,7 +71,6 @@ class _SplashScreenState extends State<SplashScreen>
           MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
         );
       } else if (role == 'admin') {
-        // Navigate to Admin Dashboard (to be implemented)
         // Navigator.of(context).pushReplacement(
         //   MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
         // );

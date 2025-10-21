@@ -71,7 +71,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           "email": data["email"] ?? "johndoe@example.com",
           "cgpa": data["cgpa"] ?? 8.0,
           "skills": List<String>.from(data["skills"] ?? []),
-          // Now expects a list of objects from the API
           "achievements": List<dynamic>.from(data["achievements"] ?? []),
         };
         isLoading = false;
