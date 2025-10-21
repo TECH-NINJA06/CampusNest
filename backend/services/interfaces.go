@@ -111,7 +111,7 @@ type UserProfile struct {
 	Role           string             `json:"role"`
 	Gender         *string            `json:"gender"`
 	Department     *string            `json:"department"`
-	Qualifications []string           `json:"qualifications"`
+	Qualifications []models.Qualification `json:"qualifications"`
 	CreatedAt      string             `json:"createdAt"`
 	UpdatedAt      string             `json:"updatedAt"`
 }
