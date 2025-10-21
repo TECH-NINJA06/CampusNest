@@ -147,7 +147,7 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
             const SizedBox(height: 12),
             Text(
               'Total Students: $totalStudents • Placement Rate: ${rate.toStringAsFixed(1)}%',
-              style: GoogleFonts.montserrat(fontSize: 14, color: grayColor, fontWeight: FontWeight.w500),
+              style: GoogleFonts.montserrat(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -173,6 +173,7 @@ class _StudentsListScreenState extends State<StudentsListScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center, // Center align the chips
         children: [
           _buildFilterChip('All'),
           const SizedBox(width: 8),
