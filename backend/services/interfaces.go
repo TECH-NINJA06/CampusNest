@@ -53,6 +53,7 @@ type CompanyService interface {
 	GetAllCompanies() ([]*models.Company, error)
 	GetCompanyByID(companyID primitive.ObjectID) (*models.Company, error)
 	CreateCompany(company *models.Company) (*primitive.ObjectID, error)
+	AddRecruiterToCompany(companyID primitive.ObjectID, recruiter map[string]interface{}) error
 }
 
 // Response DTOs
@@ -104,16 +105,16 @@ type TPOProfileResponse struct {
 }
 
 type UserProfile struct {
-	ID             primitive.ObjectID `json:"id"`
-	FirstName      string             `json:"firstName"`
-	LastName       string             `json:"lastName"`
-	Email          string             `json:"email"`
-	Role           string             `json:"role"`
-	Gender         *string            `json:"gender"`
-	Department     *string            `json:"department"`
+	ID             primitive.ObjectID     `json:"id"`
+	FirstName      string                 `json:"firstName"`
+	LastName       string                 `json:"lastName"`
+	Email          string                 `json:"email"`
+	Role           string                 `json:"role"`
+	Gender         *string                `json:"gender"`
+	Department     *string                `json:"department"`
 	Qualifications []models.Qualification `json:"qualifications"`
-	CreatedAt      string             `json:"createdAt"`
-	UpdatedAt      string             `json:"updatedAt"`
+	CreatedAt      string                 `json:"createdAt"`
+	UpdatedAt      string                 `json:"updatedAt"`
 }
 
 type StudentsResponse struct {

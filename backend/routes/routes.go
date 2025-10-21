@@ -28,6 +28,9 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	// Admin controller for college-wide actions
 	adminController := controllers.NewAdminController(db)
 
+	// Company controller for company-related actions
+	companyController := controllers.NewCompanyController(db)
+
 	api := router.Group("/api/v1")
 	{
 		//public routes
@@ -49,6 +52,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
 		{
+			tpoRoutes.GET("/companies", companyController.GetAllCompanies)
 			// Original quick actions
 			tpoRoutes.POST("/drives", dashboardController.CreateDrive)
 			tpoRoutes.POST("/reports", dashboardController.GenerateReport)
@@ -108,6 +112,10 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		adminRoutes := api.Group("/admin")
 		adminRoutes.Use(middleware.AuthMiddleware("admin"))
 		{
+			// Add company with recruiters
+			adminRoutes.POST("/company", companyController.AddCompanyWithRecruiters)
+			// Add recruiter to existing company
+			adminRoutes.POST("/company/:id/recruiter", companyController.AddRecruiterToCompany)
 			// Add a single student
 			adminRoutes.POST("/students", adminController.AddStudent)
 			// Add batch of students via CSV (Cloudinary link)
