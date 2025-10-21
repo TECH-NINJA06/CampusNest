@@ -74,7 +74,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			// Notifications
 			tpoRoutes.POST("/notifications", dashboardController.SendNotification)
 			tpoRoutes.POST("/notifications/preview", dashboardController.PreviewNotification)
-			tpoRoutes.GET("/notifications/history", dashboardController.GetNotificationHistory)
+			tpoRoutes.GET("/notifications", dashboardController.GetNotificationHistory)
 			tpoRoutes.GET("/students/search", dashboardController.SearchStudents) // Search students of all depts for notifications
 
 			// Students Management, own department
