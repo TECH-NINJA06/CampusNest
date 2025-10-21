@@ -3,16 +3,21 @@ package controllers
 import (
 	"backend/services"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jung-kurt/gofpdf"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type AdminController struct {
@@ -278,4 +283,119 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Job drive created successfully"})
+}
+
+// GetStudents returns all students in the college, with optional filters: department, placedStatus, search
+func (ac *AdminController) GetStudents(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	defer cancel()
+
+	// Build base filter for students
+	filter := make(map[string]interface{})
+	filter["role"] = "student"
+
+	// Optional filters
+	if dept := c.Query("department"); dept != "" {
+		filter["department"] = dept
+	}
+	if status := c.Query("placedStatus"); status != "" {
+		filter["placedStatus"] = status
+	}
+
+	// Search by name or roll
+	search := c.Query("search")
+	if search != "" {
+		filter["$or"] = []map[string]interface{}{
+			{"firstName": map[string]interface{}{"$regex": search, "$options": "i"}},
+			{"lastName": map[string]interface{}{"$regex": search, "$options": "i"}},
+			{"rollNumber": map[string]interface{}{"$regex": search, "$options": "i"}},
+			{"email": map[string]interface{}{"$regex": search, "$options": "i"}},
+		}
+	}
+
+	// Pagination optional
+	limit := int64(0)
+	page := int64(0)
+	if l := c.Query("limit"); l != "" {
+		if v, err := strconv.ParseInt(l, 10, 64); err == nil {
+			limit = v
+		}
+	}
+	if p := c.Query("page"); p != "" {
+		if v, err := strconv.ParseInt(p, 10, 64); err == nil {
+			page = v
+		}
+	}
+
+	// Query users collection
+	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
+	var cursor *mongo.Cursor
+	var err error
+	if limit > 0 {
+		opts := options.Find().SetLimit(limit).SetSkip(page * limit)
+		cursor, err = userCol.Find(ctx, filter, opts)
+	} else {
+		cursor, err = userCol.Find(ctx, filter)
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch students", "details": err.Error()})
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var rawStudents []bson.M
+	if err := cursor.All(ctx, &rawStudents); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode students", "details": err.Error()})
+		return
+	}
+
+	// Build response and simple stats
+	total := len(rawStudents)
+	placed := 0
+	shortlisted := 0
+	interviewed := 0
+
+	studentsOut := make([]gin.H, 0, total)
+	for _, s := range rawStudents {
+		ps := "Unplaced"
+		if p, ok := s["placedStatus"].(string); ok && p != "" {
+			ps = p
+		}
+		if ps == "Placed" {
+			placed++
+		}
+		// applications-based metrics require querying applications collection; approximate using fields on user if present
+		if v, ok := s["shortlistedCount"].(int); ok && v > 0 {
+			shortlisted += v
+		}
+		if v, ok := s["interviewedCount"].(int); ok && v > 0 {
+			interviewed += v
+		}
+
+		studentsOut = append(studentsOut, gin.H{
+			"id":           s["_id"],
+			"firstName":    s["firstName"],
+			"lastName":     s["lastName"],
+			"email":        s["email"],
+			"rollNumber":   s["rollNumber"],
+			"department":   s["department"],
+			"placedStatus": ps,
+		})
+	}
+
+	// Count companies and applications overall
+	companyCount, _ := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("companies").CountDocuments(ctx, bson.M{})
+	applicationCount, _ := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("applications").CountDocuments(ctx, bson.M{})
+
+	c.JSON(http.StatusOK, gin.H{
+		"students": studentsOut,
+		"statistics": gin.H{
+			"totalReturned": total,
+			"placed":        placed,
+			"shortlisted":   shortlisted,
+			"interviewed":   interviewed,
+			"companies":     companyCount,
+			"applications":  applicationCount,
+		},
+	})
 }

@@ -114,6 +114,8 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		adminRoutes := api.Group("/admin")
 		adminRoutes.Use(middleware.AuthMiddleware("admin"))
 		{
+			// Admin: list all students with filters (department, status, search)
+			adminRoutes.GET("/students", adminController.GetStudents)
 			// Add company with recruiters
 			adminRoutes.POST("/company", companyController.AddCompanyWithRecruiters)
 			// Add recruiter to existing company
