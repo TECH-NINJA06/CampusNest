@@ -58,7 +58,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
     }
 
     final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives',
     );
 
     try {
