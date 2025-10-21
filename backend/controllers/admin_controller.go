@@ -2,16 +2,17 @@ package controllers
 
 import (
 	"backend/services"
-	"fmt"
-	"net/http"
 	"bytes"
-	"os"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
+	"net/http"
+	"os"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jung-kurt/gofpdf"
 	"go.mongodb.org/mongo-driver/mongo"
-	"strings"
 )
 
 type AdminController struct {
@@ -99,9 +100,15 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			role := ""
 			salary := ""
 			if placed == "Placed" {
-				if c, ok := s["company"] ; ok { company = fmt.Sprintf("%v", c) }
-				if r, ok := s["role"] ; ok { role = fmt.Sprintf("%v", r) }
-				if sal, ok := s["salary"] ; ok { salary = fmt.Sprintf("%v", sal) }
+				if c, ok := s["company"]; ok {
+					company = fmt.Sprintf("%v", c)
+				}
+				if r, ok := s["role"]; ok {
+					role = fmt.Sprintf("%v", r)
+				}
+				if sal, ok := s["salary"]; ok {
+					salary = fmt.Sprintf("%v", sal)
+				}
 			}
 			pdf.CellFormat(30, 7, name, "1", 0, "L", false, 0, "")
 			pdf.CellFormat(40, 7, email, "1", 0, "L", false, 0, "")
