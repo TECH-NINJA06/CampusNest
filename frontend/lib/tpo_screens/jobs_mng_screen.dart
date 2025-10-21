@@ -21,7 +21,7 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
-  
+
   // --- State ---
   final TextEditingController searchController = TextEditingController();
   List<dynamic> drives = [];
@@ -33,7 +33,7 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
     super.initState();
     fetchDrives();
   }
-  
+
   @override
   void dispose() {
     searchController.dispose();
@@ -53,7 +53,9 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       return;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/tpo/drives');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/tpo/drives',
+    );
 
     try {
       final response = await http.get(
@@ -121,16 +123,18 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
               const SizedBox(height: 16),
               Expanded(
                 child: isLoading
-                    ? Center(child: CircularProgressIndicator(color: primaryColor))
+                    ? Center(
+                        child: CircularProgressIndicator(color: primaryColor),
+                      )
                     : filteredDrives.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-                            itemCount: filteredDrives.length,
-                            itemBuilder: (context, index) {
-                              return _buildDriveCard(filteredDrives[index]);
-                            },
-                          ),
+                    ? _buildEmptyState()
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                        itemCount: filteredDrives.length,
+                        itemBuilder: (context, index) {
+                          return _buildDriveCard(filteredDrives[index]);
+                        },
+                      ),
               ),
             ],
           ),
@@ -138,14 +142,25 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
             bottom: 100,
             right: 20,
             child: FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const CreateDrivePage()));
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CreateDrivePage(),
+                  ),
+                );
+                if (result == true) {
+                  fetchDrives();
+                }
               },
               backgroundColor: primaryColor,
               icon: const Icon(Icons.add, color: Colors.white),
               label: Text(
                 'Create Drive',
-                style: GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.w600),
+                style: GoogleFonts.montserrat(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -159,7 +174,11 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Text(
         'Jobs Management',
-        style: GoogleFonts.montserrat(fontSize: 28, fontWeight: FontWeight.bold, color: darkColor),
+        style: GoogleFonts.montserrat(
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          color: darkColor,
+        ),
       ),
     );
   }
@@ -177,7 +196,10 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
           prefixIcon: Icon(Icons.search, color: primaryColor),
           filled: true,
           fillColor: lightColor,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
     );
@@ -207,7 +229,9 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
         decoration: BoxDecoration(
           color: isSelected ? primaryColor : lightColor,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: isSelected ? [BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 8)] : [],
+          boxShadow: isSelected
+              ? [BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 8)]
+              : [],
         ),
         child: Text(
           label,
@@ -219,19 +243,25 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       ),
     );
   }
-  
+
   Widget _buildEmptyState() {
-    return Center(child: Text("No drives found.", style: GoogleFonts.montserrat(color: grayColor)));
+    return Center(
+      child: Text(
+        "No drives found.",
+        style: GoogleFonts.montserrat(color: grayColor),
+      ),
+    );
   }
 
   Widget _buildDriveCard(Map<String, dynamic> drive) {
     final isLive = (drive['status']?.toLowerCase() ?? '') == 'open';
     final company = drive['company_name']?['name'] ?? 'Company';
     final role = drive['position'] ?? 'Position';
-    
+
     String deadline = 'No deadline';
-    if(drive['application_deadline'] != null) {
-      deadline = "Deadline: ${DateFormat('d MMM yyyy').format(DateTime.parse(drive['application_deadline']))}";
+    if (drive['application_deadline'] != null) {
+      deadline =
+          "Deadline: ${DateFormat('d MMM yyyy').format(DateTime.parse(drive['application_deadline']))}";
     }
 
     return Container(
@@ -240,38 +270,80 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
       decoration: BoxDecoration(
         color: lightColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 50, height: 50,
-            decoration: BoxDecoration(color: primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-            child: Center(child: Text(company.isNotEmpty ? company[0].toUpperCase() : '?', style: GoogleFonts.montserrat(color: primaryColor, fontSize: 24, fontWeight: FontWeight.bold))),
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Text(
+                company.isNotEmpty ? company[0].toUpperCase() : '?',
+                style: GoogleFonts.montserrat(
+                  color: primaryColor,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(company, style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold, color: darkColor)),
+                Text(
+                  company,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: darkColor,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(role, style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w500, color: darkColor)),
+                Text(
+                  role,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: darkColor,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(deadline, style: GoogleFonts.montserrat(fontSize: 12, color: grayColor)),
+                Text(
+                  deadline,
+                  style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
+                ),
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isLive ? Colors.green.withOpacity(0.1) : grayColor.withOpacity(0.1),
+              color: isLive
+                  ? Colors.green.withOpacity(0.1)
+                  : grayColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               isLive ? 'Live' : 'Closed',
-              style: GoogleFonts.montserrat(fontSize: 12, fontWeight: FontWeight.w600, color: isLive ? Colors.green.shade700 : grayColor),
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: isLive ? Colors.green.shade700 : grayColor,
+              ),
             ),
           ),
         ],
