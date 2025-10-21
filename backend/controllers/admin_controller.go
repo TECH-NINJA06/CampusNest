@@ -252,6 +252,38 @@ func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 
 // College-wide placement stats
 func (ac *AdminController) GetPlacementStats(c *gin.Context) {
+	// collect supported query params and forward to service
+	filters := map[string]string{}
+	if v := c.Query("from"); v != "" {
+		filters["from"] = v
+	}
+	if v := c.Query("to"); v != "" {
+		filters["to"] = v
+	}
+	if v := c.Query("department"); v != "" {
+		filters["department"] = v
+	}
+	if v := c.Query("interval"); v != "" {
+		filters["interval"] = v
+	}
+	if v := c.Query("limit"); v != "" {
+		filters["limit"] = v
+	}
+	if v := c.Query("drives"); v != "" {
+		filters["drives"] = v
+	}
+
+	// If underlying implementation supports filters, use it.
+	if impl, ok := ac.adminService.(*services.AdminServiceImpl); ok {
+		stats, err := impl.GetPlacementStatsWithFilters(filters)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get placement stats", "details": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, stats)
+		return
+	}
+	// fallback
 	stats, err := ac.adminService.GetPlacementStats()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get placement stats", "details": err.Error()})
@@ -262,6 +294,26 @@ func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 
 // Company-wise analytics
 func (ac *AdminController) GetCompanyAnalytics(c *gin.Context) {
+	filters := map[string]string{}
+	if v := c.Query("from"); v != "" {
+		filters["from"] = v
+	}
+	if v := c.Query("to"); v != "" {
+		filters["to"] = v
+	}
+	if v := c.Query("limit"); v != "" {
+		filters["limit"] = v
+	}
+
+	if impl, ok := ac.adminService.(*services.AdminServiceImpl); ok {
+		analytics, err := impl.GetCompanyAnalyticsWithFilters(filters)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get company analytics", "details": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, analytics)
+		return
+	}
 	analytics, err := ac.adminService.GetCompanyAnalytics()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get company analytics", "details": err.Error()})
