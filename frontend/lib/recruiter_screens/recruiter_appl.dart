@@ -58,7 +58,6 @@ class _RecruiterApplicationsScreenState
     super.dispose();
   }
 
-  // --- API Logic ---
   Future<String> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
@@ -72,7 +71,7 @@ class _RecruiterApplicationsScreenState
       return;
     }
     final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives',
     );
     try {
       final response = await http.get(

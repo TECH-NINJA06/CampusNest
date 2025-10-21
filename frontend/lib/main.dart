@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/admin/admin_dash.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
@@ -71,9 +72,9 @@ class _SplashScreenState extends State<SplashScreen>
           MaterialPageRoute(builder: (context) => RecruiterDashboardScreen()),
         );
       } else if (role == 'admin') {
-        // Navigator.of(context).pushReplacement(
-        //   MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
-        // );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
+        );
       } else if (role == 'student') {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (context) => StudentDashboardScreen()),

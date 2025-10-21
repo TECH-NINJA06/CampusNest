@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/create_notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -680,18 +681,17 @@ class _NotificationsPageState extends State<NotificationsPage>
 
   Widget _buildFloatingActionButton() {
     return FloatingActionButton.extended(
-      onPressed: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CreateNotificationPage(
-              primaryColor: primaryColor,
-              darkColor: darkColor,
-              lightColor: lightColor,
-            ),
-          ),
-        );
-      },
+      onPressed: () async {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const CreateNotificationPage(),
+        ),
+      );
+      if (result == true) {
+        _loadNotifications();
+      }
+    },
       icon: Icon(Icons.add),
       label: Text('Create'),
       backgroundColor: primaryColor,
@@ -873,40 +873,6 @@ class NotificationDetailPage extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Create Notification Page
-class CreateNotificationPage extends StatelessWidget {
-  final Color primaryColor;
-  final Color darkColor;
-  final Color lightColor;
-
-  const CreateNotificationPage({
-    super.key,
-    required this.primaryColor,
-    required this.darkColor,
-    required this.lightColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Create Notification'),
-        backgroundColor: primaryColor,
-      ),
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.all(16.0),
-          child: Text(
-            'Form to create and send a new notification will be here.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(fontSize: 18, color: Colors.grey),
           ),
         ),
       ),
