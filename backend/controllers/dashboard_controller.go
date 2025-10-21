@@ -3214,6 +3214,7 @@ func (dc *DashboardController) GetRecStats(c *gin.Context) {
 		"resumeRecency":       resumeRecency,
 	})
 }
+
 // GET /tpo/analytics/dashboard
 func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	ctx := context.TODO()
@@ -3222,16 +3223,16 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	deptPipeline := []bson.M{
 		{"$match": bson.M{"role": "student"}},
 		{"$group": bson.M{
-			"_id": "$department",
-			"total": bson.M{"$sum": 1},
-			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+			"_id":      "$department",
+			"total":    bson.M{"$sum": 1},
+			"placed":   bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
 			"unplaced": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$ne": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
 		}},
 		{"$project": bson.M{
-			"department": "$_id",
-			"total": 1,
-			"placed": 1,
-			"unplaced": 1,
+			"department":    "$_id",
+			"total":         1,
+			"placed":        1,
+			"unplaced":      1,
 			"placementRate": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$total", 0}}, 0, bson.M{"$multiply": []interface{}{bson.M{"$divide": []interface{}{"$placed", "$total"}}, 100}}}},
 		}},
 	}
@@ -3256,7 +3257,7 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	// 3. Job Drives Overview
 	jobDrivePipeline := []bson.M{
 		{"$group": bson.M{
-			"_id": "$department",
+			"_id":       "$department",
 			"jobDrives": bson.M{"$sum": 1},
 		}},
 	}
@@ -3270,7 +3271,7 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	salaryPipeline := []bson.M{
 		{"$match": bson.M{"role": "student", "placedStatus": "Placed", "salary": bson.M{"$exists": true, "$ne": ""}}},
 		{"$group": bson.M{
-			"_id": nil,
+			"_id":       nil,
 			"minSalary": bson.M{"$min": "$salary"},
 			"maxSalary": bson.M{"$max": "$salary"},
 			"avgSalary": bson.M{"$avg": "$salary"},
@@ -3286,8 +3287,8 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	batchPipeline := []bson.M{
 		{"$match": bson.M{"role": "student"}},
 		{"$group": bson.M{
-			"_id": "$graduationYear",
-			"total": bson.M{"$sum": 1},
+			"_id":    "$graduationYear",
+			"total":  bson.M{"$sum": 1},
 			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
 		}},
 		{"$sort": bson.M{"_id": 1}},
@@ -3315,9 +3316,9 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	// 7. Application Success Rate
 	appSuccessPipeline := []bson.M{
 		{"$group": bson.M{
-			"_id": "$department",
+			"_id":          "$department",
 			"applications": bson.M{"$sum": 1},
-			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+			"placed":       bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
 		}},
 	}
 	cur, err = dc.UserCollection.Aggregate(ctx, appSuccessPipeline)
@@ -3342,14 +3343,14 @@ func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
 	placementTimeline := gin.H{"averageDaysToPlacement": nil}
 
 	c.JSON(200, gin.H{
-		"departments": departments,
-		"companies": companies,
-		"jobDrives": jobDrives,
-		"salaryStats": salaryStats,
-		"batchTrends": batchTrends,
-		"topSkills": topSkills,
+		"departments":        departments,
+		"companies":          companies,
+		"jobDrives":          jobDrives,
+		"salaryStats":        salaryStats,
+		"batchTrends":        batchTrends,
+		"topSkills":          topSkills,
 		"applicationSuccess": appSuccess,
-		"genderStats": genderStats,
-		"placementTimeline": placementTimeline,
+		"genderStats":        genderStats,
+		"placementTimeline":  placementTimeline,
 	})
 }
