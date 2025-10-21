@@ -100,7 +100,6 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
     }
   }
 
-  // --- UPDATED: Form submission logic ---
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       AppToast.error(context, "Please fix the errors and fill all required fields.");
@@ -112,10 +111,9 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
     final url = Uri.parse("https://campusnest-backend-lkue.onrender.com/api/v1/tpo/drives");
     
     final body = {
-      // UPDATED to send companyId and name from the selected company
       "company_name": {
-        "companyId": _selectedCompany!['_id'],
-        "name": _selectedCompany!['name']
+        "companyId": _selectedCompany!['ID'],
+        "name": _selectedCompany!['Name']
       },
       "position": _positionController.text,
       "description": _descriptionController.text,
@@ -131,6 +129,8 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
         "max_backlogs": int.tryParse(_maxBacklogsController.text) ?? 0,
       },
     };
+
+    print('Submitting drive: $body');
 
     try {
       final response = await http.post(
@@ -259,7 +259,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           return DropdownMenuItem<Map<String, dynamic>>(
             value: company,
             child: Text(
-              company['name'] ?? 'Unknown Company',
+              company['Name'] ?? 'Unknown Company',
               style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500),
             ),
           );
