@@ -18,9 +18,9 @@ type CompanyServiceImpl struct {
 func NewCompanyService(db *mongo.Database) CompanyService {
 	return &CompanyServiceImpl{
 		companyCollection: db.Collection("companies"),
-		userCollection: db.Collection("users"),
+		userCollection:    db.Collection("users"),
 	}
-// Add recruiter to company (insert recruiter user with companyId)
+	// Add recruiter to company (insert recruiter user with companyId)
 }
 
 func (cs *CompanyServiceImpl) GetAllCompanies() ([]*models.Company, error) {
