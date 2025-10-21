@@ -260,7 +260,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
             value: company,
             child: Text(
               company['Name'] ?? 'Unknown Company',
-              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500),
+              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500, backgroundColor: primaryColor),
             ),
           );
         }).toList(),
