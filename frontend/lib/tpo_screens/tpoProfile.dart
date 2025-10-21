@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/screens/login_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,254 +80,111 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF6B9B9E),
+      backgroundColor: Colors.transparent, 
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.white))
+          ? Center(child: CircularProgressIndicator(color: CustomPallete.primaryColor))
           : SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(20.0),
                 child: Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4A7679),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 30,
-                                backgroundColor: Colors.white,
-                                child: Icon(
-                                  Icons.person,
-                                  size: 35,
-                                  color: const Color(0xFF4A7679),
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${profileData?['profile']['firstName'] ?? ''} ${profileData?['profile']['lastName'] ?? ''}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF5A8689),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        profileData?['profile']['role'] ?? 'Aspiring Developer',
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF5A8689),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.email_outlined,
-                                        color: Colors.white70, size: 16),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      profileData?['profile']['email'] ?? 'john@mail.com',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.phone_outlined,
-                                        color: Colors.white70, size: 16),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      profileData?['phone'] ?? '+1 1234567890',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              // Navigate to edit profile
-                            },
-                            icon: const Icon(Icons.edit, size: 18),
-                            label: const Text('Edit Profile'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF4A7679),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildProfileCard(),
                     const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            'Total Students',
-                            profileData?['totalStudents']?.toString() ?? '500',
-                            Icons.article_outlined,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildStatCard(
-                            'Actual Drives',
-                            profileData?['actualDrives']?.toString() ?? '25',
-                            Icons.people_outline,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildStatCard(
-                            'Companies Onboarded',
-                            profileData?['companiesOnboarded']?.toString() ?? '40',
-                            Icons.person_add_outlined,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _buildStatsRow(),
                     const SizedBox(height: 20),
-
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                          'Qualifications',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF4A7679),
-                          ),
-                          ),
-                          const SizedBox(height: 16),
-                          if (profileData?['profile']?['qualifications'] != null &&
-                            profileData!['profile']['qualifications'] is List &&
-                            (profileData!['profile']['qualifications'] as List).isNotEmpty)
-                          ...List<Widget>.generate(
-                            (profileData!['profile']['qualifications'] as List).length,
-                            (index) => Column(
-                            children: [
-                              _buildQualificationChip(
-                              profileData!['profile']['qualifications'][index].toString(),
-                              ),
-                              if (index != (profileData!['profile']['qualifications'] as List).length - 1)
-                              const SizedBox(height: 8),
-                            ],
-                            ),
-                          )
-                          else
-                          const Text(
-                            'No qualifications found.',
-                            style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 100),
+                    _buildQualificationsCard(),
+                    const SizedBox(height: 30),
+                    _buildLogoutButton(),
+                    const SizedBox(height: 100), // Padding for the bottom nav bar
                   ],
                 ),
               ),
             ),
-      floatingActionButton: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: logout,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Text(
-                    'Logout',
-                    style: TextStyle(
-                      color: Color(0xFF6B9B9E),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(
-                    Icons.logout,
-                    color: Color(0xFF6B9B9E),
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+    );
+  }
+
+  // --- UPDATED WIDGETS with new theme ---
+
+  Widget _buildProfileCard() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: CustomPallete.lightColor, // Changed to light background
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 8))],
       ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 35,
+                backgroundColor: CustomPallete.primaryColor.withOpacity(0.1),
+                child: Icon(Icons.person, size: 40, color: CustomPallete.primaryColor),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${profileData?['profile']['firstName'] ?? ''} ${profileData?['profile']['lastName'] ?? ''}',
+                      style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 22, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(color: CustomPallete.primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                      child: Text(
+                        (profileData?['profile']['role'] as String? ?? 'tpo').toUpperCase(),
+                        style: GoogleFonts.montserrat(color: CustomPallete.primaryColor, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 32),
+          _contactRow(Icons.email_outlined, profileData?['profile']['email'] ?? 'N/A'),
+          const SizedBox(height: 8),
+          _contactRow(Icons.phone_outlined, profileData?['phone'] ?? 'Not Available'),
+          // const SizedBox(height: 20),
+          // ElevatedButton.icon(
+          //   onPressed: () { /* Navigate to edit profile */ },
+          //   icon: const Icon(Icons.edit, size: 16),
+          //   label: Text('Edit Profile', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600)),
+          //   style: ElevatedButton.styleFrom(
+          //     backgroundColor: CustomPallete.primaryColor,
+          //     foregroundColor: CustomPallete.lightColor,
+          //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          //     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          //   ),
+          // ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contactRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, color: CustomPallete.grayColor, size: 18),
+        const SizedBox(width: 12),
+        Text(text, style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 14)),
+      ],
+    );
+  }
+
+  Widget _buildStatsRow() {
+    return Row(
+      children: [
+        Expanded(child: _buildStatCard('Students', profileData?['totalStudents']?.toString() ?? '0', Icons.school_outlined)),
+        const SizedBox(width: 12),
+        Expanded(child: _buildStatCard('Drives', profileData?['actualDrives']?.toString() ?? '0', Icons.work_outline)),
+        const SizedBox(width: 12),
+        Expanded(child: _buildStatCard('Companies', profileData?['companiesOnboarded']?.toString() ?? '0', Icons.business_center_outlined)),
+      ],
     );
   }
 
@@ -333,29 +192,41 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CustomPallete.lightColor,
         borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
-          Icon(icon, color: const Color(0xFF6B9B9E), size: 24),
+          Icon(icon, color: CustomPallete.primaryColor, size: 28),
           const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF4A7679),
-            ),
-          ),
+          Text(value, style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.bold, color: CustomPallete.darkColor)),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
-          ),
+          Text(label, style: GoogleFonts.montserrat(fontSize: 12, color: CustomPallete.grayColor)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQualificationsCard() {
+    final qualifications = profileData?['profile']?['qualifications'] as List? ?? [];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: CustomPallete.lightColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Qualifications', style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.bold, color: CustomPallete.darkColor)),
+          const SizedBox(height: 16),
+          if (qualifications.isNotEmpty)
+            ...qualifications.map((q) => _buildQualificationChip(q.toString())).toList()
+          else
+            Text('No qualifications listed.', style: GoogleFonts.montserrat(color: CustomPallete.grayColor, fontSize: 14)),
         ],
       ),
     );
@@ -364,17 +235,27 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
   Widget _buildQualificationChip(String text) {
     return Container(
       width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF6B9B9E),
+        color: CustomPallete.primaryColor.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-        ),
+      child: Text(text, style: GoogleFonts.montserrat(color: CustomPallete.primaryColor, fontWeight: FontWeight.w600, fontSize: 14)),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return ElevatedButton.icon(
+      onPressed: logout,
+      icon: Icon(Icons.logout, color: Colors.red.shade400, size: 20),
+      label: Text('Logout', style: GoogleFonts.montserrat(color: Colors.red.shade400, fontWeight: FontWeight.w600, fontSize: 16)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.red.withOpacity(0.1),
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size(double.infinity, 50),
       ),
     );
   }

@@ -260,9 +260,7 @@ class _RecruiterApplicationsScreenState
       ),
     );
   }
-
-  // --- UI Widgets ---
-
+  
   Widget _buildHeader() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -271,6 +269,8 @@ class _RecruiterApplicationsScreenState
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
         ),
       ),
       child: SafeArea(

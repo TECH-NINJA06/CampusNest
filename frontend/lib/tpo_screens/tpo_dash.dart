@@ -400,123 +400,58 @@ class _DashboardHome extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-
-          // Live Applications + Quick Actions
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Live Apps
-                Container(
-                  width: 300,
-                  height: 195,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.analytics, color: primaryColor),
-                          const SizedBox(width: 8),
-                          Text(
-                            "Live Application Statistics",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: darkColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _ApplicationStatRow(
-                        "Total Applications:",
-                        "${appStats['totalApplications'] ?? 0}",
-                      ),
-                      const SizedBox(height: 12),
-                      _ApplicationStatRow(
-                        "Shortlisted Students:",
-                        "${appStats['shortlistedToday'] ?? 0}",
-                      ),
-                      const SizedBox(height: 12),
-                      _ApplicationStatRow(
-                        "Offers Released:",
-                        "${appStats['offersReleased'] ?? 0}",
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-
-                // Quick Actions
-                Container(
-                  width: 220,
-                  height: 195,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.flash_on, color: primaryColor),
-                          const SizedBox(width: 8),
-                          Text(
-                            "Quick Actions",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: darkColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _QuickActionButton(
-                        icon: Icons.add_business,
-                        label: "Create New Drive",
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: 8),
-                      _QuickActionButton(
-                        icon: Icons.notifications,
-                        label: "Send Notification",
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: 8),
-                      _QuickActionButton(
-                        icon: Icons.analytics,
-                        label: "Generate Report",
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
+            Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
                 ),
               ],
+              ),
+              child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                children: [
+                  Icon(Icons.analytics, color: primaryColor),
+                  const SizedBox(width: 8),
+                  Text(
+                  "Live Application Statistics",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: darkColor,
+                  ),
+                  ),
+                ],
+                ),
+                const SizedBox(height: 16),
+                _ApplicationStatRow(
+                "Total Applications:",
+                "${appStats['totalApplications'] ?? 0}",
+                ),
+                const SizedBox(height: 12),
+                _ApplicationStatRow(
+                "Shortlisted Students:",
+                "${appStats['shortlistedToday'] ?? 0}",
+                ),
+                const SizedBox(height: 12),
+                _ApplicationStatRow(
+                "Offers Released:",
+                "${appStats['offersReleased'] ?? 0}",
+                ),
+              ],
+              ),
             ),
-          ),
+            ),
           const SizedBox(height: 15),
 
           Container(

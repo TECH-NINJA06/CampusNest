@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../toast.dart';
+import '../toast.dart'; // Assuming you have your toast.dart file
 
 class CreateDrivePage extends StatefulWidget {
   const CreateDrivePage({Key? key}) : super(key: key);
@@ -24,7 +24,10 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
 
   // --- State ---
   final _formKey = GlobalKey<FormState>();
-  final _companyNameController = TextEditingController();
+  
+  // REMOVED: _companyNameController is no longer needed.
+  // final _companyNameController = TextEditingController();
+
   final _positionController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _salaryRangeController = TextEditingController();
@@ -32,6 +35,11 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
   final _minCGPAController = TextEditingController();
   final _graduationYearController = TextEditingController();
   final _maxBacklogsController = TextEditingController();
+
+  // NEW: State for the company dropdown
+  List<dynamic> _companies = [];
+  bool _isLoadingCompanies = true;
+  Map<String, dynamic>? _selectedCompany;
 
   List<String> _selectedCourses = [];
   List<String> _selectedSkills = [];
@@ -44,34 +52,52 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
   @override
   void initState() {
     super.initState();
+    _fetchCompanies(); // Fetch companies when the page loads
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
     );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    );
+    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
     _animationController.forward();
   }
 
   @override
   void dispose() {
     _animationController.dispose();
-    _companyNameController.dispose();
     _positionController.dispose();
     _descriptionController.dispose();
-    _salaryRangeController.dispose();
-    _locationController.dispose();
-    _minCGPAController.dispose();
-    _graduationYearController.dispose();
-    _maxBacklogsController.dispose();
+    // ... dispose other controllers
     super.dispose();
   }
 
   Future<String> getToken() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
+  }
+
+  // --- NEW: Function to fetch companies for the dropdown ---
+  Future<void> _fetchCompanies() async {
+    setState(() => _isLoadingCompanies = true);
+    final token = await getToken();
+    if (token.isEmpty) {
+      if (mounted) setState(() => _isLoadingCompanies = false);
+      return;
+    }
+    final url = Uri.parse("https://campusnest-backend-lkue.onrender.com/api/v1/tpo/companies");
+    try {
+      final response = await http.get(url, headers: {'Authorization': 'Bearer $token'});
+      if (response.statusCode == 200 && mounted) {
+        print('Fetched companies: ${response.body}');
+        setState(() {
+          _companies = jsonDecode(response.body)['companies'] ?? [];
+          _isLoadingCompanies = false;
+        });
+      } else {
+        if (mounted) setState(() => _isLoadingCompanies = false);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingCompanies = false);
+    }
   }
 
   Future<void> _submitForm() async {
@@ -82,10 +108,13 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
 
     setState(() => _isLoading = true);
     final token = await getToken();
-
     final url = Uri.parse("https://campusnest-backend-lkue.onrender.com/api/v1/tpo/drives");
+    
     final body = {
-      "company_name": _companyNameController.text,
+      "company_name": {
+        "companyId": _selectedCompany!['ID'],
+        "name": _selectedCompany!['Name']
+      },
       "position": _positionController.text,
       "description": _descriptionController.text,
       "salary_range": _salaryRangeController.text,
@@ -101,36 +130,30 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
       },
     };
 
+    print('Submitting drive: $body');
+
     try {
       final response = await http.post(
         url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
         body: jsonEncode(body),
       );
-
       if (mounted) {
         if (response.statusCode == 201 || response.statusCode == 200) {
           AppToast.success(context, "Drive created successfully!");
-          Navigator.pop(context);
+          Navigator.pop(context, true); 
         } else {
           AppToast.error(context, "Failed: ${response.body}");
         }
       }
     } catch (e) {
-      if (mounted) {
-        AppToast.error(context, "Error: $e");
-      }
+      if (mounted) AppToast.error(context, "Error: $e");
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  @override
+@override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -171,7 +194,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                         children: [
                           _buildSectionHeader("Basic Information", Icons.business_rounded),
                           const SizedBox(height: 20),
-                          _buildTextField(_companyNameController, "Company Name", Icons.business_center_outlined),
+                          _buildCompanyDropdown(),
                           _buildTextField(_positionController, "Position / Role", Icons.work_outline_rounded),
                           _buildTextField(_descriptionController, "Job Description", Icons.description_outlined, maxLines: 4),
                           _buildTextField(_salaryRangeController, "Salary Range (e.g., 10-12 LPA)", Icons.attach_money_outlined),
@@ -217,6 +240,34 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCompanyDropdown() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: DropdownButtonFormField<Map<String, dynamic>>(
+        value: _selectedCompany,
+        isExpanded: true,
+        decoration: _inputDecoration("Company Name", Icons.business_center_outlined),
+        hint: Text(
+          _isLoadingCompanies ? "Loading companies..." : "Select a company",
+          style: GoogleFonts.montserrat(color: grayColor),
+        ),
+        items: _companies.map<DropdownMenuItem<Map<String, dynamic>>>((company) {
+          return DropdownMenuItem<Map<String, dynamic>>(
+            value: company,
+            child: Text(
+              company['Name'] ?? 'Unknown Company',
+              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500, backgroundColor: primaryColor),
+            ),
+          );
+        }).toList(),
+        onChanged: (Map<String, dynamic>? newValue) {
+          setState(() => _selectedCompany = newValue);
+        },
+        validator: (value) => value == null ? 'Company Name is required' : null,
       ),
     );
   }
