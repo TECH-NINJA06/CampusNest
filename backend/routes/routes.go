@@ -52,6 +52,8 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
 		{
+            // Comprehensive TPO analytics dashboard
+            tpoRoutes.GET("/analytics/dashboard", dashboardController.GetTPOAnalyticsDashboard)
 			tpoRoutes.GET("/companies", companyController.GetAllCompanies)
 			// Original quick actions
 			tpoRoutes.POST("/drives", dashboardController.CreateDrive)

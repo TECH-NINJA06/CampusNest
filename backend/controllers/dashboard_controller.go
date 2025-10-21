@@ -3214,3 +3214,142 @@ func (dc *DashboardController) GetRecStats(c *gin.Context) {
 		"resumeRecency":       resumeRecency,
 	})
 }
+// GET /tpo/analytics/dashboard
+func (dc *DashboardController) GetTPOAnalyticsDashboard(c *gin.Context) {
+	ctx := context.TODO()
+
+	// 1. Department-wise Placement Stats
+	deptPipeline := []bson.M{
+		{"$match": bson.M{"role": "student"}},
+		{"$group": bson.M{
+			"_id": "$department",
+			"total": bson.M{"$sum": 1},
+			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+			"unplaced": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$ne": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+		}},
+		{"$project": bson.M{
+			"department": "$_id",
+			"total": 1,
+			"placed": 1,
+			"unplaced": 1,
+			"placementRate": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$total", 0}}, 0, bson.M{"$multiply": []interface{}{bson.M{"$divide": []interface{}{"$placed", "$total"}}, 100}}}},
+		}},
+	}
+	cur, err := dc.UserCollection.Aggregate(ctx, deptPipeline)
+	departments := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &departments)
+	}
+
+	// 2. Company-wise Placement
+	companyPipeline := []bson.M{
+		{"$match": bson.M{"role": "student", "placedStatus": "Placed", "company": bson.M{"$exists": true, "$ne": ""}}},
+		{"$group": bson.M{"_id": "$company", "count": bson.M{"$sum": 1}}},
+		{"$sort": bson.M{"count": -1}},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, companyPipeline)
+	companies := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &companies)
+	}
+
+	// 3. Job Drives Overview
+	jobDrivePipeline := []bson.M{
+		{"$group": bson.M{
+			"_id": "$department",
+			"jobDrives": bson.M{"$sum": 1},
+		}},
+	}
+	cur, err = dc.JobCollection.Aggregate(ctx, jobDrivePipeline)
+	jobDrives := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &jobDrives)
+	}
+
+	// 4. Salary Distribution
+	salaryPipeline := []bson.M{
+		{"$match": bson.M{"role": "student", "placedStatus": "Placed", "salary": bson.M{"$exists": true, "$ne": ""}}},
+		{"$group": bson.M{
+			"_id": nil,
+			"minSalary": bson.M{"$min": "$salary"},
+			"maxSalary": bson.M{"$max": "$salary"},
+			"avgSalary": bson.M{"$avg": "$salary"},
+		}},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, salaryPipeline)
+	salaryStats := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &salaryStats)
+	}
+
+	// 5. Batch/Yearly Trends
+	batchPipeline := []bson.M{
+		{"$match": bson.M{"role": "student"}},
+		{"$group": bson.M{
+			"_id": "$graduationYear",
+			"total": bson.M{"$sum": 1},
+			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+		}},
+		{"$sort": bson.M{"_id": 1}},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, batchPipeline)
+	batchTrends := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &batchTrends)
+	}
+
+	// 6. Top Skills in Placed Students
+	skillsPipeline := []bson.M{
+		{"$match": bson.M{"role": "student", "placedStatus": "Placed", "skills": bson.M{"$exists": true, "$ne": []interface{}{}}}},
+		{"$unwind": "$skills"},
+		{"$group": bson.M{"_id": "$skills", "count": bson.M{"$sum": 1}}},
+		{"$sort": bson.M{"count": -1}},
+		{"$limit": 10},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, skillsPipeline)
+	topSkills := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &topSkills)
+	}
+
+	// 7. Application Success Rate
+	appSuccessPipeline := []bson.M{
+		{"$group": bson.M{
+			"_id": "$department",
+			"applications": bson.M{"$sum": 1},
+			"placed": bson.M{"$sum": bson.M{"$cond": []interface{}{bson.M{"$eq": []interface{}{"$placedStatus", "Placed"}}, 1, 0}}},
+		}},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, appSuccessPipeline)
+	appSuccess := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &appSuccess)
+	}
+
+	// 8. Gender Diversity in Placements
+	genderPipeline := []bson.M{
+		{"$match": bson.M{"role": "student", "placedStatus": "Placed", "gender": bson.M{"$exists": true, "$ne": ""}}},
+		{"$group": bson.M{"_id": "$gender", "count": bson.M{"$sum": 1}}},
+	}
+	cur, err = dc.UserCollection.Aggregate(ctx, genderPipeline)
+	genderStats := []bson.M{}
+	if err == nil {
+		_ = cur.All(ctx, &genderStats)
+	}
+
+	// 9. Placement Timeline (average time to placement)
+	// This requires job drive and placement date fields; if not available, skip or return empty
+	placementTimeline := gin.H{"averageDaysToPlacement": nil}
+
+	c.JSON(200, gin.H{
+		"departments": departments,
+		"companies": companies,
+		"jobDrives": jobDrives,
+		"salaryStats": salaryStats,
+		"batchTrends": batchTrends,
+		"topSkills": topSkills,
+		"applicationSuccess": appSuccess,
+		"genderStats": genderStats,
+		"placementTimeline": placementTimeline,
+	})
+}
