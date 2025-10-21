@@ -124,7 +124,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               dashboardData: dashboardData,
             ),
             JobsManagementScreen(),
-            ApplicationsScreen(),
+            TpoAnalyticsScreen(),
             StudentsListScreen(),
             TPOProfileScreen(),
           ];
@@ -402,7 +402,7 @@ class _DashboardHome extends StatelessWidget {
           const SizedBox(height: 20),
             Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
