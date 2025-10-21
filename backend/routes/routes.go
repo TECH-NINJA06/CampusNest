@@ -74,7 +74,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			// Notifications
 			tpoRoutes.POST("/notifications", dashboardController.SendNotification)
 			tpoRoutes.POST("/notifications/preview", dashboardController.PreviewNotification)
-			tpoRoutes.GET("/notifications/history", dashboardController.GetNotificationHistory)
+			tpoRoutes.GET("/notifications", dashboardController.GetNotificationHistory)
 			tpoRoutes.GET("/students/search", dashboardController.SearchStudents) // Search students of all depts for notifications
 
 			// Students Management, own department
@@ -119,7 +119,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			// Add recruiter to existing company
 			adminRoutes.POST("/company/:id/recruiter", companyController.AddRecruiterToCompany)
 			// Add a single student
-			adminRoutes.POST("/students", adminController.AddStudent)
+			adminRoutes.POST("/student", adminController.AddStudent)
 			// Add batch of students via CSV (Cloudinary link)
 			adminRoutes.POST("/students/upload-csv", adminController.AddStudentsBatch)
 			// College-wide announcement (notification to all students/TPOs)
