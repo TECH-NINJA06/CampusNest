@@ -36,7 +36,6 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
   final _graduationYearController = TextEditingController();
   final _maxBacklogsController = TextEditingController();
 
-  // NEW: State for the company dropdown
   List<dynamic> _companies = [];
   bool _isLoadingCompanies = true;
   Map<String, dynamic>? _selectedCompany;
@@ -52,7 +51,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    _fetchCompanies(); // Fetch companies when the page loads
+    _fetchCompanies(); 
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
@@ -75,7 +74,6 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
     return prefs.getString('auth_token') ?? '';
   }
 
-  // --- NEW: Function to fetch companies for the dropdown ---
   Future<void> _fetchCompanies() async {
     setState(() => _isLoadingCompanies = true);
     final token = await getToken();
@@ -119,18 +117,18 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
       "description": _descriptionController.text,
       "salary_range": _salaryRangeController.text,
       "location": _locationController.text,
-      "application_deadline": _applicationDeadline!.toIso8601String(),
+      "application_deadline": _applicationDeadline!.toIso8601String() + 'Z',
       "eligibility": {
         "min_cgpa": double.tryParse(_minCGPAController.text) ?? 0,
         "course": _selectedCourses,
         "skills": _selectedSkills,
-        "batch": _selectedBatch,
+        "batch": _selectedBatch.map((e) => int.parse(e)).toList(),
         "graduation_year": int.tryParse(_graduationYearController.text) ?? 0,
         "max_backlogs": int.tryParse(_maxBacklogsController.text) ?? 0,
       },
     };
 
-    print('Submitting drive: $body');
+    print('Submitting drive: ${jsonEncode(body)}');
 
     try {
       final response = await http.post(
@@ -260,7 +258,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
             value: company,
             child: Text(
               company['Name'] ?? 'Unknown Company',
-              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500, backgroundColor: primaryColor),
+              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500),
             ),
           );
         }).toList(),
