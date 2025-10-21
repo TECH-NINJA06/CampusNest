@@ -1,13 +1,12 @@
 package controllers
 
 import (
-	"backend/models"
 	"backend/services"
+	"backend/models"
 	"net/http"
-
 	"github.com/gin-gonic/gin"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type CompanyController struct {
@@ -33,10 +32,10 @@ func (cc *CompanyController) GetAllCompanies(c *gin.Context) {
 // POST /admin/company
 func (cc *CompanyController) AddCompanyWithRecruiters(c *gin.Context) {
 	var req struct {
-		Name        string `json:"name"`
-		Website     string `json:"website"`
-		Industry    string `json:"industry"`
-		Description string `json:"description"`
+		Name        string   `json:"name"`
+		Website     string   `json:"website"`
+		Industry    string   `json:"industry"`
+		Description string   `json:"description"`
 		Recruiters  []struct {
 			FirstName string `json:"firstName"`
 			LastName  string `json:"lastName"`
@@ -70,13 +69,13 @@ func (cc *CompanyController) AddCompanyWithRecruiters(c *gin.Context) {
 	for _, r := range req.Recruiters {
 		recruiter := map[string]interface{}{
 			"firstName": r.FirstName,
-			"lastName":  r.LastName,
-			"email":     r.Email,
-			"password":  r.Password,
-			"role":      "rec",
+			"lastName": r.LastName,
+			"email": r.Email,
+			"password": r.Password,
+			"role": "rec",
 			"companyId": companyID.Hex(),
 		}
-		err := cc.companyService.AddRecruiterToCompany(*companyID, recruiter)
+	err := cc.companyService.AddRecruiterToCompany(*companyID, recruiter)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add recruiter", "details": err.Error()})
 			return
@@ -106,10 +105,10 @@ func (cc *CompanyController) AddRecruiterToCompany(c *gin.Context) {
 	}
 	recruiter := map[string]interface{}{
 		"firstName": req.FirstName,
-		"lastName":  req.LastName,
-		"email":     req.Email,
-		"password":  req.Password,
-		"role":      "rec",
+		"lastName": req.LastName,
+		"email": req.Email,
+		"password": req.Password,
+		"role": "rec",
 		"companyId": companyID.Hex(),
 	}
 	err = cc.companyService.AddRecruiterToCompany(companyID, recruiter)
