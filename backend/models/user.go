@@ -26,7 +26,7 @@ type User struct {
 	Skills         []string             `bson:"skills,omitempty"`
 	Notifications  []Notification       `bson:"notifications,omitempty"`
 	// --- TPO-specific fields ---
-	Qualifications []string `bson:"qualifications,omitempty"`
+	Qualifications []Qualification `bson:"qualifications,omitempty" json:"qualifications,omitempty"`
 	// --- Recruiter-specific fields ---
 	CompanyID *primitive.ObjectID `bson:"companyId,omitempty"`
 }
@@ -36,4 +36,10 @@ type Notification struct {
 	Message   string             `bson:"message" json:"message"`
 	IsRead    bool               `bson:"isRead" json:"isRead"`
 	CreatedAt time.Time          `bson:"createdAt" json:"createdAt"`
+}
+
+// Qualification represents a title/description pair for TPO qualifications.
+type Qualification struct {
+	Title       string `bson:"title" json:"title"`
+	Description string `bson:"description" json:"description"`
 }

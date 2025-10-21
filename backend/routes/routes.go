@@ -25,6 +25,12 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 	jobController := controllers.NewJobController(db)
 	// notifController := controllers.NewNotificationController(db)
 
+	// Admin controller for college-wide actions
+	adminController := controllers.NewAdminController(db)
+
+	// Company controller for company-related actions
+	companyController := controllers.NewCompanyController(db)
+
 	api := router.Group("/api/v1")
 	{
 		//public routes
@@ -46,6 +52,7 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		tpoRoutes := api.Group("/tpo")
 		tpoRoutes.Use(middleware.AuthMiddleware("tpo"))
 		{
+			tpoRoutes.GET("/companies", companyController.GetAllCompanies)
 			// Original quick actions
 			tpoRoutes.POST("/drives", dashboardController.CreateDrive)
 			tpoRoutes.POST("/reports", dashboardController.GenerateReport)
@@ -99,6 +106,29 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			protected.GET("/profile/:role", authController.GetProfileByRole)
 			protected.GET("/dashboard/:role", dashboardController.GetDashboardByRole)
 			protected.PUT("/profile/:role", dashboardController.UpdateSkills)
+		}
+
+		// Admin-only routes
+		adminRoutes := api.Group("/admin")
+		adminRoutes.Use(middleware.AuthMiddleware("admin"))
+		{
+			// Add company with recruiters
+			adminRoutes.POST("/company", companyController.AddCompanyWithRecruiters)
+			// Add recruiter to existing company
+			adminRoutes.POST("/company/:id/recruiter", companyController.AddRecruiterToCompany)
+			// Add a single student
+			adminRoutes.POST("/students", adminController.AddStudent)
+			// Add batch of students via CSV (Cloudinary link)
+			adminRoutes.POST("/students/upload-csv", adminController.AddStudentsBatch)
+			// College-wide announcement (notification to all students/TPOs)
+			adminRoutes.POST("/announcements", adminController.SendAnnouncement)
+			// College-wide analytics endpoints
+			adminRoutes.GET("/analytics/placements", adminController.GetPlacementStats)
+			adminRoutes.GET("/analytics/companies", adminController.GetCompanyAnalytics)
+			// Create job drive
+			adminRoutes.POST("/drives", adminController.CreateJobDrive)
+			// Export analytics report as PDF
+			adminRoutes.GET("/reports/export", adminController.ExportReport)
 		}
 
 	}
