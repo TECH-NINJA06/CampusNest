@@ -4,10 +4,12 @@ import 'package:frontend/notifications.dart';
 import 'package:frontend/screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import '../screens/editProf_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -319,7 +321,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+// --- UPDATED WIDGET to display a list of resumes ---
   Widget _resumeSection() {
+    final List<dynamic> resumes = profileData?['resumes'] as List? ?? [];
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -329,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           BoxShadow(
             color: darkColor.withOpacity(0.1),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -339,7 +344,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(8),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -348,104 +353,141 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(width: 12),
               Text(
-                'Resume',
+                'My Resumes',
                 style: GoogleFonts.montserrat(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
                   color: darkColor,
                 ),
               ),
-              Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Active',
-                  style: GoogleFonts.montserrat(
-                    color: Colors.green,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: grayColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: grayColor.withOpacity(0.3)),
+          const Divider(height: 24),
+          
+          // Dynamically create a list of resume tiles
+          if (resumes.isEmpty)
+            const Center(child: Text("No resumes uploaded yet."))
+          else
+            Column(
+              children: resumes.map((resume) => _buildResumeTile(resume)).toList(),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.picture_as_pdf, color: Colors.red, size: 32),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${profileData?['resumeLink'] ?? 'Loading...'}',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: darkColor,
-                        ),
-                      ),
-                      Text(
-                        'Uploaded 2 days ago • 247 KB',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 12,
-                          color: grayColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuButton(
-                  icon: Icon(Icons.more_vert, color: grayColor),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(child: Text('View'), value: 'view'),
-                    PopupMenuItem(child: Text('Download'), value: 'download'),
-                    PopupMenuItem(child: Text('Delete'), value: 'delete'),
-                  ],
-                ),
-              ],
-            ),
-          ),
+
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () async {
-                await Navigator.push(
+                // Your navigation and refresh logic is correct
+                final result = await Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => ResumeParserPage(),
-                  ),
+                  MaterialPageRoute(builder: (context) => ResumeParserPage()),
                 );
-                fetchProfile();
+                if (result == true) {
+                  fetchProfile();
+                }
               },
               icon: const Icon(Icons.upload_file),
               label: const Text('Upload New Resume'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: lightColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  // --- NEW HELPER WIDGET for a single resume tile ---
+  Widget _buildResumeTile(Map<String, dynamic> resume) {
+    final fileUrl = resume['fileURL'] ?? '';
+    final uploadedAt = DateTime.tryParse(resume['uploadedAt'] ?? '');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: InkWell(
+        onTap: () async {
+          if (fileUrl.isNotEmpty) {
+            final uri = Uri.parse(fileUrl);
+            if (await canLaunchUrl(uri)) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text("Could not open the resume link."), backgroundColor: Colors.red),
+              );
+            }
+          }
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: grayColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: grayColor.withOpacity(0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.picture_as_pdf, color: Colors.red, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _getFilenameFromUrl(fileUrl),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: darkColor,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (uploadedAt != null)
+                      Text(
+                        'Uploaded ${_formatTimeAgo(uploadedAt)}',
+                        style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.open_in_new_rounded, color: grayColor, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- NEW HELPER FUNCTIONS for formatting ---
+  String _getFilenameFromUrl(String url) {
+    try {
+      return Uri.decodeComponent(url.split('/').last.split('?').first);
+    } catch (e) {
+      return 'resume.pdf';
+    }
+  }
+
+  String _formatTimeAgo(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+
+    if (difference.inDays > 7) {
+      return DateFormat('d MMM yyyy').format(date);
+    } else if (difference.inDays > 1) {
+      return '${difference.inDays} days ago';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours} hours ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes} minutes ago';
+    } else {
+      return 'Just now';
+    }
   }
 
   Widget _skillsSection() {
@@ -810,14 +852,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       print('Data: $data');
 
       setState(() {
-        profileData = {
-          "firstName": data["firstName"] ?? "John",
-          "lastName": data["lastName"] ?? "Doe",
-          "email": data["email"] ?? "johndoe@example.com",
-          "cgpa": data["cgpa"] ?? 8.0,
-          "skills": data["skills"] ?? ["Flutter", "Go"],
-          "resumeLink": data["resumeLink"] ?? "https://placeholder/resume.pdf",
-        };
+        profileData = data;
         isLoading = false;
       });
     } else {
