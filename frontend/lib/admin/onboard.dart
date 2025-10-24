@@ -203,7 +203,6 @@ class _OnboardCompanyPageState extends State<OnboardCompanyPage> {
     );
   }
 
-  // --- Helper Widgets ---
 
   Widget _buildHeader() {
     return SafeArea(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:frontend/custom_pallete.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,11 +15,14 @@ class TpoAnalyticsScreen extends StatefulWidget {
 }
 
 class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTickerProviderStateMixin {
+  // --- Theme ---
   final Color primaryColor = const Color(0xFF5D9493);
+  final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
 
+  // --- State ---
   bool _isLoading = true;
   Map<String, dynamic> _analyticsData = {};
   late AnimationController _animationController;
@@ -27,14 +31,8 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    );
+    _animationController = AnimationController(duration: const Duration(milliseconds: 800), vsync: this);
+    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
     _fetchAnalytics();
   }
 
@@ -43,7 +41,8 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
     _animationController.dispose();
     super.dispose();
   }
-
+  
+  // --- API Logic ---
   Future<String> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
@@ -55,7 +54,6 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
       if (mounted) setState(() => _isLoading = false);
       return;
     }
-
     final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/tpo/analytics');
     try {
       final response = await http.get(url, headers: {'Authorization': 'Bearer $token'});
@@ -68,24 +66,26 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
       } else {
         if (mounted) setState(() => _isLoading = false);
       }
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
-    }
+  } catch (e) {
+    if (mounted) setState(() => _isLoading = false);
   }
+}
 
- @override
-  Widget build(BuildContext context) {
+@override
+Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent, 
-      body: SafeArea(
-        child: _isLoading
-            ? _buildLoadingState()
-            : _analyticsData.isEmpty
-                ? _buildEmptyState()
-                : FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: _buildAnalyticsContent(),
-                  ),
+      backgroundColor: Colors.transparent,
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: _isLoading
+                ? _buildLoadingState()
+                : _analyticsData.isEmpty
+                    ? _buildEmptyState()
+                    : FadeTransition(opacity: _fadeAnimation, child: _buildAnalyticsContent()),
+          ),
+        ],
       ),
     );
   }
@@ -160,11 +160,13 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
       child: Column(
         children: [
-          _buildHeader(),
-          const SizedBox(height: 16),
-          _buildDepartmentPlacementChart(),
+          _buildKeyMetrics(),
           const SizedBox(height: 20),
-          _buildGenderAndMetrics(),
+          _buildApplicationSuccessChart(),
+          const SizedBox(height: 20),
+          _buildStudentShareChart(),
+          const SizedBox(height: 20),
+          _buildBatchTrendsChart(),
           const SizedBox(height: 20),
           _buildTopSkillsChart(),
         ],
@@ -397,66 +399,138 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
   }
 
   Widget _buildKeyMetrics() {
-    return Container(
-      // REMOVED: Fixed height: 248 to prevent vertical overflow
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primaryColor, darkColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    final jobDrives = _analyticsData['jobDrives']?[0]?['jobDrives'] ?? 0;
+    final departments = _analyticsData['departments'] as List? ?? [];
+    final totalStudents = departments.fold<int>(0, (sum, dept) => sum + ((dept['total'] ?? 0) as int));
+    final placedStudents = departments.fold<int>(0, (sum, dept) => sum + ((dept['placed'] ?? 0) as int));
+    final placementRate = totalStudents > 0 ? (placedStudents / totalStudents * 100) : 0.0;
+    final totalApplications = (_analyticsData['applicationSuccess'] as List? ?? []).fold<int>(0, (sum, item) => sum + ((item['applications'] ?? 0) as int));
+
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      children: [
+        _StatCard(title: 'Job Drives', value: jobDrives.toString(), icon: Icons.work_outline, color: primaryColor),
+        _StatCard(title: 'Applications', value: totalApplications.toString(), icon: Icons.description_outlined, color: Colors.orange),
+        _StatCard(title: 'Placed', value: placedStudents.toString(), icon: Icons.check_circle_outline, color: Colors.green),
+        _StatCard(title: 'Placement %', value: '${placementRate.toStringAsFixed(1)}%', icon: Icons.trending_up, color: Colors.deepPurple),
+      ],
+    );
+  }
+
+  Widget _buildApplicationSuccessChart() {
+    final List<dynamic> data = _analyticsData['applicationSuccess'] ?? [];
+    return _buildChartCard(
+      title: "Applications vs. Placed by Department",
+      icon: Icons.bar_chart_rounded,
+      chart: BarChart(
+        BarChartData(
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipColor: (_) => darkColor,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                String title = rod.rodStackItems.first.color == primaryColor ? 'Applied' : 'Placed';
+                return BarTooltipItem(
+                  '${data[groupIndex]['_id'] ?? 'N/A'}\n',
+                  GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.bold),
+                  children: [TextSpan(text: '$title: ${rod.toY.toInt()}', style: GoogleFonts.montserrat(color: rod.rodStackItems.first.color))],
+                );
+              },
+            ),
+          ),
+          alignment: BarChartAlignment.spaceAround,
+          barGroups: data.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final applications = (item['applications'] ?? 0).toDouble();
+            final placed = (item['placed'] ?? 0).toDouble();
+            return BarChartGroupData(x: index, barRods: [
+              BarChartRodData(toY: applications, color: primaryColor, width: 15, borderRadius: BorderRadius.circular(4)),
+              BarChartRodData(toY: placed, color: Colors.green, width: 15, borderRadius: BorderRadius.circular(4)),
+            ]);
+          }).toList(),
+          titlesData: FlTitlesData(
+            bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (value, meta) {
+              String name = data[value.toInt()]['_id'] ?? 'N/A';
+              if (name.toLowerCase().contains('comp')) name = 'CS';
+              if (name.toLowerCase().contains('info')) name = 'IT';
+              if (name.toLowerCase().contains('elec')) name = 'ETC';
+              return SideTitleWidget(axisSide: meta.axisSide, child: Text(name, style: GoogleFonts.montserrat(fontSize: 11, fontWeight: FontWeight.w600, color: darkColor)));
+            }, reservedSize: 32)),
+            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40, getTitlesWidget: (v, m) => Text(v.toInt().toString()))),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          ),
+          borderData: FlBorderData(show: false),
+          gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: 5, getDrawingHorizontalLine: (v) => FlLine(color: grayColor.withOpacity(0.15))),
         ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: primaryColor.withOpacity(0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          )
-        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.insights_rounded, color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                "Key Metrics",
-                style: GoogleFonts.montserrat(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ],
+    );
+  }
+  
+  Widget _buildStudentShareChart() {
+    final List<dynamic> departments = _analyticsData['departments'] ?? [];
+    return _buildChartCard(
+      title: "Student Distribution by Department",
+      icon: Icons.pie_chart_outline_rounded,
+      chart: PieChart(
+        PieChartData(
+          sections: departments.asMap().entries.map((entry) {
+            final index = entry.key;
+            final dept = entry.value;
+            // Cycle through a few colors
+            final color = [primaryColor, secondaryColor, Colors.orange, Colors.deepPurple][index % 4];
+            return PieChartSectionData(
+              color: color,
+              value: (dept['total'] ?? 0).toDouble(),
+              title: '${dept['total']}',
+              radius: 80,
+              titleStyle: GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.bold),
+            );
+          }).toList(),
+          sectionsSpace: 2,
+          centerSpaceRadius: 40,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBatchTrendsChart() {
+    final List<dynamic> batchTrends = _analyticsData['batchTrends'] ?? [];
+    return _buildChartCard(
+      title: "Placement Trend by Batch",
+      icon: Icons.timeline_rounded,
+      chart: LineChart(
+        LineChartData(
+          lineBarsData: [
+            LineChartBarData(
+              spots: batchTrends.asMap().entries.map((entry) {
+                final index = entry.key;
+                final trend = entry.value;
+                final rate = (trend['total'] ?? 0) > 0 ? ((trend['placed'] ?? 0) / (trend['total']) * 100) : 0.0;
+                return FlSpot(index.toDouble(), rate);
+              }).toList(),
+              isCurved: true,
+              color: primaryColor,
+              barWidth: 4,
+              isStrokeCapRound: true,
+              belowBarData: BarAreaData(show: true, color: primaryColor.withOpacity(0.2)),
+            ),
+          ],
+          titlesData: FlTitlesData(
+             bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (value, meta) {
+               return Text(batchTrends[value.toInt()]['_id']?.toString() ?? '', style: GoogleFonts.montserrat(fontSize: 11));
+             }, reservedSize: 30)),
+             leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40, getTitlesWidget: (v,m) => Text('${v.toInt()}%'))),
+             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          const SizedBox(height: 20), // Added for spacing
-          _metricTile(
-            value: (_analyticsData['jobDrives']?[0]?['jobDrives'] ?? 0).toString(),
-            label: 'Total Job Drives',
-            icon: Icons.work_rounded,
-          ),
-          Container(
-            height: 1,
-            margin: const EdgeInsets.symmetric(vertical: 16), // Added for spacing
-            color: Colors.white.withOpacity(0.2),
-          ),
-          _metricTile(
-            value: (_analyticsData['placementTimeline']?['averageDaysToPlacement'] ?? 'N/A').toString(),
-            label: 'Avg. Days to Placement',
-            icon: Icons.timer_rounded,
-          ),
-        ],
+          gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (v) => FlLine(color: grayColor.withOpacity(0.15))),
+          borderData: FlBorderData(show: false),
+        ),
       ),
     );
   }
@@ -589,6 +663,33 @@ class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTick
               swapAnimationDuration: const Duration(milliseconds: 600),
               swapAnimationCurve: Curves.easeInOutCubic,
             ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String title; final String value; final IconData icon; final Color color;
+  const _StatCard({required this.title, required this.value, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          Text(value, style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF21464E))),
+          const SizedBox(height: 4),
+          Text(title, textAlign: TextAlign.center, style: GoogleFonts.montserrat(fontSize: 10, color: const Color(0xFFA1B5B7), height: 1.2)),
+        ],
+      ),
     );
   }
 }

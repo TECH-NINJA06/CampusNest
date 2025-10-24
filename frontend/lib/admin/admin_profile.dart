@@ -46,8 +46,6 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
       if (mounted) setState(() => _isLoading = false);
       return;
     }
-    
-    // Using the /admin/dashboard endpoint as it provides both user and summary
     final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/admin/dashboard'); 
     try {
       final response = await http.get(

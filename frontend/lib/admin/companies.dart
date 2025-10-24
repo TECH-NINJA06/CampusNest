@@ -76,8 +76,6 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
         builder: (context) => OnboardCompanyPage(companyId: companyId),
       ),
     );
-
-    // If we get a 'true' result back, refresh the company list
     if (result == true) {
       _fetchCompanies();
     }
