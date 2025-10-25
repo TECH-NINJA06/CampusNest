@@ -21,6 +21,7 @@ type ParsedResume struct {
 type Resume struct {
 	ID         primitive.ObjectID `bson:"_id,omitempty" json:"id,omitempty"`
 	StudentID  primitive.ObjectID `bson:"student_id" json:"student_id"`
+	ResumeName string             `bson:"resume_name,omitempty" json:"resume_name,omitempty"`
 	FileURL    string             `bson:"file_url" json:"file_url"`
 	OCRText    string             `bson:"ocr_text,omitempty" json:"ocr_text,omitempty"`
 	ParsedData ParsedResume       `bson:"parsed_data" json:"parsed_data"`
