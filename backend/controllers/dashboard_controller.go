@@ -165,9 +165,33 @@ func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
 		}
 	}
 
+	// Fetch all job IDs the student has already applied to
+	appliedJobsCursor, err := dc.ApplicationCollection.Find(ctx, bson.M{"student_id": studentID}, options.Find().SetProjection(bson.M{"job_id": 1}))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applied jobs"})
+		return
+	}
+	var appliedJobs []struct {
+		JobID primitive.ObjectID `bson:"job_id"`
+	}
+	if err = appliedJobsCursor.All(ctx, &appliedJobs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode applied jobs"})
+		return
+	}
+
+	// Extract job IDs into a slice
+	appliedJobIDs := make([]primitive.ObjectID, len(appliedJobs))
+	for i, app := range appliedJobs {
+		appliedJobIDs[i] = app.JobID
+	}
+
 	recFilter := bson.M{"status": "open"}
+	// Exclude jobs the student has already applied to
+	if len(appliedJobIDs) > 0 {
+		recFilter["_id"] = bson.M{"$nin": appliedJobIDs}
+	}
 	if user.Department != nil {
-		recFilter["eligibility.course"] = *user.Department
+		recFilter["eligibility.course"] = bson.M{"$in": []string{*user.Department}}
 	}
 	if len(skills) > 0 {
 		recFilter["eligibility.skills"] = bson.M{"$in": skills}
