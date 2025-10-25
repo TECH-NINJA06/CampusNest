@@ -700,10 +700,10 @@ class _JobDetailsPageState extends State<JobDetailsPage>
   String _formatEligibility(Map<String, dynamic>? eligibility) {
     if (eligibility == null) return 'No requirements specified.';
     return '''
-Min CGPA: ${eligibility['MinCGPA'] ?? '-'}
-Course: ${(eligibility['Course'] as List?)?.join(', ') ?? '-'}
-Max Backlogs: ${eligibility['MaxBacklogs'] ?? '-'}
-Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['GraduationYear']}
+Min CGPA: ${eligibility['min_cgpa'] ?? '-'}
+Course: ${(eligibility['course'] as List?)?.join(', ') ?? '-'}
+Max Backlogs: ${eligibility['max_backlogs'] ?? '-'}
+Graduation Year: ${eligibility['graduation_year'] == 0 ? '-' : eligibility['graduation_year']}
 ''';
   }
 
@@ -740,20 +740,20 @@ Graduation Year: ${eligibility['GraduationYear'] == 0 ? '-' : eligibility['Gradu
 
         setState(() {
           jobDetails = {
-            'ID': data['ID'],
-            'title': data['Position'],
-            'company': data['CompanyName']?['Name'] ?? '',
-            'location': data['Location'] ?? 'Not specified',
-            'salary': data['SalaryRange'].isEmpty
+            'ID': data['id'],
+            'title': data['position'],
+            'company': data['company_name']?['name'] ?? '',
+            'location': data['location'] ?? 'Not specified',
+            'salary': data['salary_range'].isEmpty
                 ? '₹Not specified'
-                : data['SalaryRange'],
-            'deadline': data['ApplicationDeadline'] ?? 'Not specified',
-            'description': data['Description']?.isEmpty ?? true
+                : data['salary_range'],
+            'deadline': data['application_deadline'] ?? 'Not specified',
+            'description': data['description']?.isEmpty ?? true
                 ? 'No description available.'
-                : data['Description'],
-            'requirements': _formatEligibility(data['Eligibility']),
-            'skills': data['Eligibility']?['Skills'] ?? [],
-            'openings': data['Openings'] ?? 0,
+                : data['description'],
+            'requirements': _formatEligibility(data['eligibility']),
+            'skills': data['eligibility']?['skills'] ?? [],
+            'openings': data['openings'] ?? 10,
             'type': 'Full-time',
           };
           isLoading = false;

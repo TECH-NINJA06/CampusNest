@@ -57,7 +57,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
         filteredJobs = jobsData.where((job) {
           final position = job['Position']?.toString().toLowerCase() ?? '';
           final company = job['CompanyName']?['Name']?.toString().toLowerCase() ?? '';
-          final location = job['Location']?.toString().toLowerCase() ?? '';
+          final location = job['location']?.toString().toLowerCase() ?? '';
           return position.contains(search) || company.contains(search) || location.contains(search);
         }).toList();
       }
@@ -178,7 +178,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   
   Widget _buildJobCard(Map<String, dynamic> job) {
     // ... no changes needed
-    final deadline = DateTime.tryParse(job['ApplicationDeadline'] ?? '');
+    final deadline = DateTime.tryParse(job['application_deadline'] ?? '');
     final daysLeft = deadline?.difference(DateTime.now()).inDays ?? -1;
     final isUrgent = daysLeft <= 7 && daysLeft >= 0;
 
@@ -199,16 +199,16 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
               decoration: BoxDecoration(color: primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
               child: Center(
                 child: Text(
-                  _getCompanyInitial(job['CompanyName']?['Name'] ?? 'C'),
+                  _getCompanyInitial(job['company_name']?['name'] ?? 'C'),
                   style: GoogleFonts.montserrat(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
                 ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(job['Position'] ?? 'Job Title', style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold, color: darkColor)),
+              Text(job['position'] ?? 'Job Title', style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold, color: darkColor)),
               const SizedBox(height: 4),
-              Text(job['CompanyName']?['Name'] ?? 'Company Name', style: GoogleFonts.montserrat(fontSize: 14, color: grayColor, fontWeight: FontWeight.w500)),
+              Text(job['company_name']?['name'] ?? 'Company Name', style: GoogleFonts.montserrat(fontSize: 14, color: grayColor, fontWeight: FontWeight.w500)),
             ])),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -232,24 +232,24 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
           Row(children: [
             Icon(Icons.location_on_outlined, size: 16, color: grayColor),
             const SizedBox(width: 6),
-            Text(job['Location'] ?? 'Location', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
+            Text(job['location'] ?? 'Location', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
             const Spacer(),
             Icon(Icons.school_outlined, size: 16, color: grayColor),
             const SizedBox(width: 6),
-            Text('CGPA: ${job['Eligibility']?['MinCGPA']?.toString() ?? 'N/A'}', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
+            Text('CGPA: ${job['eligibility']?['min_cgpa']?.toString() ?? 'N/A'}', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
           ]),
           const SizedBox(height: 12),
           Row(children: [
             Icon(Icons.attach_money, size: 16, color: grayColor),
             const SizedBox(width: 6),
-            Text(job['SalaryRange']?.toString() ?? 'N/A', style: GoogleFonts.montserrat(fontSize: 13, fontWeight: FontWeight.w600, color: primaryColor)),
+            Text(job['salary_range']?.toString() ?? 'N/A', style: GoogleFonts.montserrat(fontSize: 13, fontWeight: FontWeight.w600, color: primaryColor)),
             const Spacer(),
-            Text('Posted ${_getTimeAgo(job['CreatedAt'])}', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
+            Text('Posted ${_getTimeAgo(job['created_at'])}', style: GoogleFonts.montserrat(fontSize: 13, color: grayColor)),
           ]),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: OutlinedButton(
-              onPressed: () => _toggleBookmark(job['ID']),
+              onPressed: () => _toggleBookmark(job['id']),
               style: OutlinedButton.styleFrom(foregroundColor: primaryColor, side: BorderSide(color: primaryColor), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(job['isBookmarked'] == true ? Icons.bookmark : Icons.bookmark_border, size: 18),
@@ -260,7 +260,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
             const SizedBox(width: 12),
             Expanded(child: ElevatedButton(
               onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => JobDetailsPage(jobId: job['ID'])));
+                Navigator.push(context, MaterialPageRoute(builder: (context) => JobDetailsPage(jobId: job['id'])));
               },
               style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: lightColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
               child: Text('View Details', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600)),
@@ -299,7 +299,6 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
     ]));
   }
 
-  // --- Utility and Data Functions (Unchanged) ---
   String _getCompanyInitial(String companyName) => companyName.isNotEmpty ? companyName[0].toUpperCase() : 'C';
   String _getTimeAgo(String? dateStr) {
     if (dateStr == null) return 'recently';
@@ -314,7 +313,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   }
   void _toggleBookmark(dynamic jobId) {
     setState(() {
-      for (var job in jobsData) { if (job['ID'] == jobId) { job['isBookmarked'] = !(job['isBookmarked'] ?? false); break; }}
+      for (var job in jobsData) { if (job['id'] == jobId) { job['isBookmarked'] = !(job['isBookmarked'] ?? false); break; }}
       filterJobs();
     });
     //_saveBookmarkStatus(jobId);
@@ -333,7 +332,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
       final response = await http.get(url, headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'});
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        print(data);
+        print("Jobs: $data");
         setState(() { jobsData = data ?? []; isLoading = false; });
         filterJobs();
         _animationController.forward(from: 0.0);
