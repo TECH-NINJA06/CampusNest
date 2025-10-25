@@ -72,10 +72,7 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 	// --- 1. Build a Dynamic Filter from URL Query Parameters ---
 	filter := bson.M{"status": "open"} // Base filter: only show open jobs.
 
-	// Exclude jobs the student has already applied to
-	if len(appliedJobIDs) > 0 {
-		filter["_id"] = bson.M{"$nin": appliedJobIDs}
-	}
+	// Note: We no longer exclude applied jobs here - we'll mark them in the response instead
 
 	// A. Handle the "Show only eligible" toggle
 	eligibleOnly, _ := strconv.ParseBool(c.Query("eligibleOnly"))
@@ -124,8 +121,24 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 		return
 	}
 
-	// --- 3. Return the Result ---
-	c.JSON(http.StatusOK, jobs)
+	// --- 3. Mark which jobs the student has applied to ---
+	appliedJobsMap := make(map[primitive.ObjectID]bool)
+	for _, jobID := range appliedJobIDs {
+		appliedJobsMap[jobID] = true
+	}
+
+	// Build response with applied status
+	var jobsWithStatus []gin.H
+	for _, job := range jobs {
+		hasApplied := appliedJobsMap[job.ID]
+		jobsWithStatus = append(jobsWithStatus, gin.H{
+			"job":         job,
+			"has_applied": hasApplied,
+		})
+	}
+
+	// --- 4. Return the Result ---
+	c.JSON(http.StatusOK, jobsWithStatus)
 }
 func (jc *JobController) GetJobById(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
