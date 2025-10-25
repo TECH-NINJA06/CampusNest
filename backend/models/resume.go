@@ -2,6 +2,7 @@ package models
 
 import (
 	"time"
+
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -13,9 +14,9 @@ type Education struct {
 }
 
 type ParsedResume struct {
-	Contact    string       `bson:"contact,omitempty" json:"contact,omitempty"`
-	Education  []Education  `bson:"education,omitempty" json:"education,omitempty"`
-	Skills     []string     `bson:"skills,omitempty" json:"skills,omitempty"`
+	Contact   string      `bson:"contact,omitempty" json:"contact,omitempty"`
+	Education []Education `bson:"education,omitempty" json:"education,omitempty"`
+	Skills    []string    `bson:"skills,omitempty" json:"skills,omitempty"`
 }
 
 type Resume struct {
