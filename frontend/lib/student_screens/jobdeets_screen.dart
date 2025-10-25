@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/student_screens/application_preview.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -66,19 +67,6 @@ class _JobDetailsPageState extends State<JobDetailsPage>
                   ? _buildErrorState()
                   : Column(
                       children: [
-                        // Notch
-                        Container(
-                          width: 150,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.only(
-                              bottomLeft: Radius.circular(20),
-                              bottomRight: Radius.circular(20),
-                            ),
-                          ),
-                        ),
-                        // Header
                         _buildHeader(),
                         // Content
                         Expanded(
@@ -547,7 +535,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: isApplying ? null : _applyForJob,
+            onPressed: isApplying ? null : _navigateToApplyPage,
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
@@ -772,6 +760,17 @@ Graduation Year: ${eligibility['graduation_year'] == 0 ? '-' : eligibility['grad
       });
     }
   }
+
+  void _navigateToApplyPage() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => ApplicationPreviewPage(
+        jobId: jobDetails!['ID'], // Just pass the ID
+      ),
+    ),
+  );
+}
 
   Future<void> _applyForJob() async {
     setState(() {

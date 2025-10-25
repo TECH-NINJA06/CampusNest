@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/loader.dart';
 import 'package:frontend/notifications.dart';
 import 'package:frontend/student_screens/jobdeets_screen.dart';
 import 'package:frontend/student_screens/jobs_screen.dart';
@@ -25,8 +26,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   late Animation<Offset> _slideAnimation;
 
   final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
+  final Color lightTeal = const Color(0xFFEBFBFA);
+  final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
   Map<String, dynamic> dashboardData = {};
@@ -80,7 +82,14 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   @override
   Widget build(BuildContext context) {
     return isLoading
-        ? Center(child: CircularProgressIndicator())
+        ? Center(
+            child: CustomLoader(
+              primaryColor: primaryColor,
+              darkColor: darkColor,
+              lightColor: lightColor,
+              loadingText: "Fetching Profile...",
+            ),
+          )
         : Scaffold(
             extendBody: true,
             body: Stack(
@@ -135,23 +144,13 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [secondaryColor, grayColor, primaryColor],
+          colors: [lightTeal, primaryColor, darkColor],
+          stops: [0.0, 0.6, 1.0],
         ),
       ),
       child: SafeArea(
         child: Column(
           children: [
-            Container(
-              width: 150,
-              height: 30,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(20),
-                  bottomRight: Radius.circular(20),
-                ),
-              ),
-            ),
             CustomAppHeader(
               onProfileTap: () => setState(() => _selectedIndex = 3),
               onNotificationTap: () => Navigator.push(
