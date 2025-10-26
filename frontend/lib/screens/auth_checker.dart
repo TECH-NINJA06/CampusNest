@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/admin/admin_dash.dart';
+import 'package:frontend/admin/admin_profile.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/recruiter_screens/recruiter_dash.dart';
@@ -31,7 +32,7 @@ class _AuthCheckState extends State<AuthCheck> {
          if (role == 'admin') {
            Navigator.pushReplacement(
              context,
-             MaterialPageRoute(builder: (context) => AdminDashboardScreen()),
+             MaterialPageRoute(builder: (context) => AdminProfilePage()),
            );
          } else if (role == 'student') {
            Navigator.pushReplacement(
