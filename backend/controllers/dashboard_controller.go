@@ -80,12 +80,61 @@ func (dc *DashboardController) GetDashboardByRole(c *gin.Context) {
 		dc.getTpoDashboard(c)
 	case "rec":
 		dc.getRecruiterDashboard(c)
+	case "admin":
+		dc.getAdminDashboard(c)
 	default:
 		c.JSON(http.StatusForbidden, gin.H{"error": "Dashboard not available for this role"})
 	}
 }
 
 // --- Private Helper Functions for Each Role's Dashboard ---
+
+//getAdminDashboard fetches basic admin data and basic stats
+func (dc *DashboardController)getAdminDashboard(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	adminID, err := primitive.ObjectIDFromHex(userIDHex.(string))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Fetch admin user details
+	var admin models.User
+	err = dc.UserCollection.FindOne(ctx, bson.M{"_id": adminID}).Decode(&admin)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Admin not found"})
+		return
+	}
+
+	// Get quick stats for dashboard
+	totalStudents, _ := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student"})
+	totalCompanies, _ := dc.UserCollection.Database().Collection("companies").CountDocuments(ctx, bson.M{})
+	totalJobs, _ := dc.JobCollection.CountDocuments(ctx, bson.M{})
+	totalApplications, _ := dc.ApplicationCollection.CountDocuments(ctx, bson.M{})
+	placedStudents, _ := dc.UserCollection.CountDocuments(ctx, bson.M{"role": "student", "placedStatus": "Placed"})
+	activeJobs, _ := dc.JobCollection.CountDocuments(ctx, bson.M{"status": "open"})
+
+	c.JSON(http.StatusOK, gin.H{
+		"admin": gin.H{
+			"id":        admin.ID,
+			"firstName": admin.FirstName,
+			"lastName":  admin.LastName,
+			"email":     admin.Email,
+			"role":      admin.Role,
+		},
+		"stats": gin.H{
+			"totalStudents":      totalStudents,
+			"placedStudents":     placedStudents,
+			"totalCompanies":     totalCompanies,
+			"totalJobs":          totalJobs,
+			"activeJobs":         activeJobs,
+			"totalApplications":  totalApplications,
+		},
+	})
+}
 
 // getStudentDashboard fetches all data needed for the student homepage.
 func (dc *DashboardController) getStudentDashboard(c *gin.Context) {
