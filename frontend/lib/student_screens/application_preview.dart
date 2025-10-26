@@ -214,7 +214,7 @@ class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: Column(

@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart'; // Added import
 import '../screens/editProf_screen.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -27,11 +28,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     fetchProfile();
   }
 
-  static const Color primaryColor = Color(0xFF5D9493);
-  static const Color secondaryColor = Color(0xFF8CA1A4);
-  static const Color darkColor = Color(0xFF21464E);
-  static const Color lightColor = Color(0xFFF8F9F9);
-  static const Color grayColor = Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
   Map<String, dynamic>? profileData;
   bool isLoading = true;
 

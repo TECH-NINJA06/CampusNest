@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ApplicationDetailsScreen extends StatefulWidget {
   final String applicationId;
@@ -18,12 +19,11 @@ class ApplicationDetailsScreen extends StatefulWidget {
 
 class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
     with TickerProviderStateMixin {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
-    final Color lightTeal = const Color(0xFFEBFBFA);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   Map<String, dynamic>? applicationData;
   bool isLoading = true;
@@ -160,7 +160,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [lightTeal, primaryColor, darkColor],
+            colors: [primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
@@ -266,7 +266,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [primaryColor, darkColor],
+            colors: [primaryColor, grayColor.withOpacity(0.5)],
           ),
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
