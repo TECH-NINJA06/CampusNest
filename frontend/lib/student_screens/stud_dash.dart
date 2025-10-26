@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/loader.dart';
 import 'package:frontend/notifications.dart';
 import 'package:frontend/student_screens/jobdeets_screen.dart';
@@ -25,12 +26,12 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightTeal = const Color(0xFFEBFBFA);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
+
   Map<String, dynamic> dashboardData = {};
   bool isLoading = true;
   final List<Widget> _screens = [];
@@ -133,7 +134,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
       child: Icon(
         icon,
         size: 28,
-        color: _selectedIndex == index ? primaryColor : Colors.grey,
+        color: _selectedIndex == index ? darkColor : Colors.grey,
       ),
     );
   }
@@ -144,8 +145,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [lightTeal, primaryColor, darkColor],
-          stops: [0.0, 0.6, 1.0],
+          colors: [primaryColor.withOpacity(0.9), darkColor],
+          
         ),
       ),
       child: SafeArea(
@@ -194,7 +195,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [primaryColor, darkColor],
+              colors: [primaryColor, grayColor],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
@@ -214,7 +215,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: secondaryColor.withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -226,7 +227,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: secondaryColor.withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -239,7 +240,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                       Container(
                         padding: EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: darkColor.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
@@ -255,7 +256,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                           style: GoogleFonts.montserrat(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: lightColor,
+                            color: darkColor,
                           ),
                         ),
                       ),
@@ -266,7 +267,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
                     'Track your placement journey and discover new opportunities',
                     style: GoogleFonts.montserrat(
                       fontSize: 14,
-                      color: lightColor.withOpacity(0.9),
+                      color: darkColor.withOpacity(0.9),
                     ),
                   ),
                   SizedBox(height: 20),

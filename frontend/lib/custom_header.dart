@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class CustomAppHeader extends StatelessWidget {
   final VoidCallback? onProfileTap;
@@ -25,6 +26,7 @@ class CustomAppHeader extends StatelessWidget {
         children: [
           // Left side: Logo and App Name (unchanged)
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
                 width: 30,
@@ -40,12 +42,12 @@ class CustomAppHeader extends StatelessWidget {
                   fit: BoxFit.contain,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text(
                 'CAMPUSNEST',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                style: GoogleFonts.montserrat(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                   color: darkColor,
                 ),
               ),

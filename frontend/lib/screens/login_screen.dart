@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/admin/admin_dash.dart';
 import 'package:frontend/admin/admin_profile.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/toast.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/recruiter_screens/recruiter_dash.dart';
@@ -28,11 +29,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
   final String backendUrl = 'https://campusnest-backend-lkue.onrender.com/api/v1/auth/login';
 
-  static const Color backgroundGray = Color(0xFFA1B5B7);
-  static const Color lightBackground = Color(0xFFF8F9F9);
-  static const Color darkTeal = Color(0xFF21464E);
-  static const Color mediumTeal = Color(0xFF5D9493);
-  static const Color lightTeal = Color(0xFF8CA1A4);
+  static const Color backgroundGray = CustomPallete.grayColor;
+  static const Color lightBackground = CustomPallete.lightColor;
+  static const Color darkTeal = CustomPallete.darkColor;
+  static const Color mediumTeal = CustomPallete.primaryColor;
+  static const Color lightTeal = CustomPallete.secondaryColor;
 
   @override
   void initState() {
@@ -143,9 +144,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              lightTeal,
-              backgroundGray,
+              lightBackground,
               mediumTeal,
+              darkTeal,
             ],
           ),
         ),
@@ -340,12 +341,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               height: 56,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [mediumTeal, mediumTeal.withOpacity(0.8)],
+                                  colors: [darkTeal, darkTeal.withOpacity(0.8)],
                                 ),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: mediumTeal.withOpacity(0.4),
+                                    color: darkTeal.withOpacity(0.4),
                                     blurRadius: 16,
                                     offset: const Offset(0, 8),
                                   ),

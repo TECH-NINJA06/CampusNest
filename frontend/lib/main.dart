@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/admin/admin_dash.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
@@ -96,15 +97,27 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFA1B5B7),
-      body: Center(
-        child: FadeTransition(
-          opacity: _opacity,
-          child: Image.asset(
-            'assets/images/campusnest_logo.png',
-            width: 180,
-            height: 180,
-            fit: BoxFit.contain,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              CustomPallete.lightColor,
+              CustomPallete.primaryColor,
+              CustomPallete.darkColor,
+            ],
+          ),
+        ),
+        child: Center(
+          child: FadeTransition(
+            opacity: _opacity,
+            child: Image.asset(
+              'assets/images/campusnest_logo.png',
+              width: 180,
+              height: 180,
+              fit: BoxFit.contain,
+            ),
           ),
         ),
       ),
