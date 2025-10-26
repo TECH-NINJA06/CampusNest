@@ -17,9 +17,9 @@ import (
 )
 
 type AdminController struct {
-	adminService         services.AdminService
-	JobCollection        *mongo.Collection
-	CompanyCollection    *mongo.Collection
+	adminService          services.AdminService
+	JobCollection         *mongo.Collection
+	CompanyCollection     *mongo.Collection
 	ApplicationCollection *mongo.Collection
 }
 
@@ -487,9 +487,9 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 
 func NewAdminController(db *mongo.Database) *AdminController {
 	return &AdminController{
-		adminService:         services.NewAdminService(db),
-		JobCollection:        db.Collection("jobs"),
-		CompanyCollection:    db.Collection("companies"),
+		adminService:          services.NewAdminService(db),
+		JobCollection:         db.Collection("jobs"),
+		CompanyCollection:     db.Collection("companies"),
 		ApplicationCollection: db.Collection("applications"),
 	}
 }
