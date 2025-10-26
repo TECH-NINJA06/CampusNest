@@ -14,8 +14,6 @@ export async function uploadCsvAction(formData: FormData) {
     return { success: false, error: "Invalid file. Please upload a CSV." };
   }
 
-  // --- Step 1: Upload to Cloudinary ---
-  // We need to create new FormData for Cloudinary
   const cloudinaryFormData = new FormData();
   cloudinaryFormData.append("file", file);
   cloudinaryFormData.append(
@@ -39,7 +37,6 @@ export async function uploadCsvAction(formData: FormData) {
     const cloudinaryData = await cloudinaryRes.json();
     const csvFileUrl = cloudinaryData.secure_url;
 
-    // --- Step 2: Send the new URL to your backend ---
     const backendUrl = "https://campusnest-backend-lkue.onrender.com/api/v1/admin/students/upload-csv";
     
     const backendRes = await fetch(backendUrl, {
@@ -48,7 +45,7 @@ export async function uploadCsvAction(formData: FormData) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ csvUrl: csvFileUrl }), // Send the URL
+      body: JSON.stringify({ csvUrl: csvFileUrl }),
     });
 
     if (!backendRes.ok) {

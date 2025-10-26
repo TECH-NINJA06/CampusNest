@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import { UploadCloud, FileText, Loader2 } from "lucide-react";
-import { uploadCsvAction } from "./action"; // We will create this next
+import { uploadCsvAction } from "./action";
 
 export default function UploadCsvPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -105,7 +105,7 @@ export default function UploadCsvPage() {
             {isPending ? (
               <Loader2 className="animate-spin" size={24} />
             ) : (
-              <Upload size={24} />
+              <UploadCloud size={24} />
             )}
             {isPending ? "Uploading..." : "Upload and Process File"}
           </button>
