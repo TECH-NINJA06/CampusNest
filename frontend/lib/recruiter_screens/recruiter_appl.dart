@@ -99,7 +99,7 @@ class _RecruiterApplicationsScreenState
     });
     final token = await _getToken();
     final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives/$jobId',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives/$jobId',
     );
     try {
       final response = await http.get(
@@ -124,7 +124,7 @@ class _RecruiterApplicationsScreenState
 
     final token = await _getToken();
     final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives/$_selectedJobDriveId/students/status',
+      'https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives/$_selectedJobDriveId/students/status',
     );
 
     final List<Map<String, String>> payload = _selectedApplicantIds.map((id) {

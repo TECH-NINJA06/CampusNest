@@ -347,7 +347,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
           const SizedBox(height: 24),
           _infoRow(Icons.location_on_outlined, 'Location', _jobDriveData?['location'] ?? 'N/A'),
           _infoRow(Icons.attach_money_outlined, 'Salary Range', _jobDriveData?['salary_range'] ?? 'N/A'),
-          _infoRow(Icons.school_outlined, 'Minimum CGPA', '${_jobDriveData?['eligibility']?['MinCGPA'] ?? 'N/A'}'),
+          _infoRow(Icons.school_outlined, 'Minimum CGPA', '${_jobDriveData?['eligibility']?['min_cgpa'] ?? 'N/A'}'),
           _infoRow(
             Icons.event_outlined,
             'Application Deadline',

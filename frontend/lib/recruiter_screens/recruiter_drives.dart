@@ -99,23 +99,12 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [secondaryColor, grayColor, primaryColor],
+                colors: [Colors.white, primaryColor, darkColor],
               ),
             ),
             child: SafeArea(
               child: Column(
                 children: [
-                  Container(
-                    width: 150,
-                    height: 30,
-                    decoration: const BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(20),
-                        bottomRight: Radius.circular(20),
-                      ),
-                    ),
-                  ),
                   CustomAppHeader(
                     onProfileTap: () => setState(() => _selectedIndex = 4),
                     primaryColor: CustomPallete.primaryColor,

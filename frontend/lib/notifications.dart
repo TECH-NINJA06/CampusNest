@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/create_notifications.dart';
+import 'package:frontend/toast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -102,25 +103,14 @@ class _NotificationsPageState extends State<NotificationsPage>
     final role = await getRole();
     if (token.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Authentication error. Please log in again."),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppToast.error(context, 'Authentication token not found.');
       }
       return;
     }
     final url;
-    if (role == 'rec') {
-      url = Uri.parse(
-        'https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/notifications',
-      );
-    } else {
       url = Uri.parse(
         'https://campusnest-backend-lkue.onrender.com/api/v1/$role/notifications',
       );
-    }
     try {
       final response = await http.get(
         url,
@@ -145,21 +135,11 @@ class _NotificationsPageState extends State<NotificationsPage>
           _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         });
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to load notifications"),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppToast.error(context, 'Failed to load notifications.');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("An error occurred: $e"),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppToast.error(context, 'An error occurred: $e');
       }
     }
   }
@@ -174,6 +154,16 @@ class _NotificationsPageState extends State<NotificationsPage>
     }
   }
 
+  // List<NotificationItem> get _filteredNotifications {
+  //   if (_selectedFilter == 'All') {
+  //     return _notifications;
+  //   } else if (_selectedFilter == 'Unread') {
+  //     return _notifications.where((n) => !n.isRead).toList();
+  //   } else {
+  //     return _notifications.where((n) => n.isRead).toList();
+  //   }
+  // }
+
   int get _unreadCount => _notifications.where((n) => !n.isRead).length;
 
   @override
@@ -184,25 +174,12 @@ class _NotificationsPageState extends State<NotificationsPage>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [Colors.white, primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              // Notch
-              Container(
-                width: 150,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                ),
-              ),
-              // Header
               _buildHeader(),
               // Stats Cards
               if (!_isLoading) _buildStatsCards(),
@@ -281,12 +258,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                       notification.isRead = true;
                     }
                   });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('All marked as read'),
-                      backgroundColor: primaryColor,
-                    ),
-                  );
+                  AppToast.success(context, 'All notifications marked as read.');
                 },
               ),
             ),
