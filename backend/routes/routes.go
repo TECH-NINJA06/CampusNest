@@ -131,6 +131,12 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 			adminRoutes.GET("/analytics/companies", adminController.GetCompanyAnalytics)
 			// Create job drive
 			adminRoutes.POST("/drives", adminController.CreateJobDrive)
+			// Get all job drives
+			adminRoutes.GET("/drives", adminController.GetAllDrives)
+			// Get specific drive details
+			adminRoutes.GET("/drives/:driveId", adminController.GetDriveDetails)
+			// Get applications for a specific drive
+			adminRoutes.GET("/drives/:driveId/applications", adminController.GetDriveApplications)
 			// Export analytics report as PDF
 			adminRoutes.GET("/reports/export", adminController.ExportReport)
 		}
