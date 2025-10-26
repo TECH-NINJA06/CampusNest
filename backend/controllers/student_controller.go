@@ -118,7 +118,7 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 					if r, ok := resumeMap[rid]; ok {
 						resumesList = append(resumesList, gin.H{
 							"id":         r.ID,
-							"ResumeName": r.ResumeName,	
+							"ResumeName": r.ResumeName,
 							"fileURL":    r.FileURL,
 							"uploadedAt": r.UploadedAt,
 							"skills":     r.ParsedData.Skills,
