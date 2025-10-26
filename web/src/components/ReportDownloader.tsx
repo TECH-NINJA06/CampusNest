@@ -1,134 +1,133 @@
-// components/admin/ReportDownloader.tsx
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useTransition } from "react";
 import { Loader2, Download } from "lucide-react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { getReportData } from "@/app/admin/report/action"; // Import the Server Action
 
-// --- Main Component ---
 export default function ReportDownloader() {
   const [isPending, startTransition] = useTransition();
 
-  // --- 1. PDF Generation Logic ---
   const generatePdf = (data: any) => {
     const doc = new jsPDF();
     const today = new Date().toLocaleDateString();
+    
+    // Theme Colors
+    const primaryColor = [93, 148, 147]; // #5D9493
+    const darkColor = [33, 70, 78];     // #21464E
 
-    // Title
+    // --- Title ---
     doc.setFont("helvetica", "bold");
     doc.setFontSize(22);
+    doc.setTextColor(darkColor[0], darkColor[1], darkColor[2]);
     doc.text("CampusNest Placement Report", 105, 20, { align: "center" });
     doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
+    doc.setTextColor(100, 100, 100);
     doc.text(`Generated on: ${today}`, 105, 28, { align: "center" });
 
     // --- Summary Section ---
+    // USES: data.summary
+    const summary = data.summary || {};
     doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
+    doc.setTextColor(darkColor[0], darkColor[1], darkColor[2]);
     doc.text("Overall Summary", 14, 45);
     autoTable(doc, {
       startY: 50,
       theme: "striped",
-      headStyles: { fillColor: [93, 148, 147] }, // Your primaryColor
+      headStyles: { fillColor: primaryColor },
       body: [
-        ["Total Students", data.summary?.totalStudents || 0],
-        ["Placed Students", data.summary?.placedStudents || 0],
-        ["Unplaced Students", data.summary?.unplacedStudents || 0],
-        ["Placement Rate", `${(data.summary?.placementRate || 0).toFixed(2)}%`],
+        ["Total Students", summary.totalStudents || 0],
+        ["Placed Students", summary.placed || 0],
+        ["Unplaced Students", summary.unplaced || 0],
+        ["Placement Rate", `${(summary.placementRate || 0).toFixed(2)}%`],
       ],
     });
 
     // --- Department Stats Section ---
-    doc.addPage();
+    // USES: data.departmentSummary
+    const departmentSummary = data.departmentSummary || [];
+    const departmentPageY = (doc as any).lastAutoTable.finalY + 15;
     doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
-    doc.text("Placement by Department", 14, 20);
+    doc.text("Placement by Department", 14, departmentPageY);
     autoTable(doc, {
-      startY: 25,
+      startY: departmentPageY + 5,
       theme: "grid",
-      headStyles: { fillColor: [93, 148, 147] }, // Your primaryColor
-      head: [["Department", "Total", "Placed", "Unplaced", "Rate"]],
-      body: data.departments?.map((dept: any) => [
+      headStyles: { fillColor: primaryColor },
+      head: [["Department", "Total", "Placed", "Unplaced", "Rate (%)"]],
+      body: departmentSummary.map((dept: any) => [
         dept.department,
-        dept.total,
+        dept.totalStudents,
         dept.placed,
         dept.unplaced,
-        `${(dept.placementRate || 0).toFixed(2)}%`,
-      ]) || [],
+        (dept.placementRate || 0).toFixed(2),
+      ]),
     });
 
     // --- Top Hiring Companies Section ---
-    doc.addPage();
+    // USES: data.companyAnalytics.topByDrives
+    const topCompanies = data.companyAnalytics?.topByDrives || [];
+    const companyPageY = (doc as any).lastAutoTable.finalY + 15;
     doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
-    doc.text("Top Hiring Companies", 14, 20);
+    doc.text("Top Companies by Drives", 14, companyPageY);
     autoTable(doc, {
-      startY: 25,
+      startY: companyPageY + 5,
       theme: "grid",
-      headStyles: { fillColor: [93, 148, 147] },
-      head: [["Company", "Hires", "Avg. Salary"]],
-      body: data.topCompanies?.map((company: any) => [
-        company.name,
-        company.hires,
-        company.avgSalary || "N/A",
-      ]) || [],
+      headStyles: { fillColor: primaryColor },
+      head: [["Company", "Job Drives"]],
+      body: topCompanies.map((company: any) => [
+        company.companyName,
+        company.jobDriveCount,
+      ]),
     });
 
     // Save the PDF
-    doc.save(`CampusNest_Placement_Report_${today}.pdf`);
+    doc.save(`CampusNest_Placement_Report_${today.replace(/\//g, "-")}.pdf`);
   };
 
+  // --- Data Fetching & Button Click Handler ---
   const handleDownload = () => {
     startTransition(async () => {
       try {
-        const getTokenFromCookies = (): string | null => {
-          if (typeof document === "undefined") return null;
-          const match = document.cookie.match(/(?:^|;\s*)token=([^;]+)/);
-          return match ? decodeURIComponent(match[1]) : null;
-        };
+        const result = await getReportData(); // Calls the Server Action
 
-        const token =
-          (typeof window !== "undefined" && localStorage.getItem("token")) ||
-          getTokenFromCookies();
-
-        if (!token) {
-          throw new Error("No auth token found. Please sign in.");
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to get data");
         }
         
-        const res = await fetch(
-          "https://campusnest-backend-lkue.onrender.com/api/v1/admin/report/export",
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        if (!res.ok) {
-          throw new Error("Failed to fetch report data");
-        }
-        
-        const data = await res.json();
+        const data = result.data;
         console.log("Report data fetched:", data);
         
         generatePdf(data);
 
       } catch (error) {
         console.error(error);
-        alert("Failed to download report. Check console for details.");
+        if (error instanceof Error) {
+          alert(`Failed to download report: ${error.message}`);
+        } else {
+          alert("An unknown error occurred. Check console for details.");
+        }
       }
     });
   };
 
+  // --- Render Button ---
   return (
     <button
       onClick={handleDownload}
       disabled={isPending}
-      className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-sm text-lg font-bold text-white bg-primary hover:bg-dark focus:outline-none disabled:bg-gray transition-all"
+      className="w-full bg-[#5D9493] hover:bg-[#21464E] text-white font-semibold py-3 px-6 rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
     >
       {isPending ? (
-        <Loader2 className="animate-spin" size={24} />
+        <Loader2 className="animate-spin" size={20} />
       ) : (
-        <Download size={24} />
+        <Download size={20} />
       )}
-      {isPending ? "Generating..." : "Download PDF Report"}
+      {isPending ? "Generating..." : "Download Report"}
     </button>
   );
 }
