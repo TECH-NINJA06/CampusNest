@@ -116,6 +116,8 @@ func SetupRoutes(router *gin.Engine, client *mongo.Client) {
 		{
 			// Admin: list all students with filters (department, status, search)
 			adminRoutes.GET("/students", adminController.GetStudents)
+			// Get all companies
+			adminRoutes.GET("/companies", companyController.GetAllCompanies)
 			// Add company with recruiters
 			adminRoutes.POST("/company", companyController.AddCompanyWithRecruiters)
 			// Add recruiter to existing company
