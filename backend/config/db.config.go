@@ -18,7 +18,7 @@ func ConnectDB() (*mongo.Client, error) {
 		log.Fatal("MONGO_URI environment variable is not set")
 	}
 
-	fmt.Printf("Connecting to MongoDB at %s...\n", uri)
+	fmt.Printf("Connecting to MongoDB ...\n",)
 
 	// Set up client options with the Server API version and connection pooling
 	serverAPI := options.ServerAPI(options.ServerAPIVersion1)

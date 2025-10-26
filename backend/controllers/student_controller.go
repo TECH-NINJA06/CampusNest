@@ -118,7 +118,7 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 					if r, ok := resumeMap[rid]; ok {
 						resumesList = append(resumesList, gin.H{
 							"id":         r.ID,
-							"ResumeName": r.ResumeName,	
+							"ResumeName": r.ResumeName,
 							"fileURL":    r.FileURL,
 							"uploadedAt": r.UploadedAt,
 							"skills":     r.ParsedData.Skills,
@@ -244,10 +244,10 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 			{Key: "as", Value: "studentDetails"},
 		}}},
 		{{Key: "$unwind", Value: "$studentDetails"}},
-		// Stage 4: Join with resumes collection
+		// Stage 4: Join with resumes collection - fetch only the resume attached to THIS application
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "resumes"},
-			{Key: "localField", Value: "studentDetails.activeResumeId"},
+			{Key: "localField", Value: "resume_id"},
 			{Key: "foreignField", Value: "_id"},
 			{Key: "as", Value: "resumes"},
 		}}},
