@@ -6,7 +6,6 @@ from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
 import os
-import PyPDF2
 import io
 from models.resume_score import analyze_resume_with_ai
 
