@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ApplicationsScreen extends StatefulWidget {
   const ApplicationsScreen({super.key});
@@ -18,11 +19,11 @@ class ApplicationsScreen extends StatefulWidget {
 
 class _ApplicationsScreenState extends State<ApplicationsScreen>
     with TickerProviderStateMixin {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   List<dynamic> applications = [];
   List<dynamic> filteredApplications = [];
@@ -131,15 +132,15 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
   Color getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'applied':
-        return Colors.blue;
+        return const Color.fromARGB(255, 11, 132, 231);
       case 'shortlisted':
-        return Colors.orange;
+        return const Color.fromARGB(255, 228, 95, 13);
       case 'interviewed':
-        return Colors.purple;
+        return const Color.fromARGB(255, 171, 7, 200);
       case 'offered':
-        return Colors.green;
+        return const Color.fromARGB(255, 16, 151, 21);
       case 'rejected':
-        return Colors.red;
+        return const Color.fromARGB(255, 200, 18, 5);
       default:
         return grayColor;
     }
@@ -170,7 +171,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: SafeArea(
@@ -381,7 +382,11 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: lightColor,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [lightColor, grayColor.withOpacity(0.5)],
+        ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -436,7 +441,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                       application['companyName'] ?? 'Company Name',
                       style: GoogleFonts.montserrat(
                         fontSize: 14,
-                        color: grayColor,
+                        color: secondaryColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -449,8 +454,16 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
+                  color: statusColor.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 15,
+            offset: const Offset(0, 3),
+          ),
+                  ]
+                  
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -471,7 +484,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
             ],
           ),
           const SizedBox(height: 16),
-          Divider(color: grayColor.withOpacity(0.2)),
+          Divider(color: secondaryColor.withOpacity(0.2)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -479,7 +492,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               const SizedBox(width: 6),
               Text(
                 'Applied: ${application['appliedOn'] != null ? DateFormat('d MMM yyyy').format(DateTime.parse(application['appliedOn'])) : 'N/A'}',
-                style: GoogleFonts.montserrat(fontSize: 13, color: grayColor),
+                style: GoogleFonts.montserrat(fontSize: 13, color: secondaryColor),
               ),
             ],
           ),
@@ -499,8 +512,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryColor,
-                    side: BorderSide(color: primaryColor),
+                    foregroundColor: darkColor,
+                    side: BorderSide(color: darkColor),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

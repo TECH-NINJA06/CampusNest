@@ -457,7 +457,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [lightColor, grayColor.withOpacity(0.3)],
+          colors: [lightColor, grayColor.withOpacity(0.5)],
           
         ),
         
