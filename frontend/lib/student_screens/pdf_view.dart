@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+// import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 class PdfViewerPage extends StatelessWidget {
   final String url;
@@ -47,9 +47,9 @@ class PdfViewerPage extends StatelessWidget {
         ),
       ),
       // Use the network PDF viewer
-      body: SfPdfViewer.network(
-        url,
-      ),
+      // body: SfPdfViewer.network(
+      //   url,
+      // ),
     );
   }
 }
