@@ -7,7 +7,7 @@ from bson import ObjectId
 from datetime import datetime
 import os
 import io
-from models.resume_score import analyze_resume_with_ai
+from models.resume_score import analyze_resume_ats
 
 app = Flask(__name__)
 CORS(app)
