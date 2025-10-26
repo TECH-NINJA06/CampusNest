@@ -161,10 +161,7 @@ func (jc *JobController) GetJobById(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check application status"})
 		return
 	}
-	if count > 0 {
-		c.JSON(http.StatusConflict, gin.H{"error": "You have already applied to this job"})
-		return
-	}
+	hasApplied := count > 0
 
 	var job models.Job
 	if err := jc.JobCollection.FindOne(ctx, bson.M{"_id": jobID}).Decode(&job); err != nil {
@@ -172,7 +169,10 @@ func (jc *JobController) GetJobById(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, job)
+	c.JSON(http.StatusOK, gin.H{
+		"job":         job,
+		"has_applied": hasApplied,
+	})
 }
 func (jc *JobController) ApplyForJob(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
