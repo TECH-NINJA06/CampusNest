@@ -479,7 +479,23 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 	jobsCol := as.userCollection.Database().Collection("jobs")
 	companiesCol := as.userCollection.Database().Collection("companies")
 
-	pipelineHires := mongo.Pipeline{{{Key: "$match", Value: bson.M{"status": "selected"}}}, {{Key: "$lookup", Value: bson.M{"from": "jobs", "localField": "jobId", "foreignField": "_id", "as": "job"}}}, {{Key: "$unwind", Value: bson.M{"path": "$job", "preserveNullAndEmptyArrays": true}}}, {{Key: "$group", Value: bson.M{"_id": "$job.companyId", "hires": bson.M{"$sum": 1}}}}, {{Key: "$sort", Value: bson.M{"hires": -1}}}, {{Key: "$limit", Value: limit}}}
+	// Fixed pipeline for topByHires - using correct field path company_name.companyId
+	pipelineHires := mongo.Pipeline{
+		{{Key: "$match", Value: bson.M{"status": "selected"}}},
+		{{Key: "$lookup", Value: bson.M{
+			"from":         "jobs",
+			"localField":   "job_id",
+			"foreignField": "_id",
+			"as":           "job",
+		}}},
+		{{Key: "$unwind", Value: bson.M{"path": "$job", "preserveNullAndEmptyArrays": true}}},
+		{{Key: "$group", Value: bson.M{
+			"_id":   "$job.company_name.companyId",
+			"hires": bson.M{"$sum": 1},
+		}}},
+		{{Key: "$sort", Value: bson.M{"hires": -1}}},
+		{{Key: "$limit", Value: limit}},
+	}
 	curH, _ := appCol.Aggregate(ctx, pipelineHires)
 	var topByHires []map[string]interface{}
 	if curH != nil {
@@ -491,18 +507,32 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 			}
 			if err := curH.Decode(&r); err == nil {
 				compName := "Unknown"
+				var compID interface{} = nil
 				if r.ID != nil {
+					compID = r.ID
 					var comp bson.M
 					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil {
 						compName = fmt.Sprintf("%v", comp["name"])
 					}
 				}
-				topByHires = append(topByHires, map[string]interface{}{"companyId": r.ID, "companyName": compName, "hires": r.Hires})
+				topByHires = append(topByHires, map[string]interface{}{
+					"companyId":   compID,
+					"companyName": compName,
+					"hires":       r.Hires,
+				})
 			}
 		}
 	}
 
-	pipelineDrives := mongo.Pipeline{{{Key: "$group", Value: bson.M{"_id": "$companyId", "jobDriveCount": bson.M{"$sum": 1}}}}, {{Key: "$sort", Value: bson.M{"jobDriveCount": -1}}}, {{Key: "$limit", Value: limit}}}
+	// Fixed pipeline for topByDrives - using correct field path company_name.companyId
+	pipelineDrives := mongo.Pipeline{
+		{{Key: "$group", Value: bson.M{
+			"_id":           "$company_name.companyId",
+			"jobDriveCount": bson.M{"$sum": 1},
+		}}},
+		{{Key: "$sort", Value: bson.M{"jobDriveCount": -1}}},
+		{{Key: "$limit", Value: limit}},
+	}
 	curD, _ := jobsCol.Aggregate(ctx, pipelineDrives)
 	var topByDrives []map[string]interface{}
 	if curD != nil {
@@ -514,20 +544,33 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 			}
 			if err := curD.Decode(&r); err == nil {
 				compName := "Unknown"
+				var compID interface{} = nil
 				if r.ID != nil {
+					compID = r.ID
 					var comp bson.M
 					if err := companiesCol.FindOne(ctx, bson.M{"_id": *r.ID}).Decode(&comp); err == nil {
 						compName = fmt.Sprintf("%v", comp["name"])
 					}
 				}
-				topByDrives = append(topByDrives, map[string]interface{}{"companyId": r.ID, "companyName": compName, "jobDriveCount": r.Count})
+				topByDrives = append(topByDrives, map[string]interface{}{
+					"companyId":     compID,
+					"companyName":   compName,
+					"jobDriveCount": r.Count,
+				})
 			}
 		}
 	}
 
 	companyCount, _ := companiesCol.CountDocuments(ctx, bson.M{})
 	activeDrives, _ := jobsCol.CountDocuments(ctx, bson.M{})
-	resp := map[string]interface{}{"topByHires": topByHires, "topByDrives": topByDrives, "summary": map[string]interface{}{"totalCompanies": companyCount, "activeDrives": activeDrives}}
+	resp := map[string]interface{}{
+		"topByHires":  topByHires,
+		"topByDrives": topByDrives,
+		"summary": map[string]interface{}{
+			"totalCompanies": companyCount,
+			"activeDrives":   activeDrives,
+		},
+	}
 	return resp, nil
 }
 

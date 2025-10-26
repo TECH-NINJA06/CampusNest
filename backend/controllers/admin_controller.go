@@ -2,19 +2,13 @@ package controllers
 
 import (
 	"backend/services"
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"mime/multipart"
 	"net/http"
-	"os"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jung-kurt/gofpdf"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -24,175 +18,466 @@ type AdminController struct {
 	adminService services.AdminService
 }
 
-// Export analytics report as PDF
+// Export analytics report as JSON data for frontend rendering
 func (ac *AdminController) ExportReport(c *gin.Context) {
-	reportType := c.Query("type")
-	if reportType != "pdf" {
-		c.JSON(400, gin.H{"error": "Only PDF export supported"})
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
+	defer cancel()
+
+	// Placement stats and company analytics
+	placementStats, err := ac.adminService.GetPlacementStats()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get placement stats", "details": err.Error()})
 		return
 	}
-	// Placement stats and company analytics (still included at top)
-	placementStats, _ := ac.adminService.GetPlacementStats()
-	companyAnalytics, _ := ac.adminService.GetCompanyAnalytics()
 
-	// Fetch all students
-	studentsByDept := make(map[string][]map[string]interface{})
-	// Query all students
-	filter := map[string]interface{}{"role": "student"}
-	cursor, err := ac.adminService.(*services.AdminServiceImpl).UserCollection().Find(c, filter)
-	if err == nil {
-		defer cursor.Close(c)
-		for cursor.Next(c) {
-			var s map[string]interface{}
-			if err := cursor.Decode(&s); err == nil {
-				dept := "Unknown"
-				if d, ok := s["department"].(string); ok && d != "" {
-					dept = d
-				} else if dptr, ok := s["department"].(*string); ok && dptr != nil {
-					dept = *dptr
-				}
-				studentsByDept[dept] = append(studentsByDept[dept], s)
+	companyAnalytics, err := ac.adminService.GetCompanyAnalytics()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get company analytics", "details": err.Error()})
+		return
+	}
+
+	// Fetch job postings to analyze roles companies are hiring for
+	jobsCol := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("jobs")
+	jobCursor, err := jobsCol.Find(ctx, bson.M{})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch job postings", "details": err.Error()})
+		return
+	}
+
+	jobRolesOffered := make(map[string]int)              // Roles companies are offering
+	jobRolesByCompany := make(map[string]map[string]int) // Company -> Role -> Count
+	totalJobPostings := 0
+
+	for jobCursor.Next(ctx) {
+		var job bson.M
+		if err := jobCursor.Decode(&job); err != nil {
+			continue
+		}
+
+		position := ""
+		companyName := ""
+
+		if v, ok := job["position"].(string); ok {
+			position = v
+			jobRolesOffered[position]++
+		}
+
+		// Extract company name from embedded company object
+		if companyData, ok := job["company_name"].(bson.M); ok {
+			if name, ok := companyData["name"].(string); ok {
+				companyName = name
+			}
+		} else if companyData, ok := job["company_name"].(map[string]interface{}); ok {
+			if name, ok := companyData["name"].(string); ok {
+				companyName = name
 			}
 		}
+
+		if companyName != "" && position != "" {
+			if jobRolesByCompany[companyName] == nil {
+				jobRolesByCompany[companyName] = make(map[string]int)
+			}
+			jobRolesByCompany[companyName][position]++
+		}
+
+		totalJobPostings++
+	}
+	jobCursor.Close(ctx)
+
+	// Fetch all students grouped by department
+	studentsByDept := make(map[string][]gin.H)
+	filter := bson.M{"role": "student"}
+
+	cursor, err := ac.adminService.(*services.AdminServiceImpl).UserCollection().Find(ctx, filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch students", "details": err.Error()})
+		return
+	}
+	defer cursor.Close(ctx)
+
+	// Tracking for additional statistics
+	totalStudents := 0
+	placedCount := 0
+	unplacedCount := 0
+	cgpaSum := 0.0
+	cgpaCount := 0
+	genderCount := make(map[string]int)
+	skillsFrequency := make(map[string]int)
+	companyHires := make(map[string]int)
+	roleDistribution := make(map[string]int)
+	salaryRanges := make(map[string]int) // "<10", "10-15", "15-20", "20+"
+
+	for cursor.Next(ctx) {
+		var s bson.M
+		if err := cursor.Decode(&s); err != nil {
+			continue
+		}
+
+		// Determine department
+		dept := "Unknown"
+		if d, ok := s["department"].(string); ok && d != "" {
+			dept = d
+		} else if dptr, ok := s["department"].(*string); ok && dptr != nil {
+			dept = *dptr
+		}
+
+		// Extract student data
+		firstName := ""
+		lastName := ""
+		email := ""
+		rollNumber := ""
+		placedStatus := "Unplaced"
+		company := ""
+		role := ""
+		salary := ""
+		cgpa := 0.0
+		gender := ""
+
+		if v, ok := s["firstName"].(string); ok {
+			firstName = v
+		}
+		if v, ok := s["lastName"].(string); ok {
+			lastName = v
+		}
+		if v, ok := s["email"].(string); ok {
+			email = v
+		}
+		if v, ok := s["rollNumber"].(string); ok {
+			rollNumber = v
+		}
+		if v, ok := s["placedStatus"].(string); ok {
+			placedStatus = v
+		}
+		if v, ok := s["gender"].(string); ok {
+			gender = v
+			genderCount[gender]++
+		}
+		if v, ok := s["cgpa"].(float64); ok {
+			cgpa = v
+			cgpaSum += v
+			cgpaCount++
+		} else if v, ok := s["cgpa"].(int); ok {
+			cgpa = float64(v)
+			cgpaSum += cgpa
+			cgpaCount++
+		}
+
+		// Track skills
+		if skills, ok := s["skills"].([]interface{}); ok {
+			for _, skill := range skills {
+				if skillStr, ok := skill.(string); ok {
+					skillsFrequency[skillStr]++
+				}
+			}
+		} else if skills, ok := s["skills"].([]string); ok {
+			for _, skill := range skills {
+				skillsFrequency[skill]++
+			}
+		}
+
+		// Get placement details if placed
+		if placedStatus == "Placed" {
+			placedCount++
+			if v, ok := s["company"].(string); ok {
+				company = v
+				companyHires[company]++
+			}
+			if v, ok := s["role"].(string); ok {
+				role = v
+				roleDistribution[role]++
+			}
+			if v, ok := s["salary"].(string); ok {
+				salary = v
+				// Parse salary for range classification
+				var salaryNum float64
+				fmt.Sscanf(salary, "%f", &salaryNum)
+				if salaryNum < 10 {
+					salaryRanges["<10 LPA"]++
+				} else if salaryNum < 15 {
+					salaryRanges["10-15 LPA"]++
+				} else if salaryNum < 20 {
+					salaryRanges["15-20 LPA"]++
+				} else if salaryNum >= 20 {
+					salaryRanges["20+ LPA"]++
+				}
+			} else if v, ok := s["salary"].(float64); ok {
+				salary = fmt.Sprintf("%.2f", v)
+				if v < 10 {
+					salaryRanges["<10 LPA"]++
+				} else if v < 15 {
+					salaryRanges["10-15 LPA"]++
+				} else if v < 20 {
+					salaryRanges["15-20 LPA"]++
+				} else if v >= 20 {
+					salaryRanges["20+ LPA"]++
+				}
+			} else if v, ok := s["salary"].(int); ok {
+				salary = fmt.Sprintf("%d", v)
+				if v < 10 {
+					salaryRanges["<10 LPA"]++
+				} else if v < 15 {
+					salaryRanges["10-15 LPA"]++
+				} else if v < 20 {
+					salaryRanges["15-20 LPA"]++
+				} else if v >= 20 {
+					salaryRanges["20+ LPA"]++
+				}
+			}
+		} else {
+			unplacedCount++
+		}
+
+		studentData := gin.H{
+			"id":           s["_id"],
+			"firstName":    firstName,
+			"lastName":     lastName,
+			"name":         firstName + " " + lastName,
+			"email":        email,
+			"rollNumber":   rollNumber,
+			"placedStatus": placedStatus,
+			"company":      company,
+			"role":         role,
+			"salary":       salary,
+			"cgpa":         cgpa,
+			"department":   dept,
+			"gender":       gender,
+		}
+
+		studentsByDept[dept] = append(studentsByDept[dept], studentData)
+		totalStudents++
 	}
 
-	pdf := gofpdf.New("P", "mm", "A4", "")
-	pdf.AddPage()
-	pdf.SetFont("Arial", "B", 16)
-	pdf.Cell(40, 10, "College Placement & Company Analytics Report")
-	pdf.Ln(12)
-	pdf.SetFont("Arial", "", 12)
-	pdf.Cell(40, 10, "Placement Stats:")
-	pdf.Ln(8)
-	for k, v := range placementStats {
-		pdf.Cell(40, 8, fmt.Sprintf("%s: %v", k, v))
-		pdf.Ln(6)
-	}
-	pdf.Ln(8)
-	pdf.Cell(40, 10, "Company Analytics:")
-	pdf.Ln(8)
-	if companies, ok := companyAnalytics["companies"].([]map[string]interface{}); ok {
-		for _, comp := range companies {
-			pdf.Cell(40, 8, fmt.Sprintf("CompanyID: %v, JobDrives: %v", comp["_id"], comp["jobDriveCount"]))
-			pdf.Ln(6)
-		}
-	}
-	pdf.Ln(12)
-	pdf.SetFont("Arial", "B", 14)
-	pdf.Cell(40, 10, "Student List (Department-wise)")
-	pdf.Ln(10)
-	pdf.SetFont("Arial", "B", 10)
+	// Calculate department-wise summary
+	deptSummary := make([]gin.H, 0)
 	for dept, students := range studentsByDept {
-		pdf.Cell(40, 8, fmt.Sprintf("Department: %s", dept))
-		pdf.Ln(7)
-		// Table header
-		pdf.SetFont("Arial", "B", 9)
-		pdf.CellFormat(30, 7, "Name", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(40, 7, "Email", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(25, 7, "Roll No", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(20, 7, "Placed", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(30, 7, "Company", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(25, 7, "Role", "1", 0, "C", false, 0, "")
-		pdf.CellFormat(20, 7, "Salary", "1", 0, "C", false, 0, "")
-		pdf.Ln(-1)
-		pdf.SetFont("Arial", "", 9)
-		for _, s := range students {
-			name := fmt.Sprintf("%v %v", s["firstName"], s["lastName"])
-			email := fmt.Sprintf("%v", s["email"])
-			roll := fmt.Sprintf("%v", s["rollNumber"])
-			placed := fmt.Sprintf("%v", s["placedStatus"])
-			company := ""
-			role := ""
-			salary := ""
-			if placed == "Placed" {
-				if c, ok := s["company"]; ok {
-					company = fmt.Sprintf("%v", c)
-				}
-				if r, ok := s["role"]; ok {
-					role = fmt.Sprintf("%v", r)
-				}
-				if sal, ok := s["salary"]; ok {
-					salary = fmt.Sprintf("%v", sal)
-				}
+		deptPlaced := 0
+		deptUnplaced := 0
+		deptCgpaSum := 0.0
+		deptCgpaCount := 0
+
+		for _, student := range students {
+			if status, ok := student["placedStatus"].(string); ok && status == "Placed" {
+				deptPlaced++
+			} else {
+				deptUnplaced++
 			}
-			pdf.CellFormat(30, 7, name, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(40, 7, email, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(25, 7, roll, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(20, 7, placed, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(30, 7, company, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(25, 7, role, "1", 0, "L", false, 0, "")
-			pdf.CellFormat(20, 7, salary, "1", 0, "L", false, 0, "")
-			pdf.Ln(-1)
+			if cgpa, ok := student["cgpa"].(float64); ok && cgpa > 0 {
+				deptCgpaSum += cgpa
+				deptCgpaCount++
+			}
 		}
-		pdf.Ln(5)
+
+		placementRate := 0.0
+		if len(students) > 0 {
+			placementRate = float64(deptPlaced) / float64(len(students)) * 100
+		}
+
+		avgCgpa := 0.0
+		if deptCgpaCount > 0 {
+			avgCgpa = deptCgpaSum / float64(deptCgpaCount)
+		}
+
+		deptSummary = append(deptSummary, gin.H{
+			"department":    dept,
+			"totalStudents": len(students),
+			"placed":        deptPlaced,
+			"unplaced":      deptUnplaced,
+			"placementRate": placementRate,
+			"averageCGPA":   avgCgpa,
+		})
 	}
 
-	// Write PDF to buffer
-	var buf bytes.Buffer
-	err = pdf.Output(&buf)
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to generate PDF"})
-		return
+	// Convert maps to chart-friendly arrays
+	genderData := make([]gin.H, 0)
+	for gender, count := range genderCount {
+		genderData = append(genderData, gin.H{
+			"gender": gender,
+			"count":  count,
+		})
 	}
 
-	// Upload to Cloudinary (multipart/form-data)
-	cloudinaryURL := os.Getenv("CLOUDINARY_URL")
-	if cloudinaryURL == "" {
-		c.JSON(500, gin.H{"error": "CLOUDINARY_URL not set in environment"})
-		return
+	// Top 10 skills
+	type skillCount struct {
+		skill string
+		count int
+	}
+	skillsArray := make([]skillCount, 0)
+	for skill, count := range skillsFrequency {
+		skillsArray = append(skillsArray, skillCount{skill, count})
+	}
+	// Sort by count
+	for i := 0; i < len(skillsArray)-1; i++ {
+		for j := i + 1; j < len(skillsArray); j++ {
+			if skillsArray[j].count > skillsArray[i].count {
+				skillsArray[i], skillsArray[j] = skillsArray[j], skillsArray[i]
+			}
+		}
+	}
+	topSkills := make([]gin.H, 0)
+	limit := 10
+	if len(skillsArray) < limit {
+		limit = len(skillsArray)
+	}
+	for i := 0; i < limit; i++ {
+		topSkills = append(topSkills, gin.H{
+			"skill": skillsArray[i].skill,
+			"count": skillsArray[i].count,
+		})
 	}
 
-	var b bytes.Buffer
-	mw := multipart.NewWriter(&b)
-	fileWriter, err := mw.CreateFormFile("file", "report.pdf")
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to create multipart form"})
-		return
-	}
-	_, err = fileWriter.Write(buf.Bytes())
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to write PDF to form"})
-		return
-	}
-	mw.WriteField("upload_preset", "campusNest")
-	err = mw.Close()
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to finalize multipart form"})
-		return
+	// Top hiring companies
+	topCompanies := make([]gin.H, 0)
+	for company, count := range companyHires {
+		topCompanies = append(topCompanies, gin.H{
+			"company": company,
+			"hires":   count,
+		})
 	}
 
-	cloudName := extractCloudName(cloudinaryURL)
-	url := "https://api.cloudinary.com/v1_1/" + cloudName + "/auto/upload"
-	req, err := http.NewRequest("POST", url, &b)
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to create Cloudinary request"})
-		return
+	// Role distribution (students placed in these roles)
+	roleData := make([]gin.H, 0)
+	for role, count := range roleDistribution {
+		roleData = append(roleData, gin.H{
+			"role":  role,
+			"count": count,
+		})
 	}
-	req.Header.Set("Content-Type", mw.FormDataContentType())
 
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to upload to Cloudinary"})
-		return
+	// Most common job roles offered by companies (from job postings)
+	jobRolesData := make([]gin.H, 0)
+	for role, count := range jobRolesOffered {
+		jobRolesData = append(jobRolesData, gin.H{
+			"role":  role,
+			"count": count,
+		})
 	}
-	defer resp.Body.Close()
-	var result map[string]interface{}
-	json.NewDecoder(resp.Body).Decode(&result)
-	if url, ok := result["secure_url"].(string); ok {
-		c.JSON(200, gin.H{"cloudinary_url": url})
-	} else {
-		c.JSON(500, gin.H{"error": "Cloudinary upload failed", "details": result})
-	}
-}
 
-// Helper to extract cloud name from cloudinary:// URL
-func extractCloudName(cloudinaryURL string) string {
-	// cloudinary://api_key:api_secret@cloud_name
-	parts := strings.Split(cloudinaryURL, "@")
-	if len(parts) == 2 {
-		return parts[1]
+	// Sort job roles by frequency (bubble sort for simplicity)
+	for i := 0; i < len(jobRolesData)-1; i++ {
+		for j := i + 1; j < len(jobRolesData); j++ {
+			if jobRolesData[j]["count"].(int) > jobRolesData[i]["count"].(int) {
+				jobRolesData[i], jobRolesData[j] = jobRolesData[j], jobRolesData[i]
+			}
+		}
 	}
-	return ""
+
+	// Top 10 roles offered
+	topJobRoles := jobRolesData
+	if len(topJobRoles) > 10 {
+		topJobRoles = jobRolesData[:10]
+	}
+
+	// Company-wise role breakdown (top 5 companies with most diverse roles)
+	type companyRoleStats struct {
+		company   string
+		roleCount int
+		roles     []gin.H
+	}
+	companyRoleList := make([]companyRoleStats, 0)
+	for company, roles := range jobRolesByCompany {
+		rolesList := make([]gin.H, 0)
+		for role, count := range roles {
+			rolesList = append(rolesList, gin.H{
+				"role":  role,
+				"count": count,
+			})
+		}
+		companyRoleList = append(companyRoleList, companyRoleStats{
+			company:   company,
+			roleCount: len(roles),
+			roles:     rolesList,
+		})
+	}
+
+	// Sort companies by role diversity
+	for i := 0; i < len(companyRoleList)-1; i++ {
+		for j := i + 1; j < len(companyRoleList); j++ {
+			if companyRoleList[j].roleCount > companyRoleList[i].roleCount {
+				companyRoleList[i], companyRoleList[j] = companyRoleList[j], companyRoleList[i]
+			}
+		}
+	}
+
+	topCompaniesByRoles := make([]gin.H, 0)
+	companyLimit := 5
+	if len(companyRoleList) < companyLimit {
+		companyLimit = len(companyRoleList)
+	}
+	for i := 0; i < companyLimit; i++ {
+		topCompaniesByRoles = append(topCompaniesByRoles, gin.H{
+			"company":   companyRoleList[i].company,
+			"roleCount": companyRoleList[i].roleCount,
+			"roles":     companyRoleList[i].roles,
+		})
+	}
+
+	// Salary distribution
+	salaryData := make([]gin.H, 0)
+	for salRange, count := range salaryRanges {
+		salaryData = append(salaryData, gin.H{
+			"range": salRange,
+			"count": count,
+		})
+	}
+
+	// Calculate average CGPA
+	avgCgpa := 0.0
+	if cgpaCount > 0 {
+		avgCgpa = cgpaSum / float64(cgpaCount)
+	}
+
+	// Build complete response
+	response := gin.H{
+		"reportTitle":      "College Placement & Company Analytics Report",
+		"generatedAt":      time.Now(),
+		"placementStats":   placementStats,
+		"companyAnalytics": companyAnalytics,
+		"summary": gin.H{
+			"totalStudents": totalStudents,
+			"placed":        placedCount,
+			"unplaced":      unplacedCount,
+			"placementRate": func() float64 {
+				if totalStudents > 0 {
+					return float64(placedCount) / float64(totalStudents) * 100
+				}
+				return 0.0
+			}(),
+			"averageCGPA":      avgCgpa,
+			"totalJobPostings": totalJobPostings,
+		},
+		"departmentSummary":    deptSummary,
+		"studentsByDepartment": studentsByDept,
+		// Chart-friendly data
+		"charts": gin.H{
+			"genderDistribution":          genderData,
+			"topSkills":                   topSkills,
+			"topCompanies":                topCompanies,
+			"roleDistribution":            roleData, // Roles students are placed in
+			"salaryDistribution":          salaryData,
+			"placementByDepartment":       deptSummary,         // Reuse for pie/bar charts
+			"jobRolesOffered":             topJobRoles,         // Most common roles companies are hiring for
+			"topCompaniesByRoleDiversity": topCompaniesByRoles, // Companies offering diverse roles
+		},
+		"roleAnalysis": gin.H{
+			"placedStudentRoles": gin.H{
+				"description": "Breakdown of roles students have been placed into",
+				"data":        roleData,
+				"total":       len(roleDistribution),
+			},
+			"companyJobRoles": gin.H{
+				"description": "Most common job roles companies are offering",
+				"data":        topJobRoles,
+				"total":       len(jobRolesOffered),
+			},
+			"roleGap": gin.H{
+				"description":  "Analysis of role demand vs placement",
+				"rolesOffered": len(jobRolesOffered),
+				"rolesPlaced":  len(roleDistribution),
+			},
+		},
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 func NewAdminController(db *mongo.Database) *AdminController {
