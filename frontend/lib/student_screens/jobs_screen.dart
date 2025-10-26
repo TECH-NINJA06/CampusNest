@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/custom_header.dart';
 import 'package:frontend/notifications.dart';
 import 'package:frontend/student_screens/jobdeets_screen.dart';
+import 'package:frontend/student_screens/profile_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -28,6 +29,9 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   List<dynamic> filteredJobs = [];
   TextEditingController searchController = TextEditingController();
   late AnimationController _animationController;
+  final TextEditingController _locationController = TextEditingController();
+  final TextEditingController _skillController = TextEditingController();
+  String _statusFilter = 'All';
 
   @override
   void initState() {
@@ -48,19 +52,55 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  // void filterJobs() {
+  //   final search = searchController.text.toLowerCase();
+  //   setState(() {
+  //     if (search.isEmpty) {
+  //       filteredJobs = jobsData;
+  //     } else {
+  //       filteredJobs = jobsData.where((job) {
+  //         final position = job['job']['position']?.toString().toLowerCase() ?? '';
+  //         final company = job['job']['company_name']?['name']?.toString().toLowerCase() ?? '';
+  //         final location = job['job']['location']?.toString().toLowerCase() ?? '';
+  //         return position.contains(search) || company.contains(search) || location.contains(search);
+  //       }).toList();
+  //     }
+  //   });
+  // }
+
   void filterJobs() {
     final search = searchController.text.toLowerCase();
+    final locationQuery = _locationController.text.toLowerCase();
+    final skillQuery = _skillController.text.toLowerCase();
+
     setState(() {
-      if (search.isEmpty) {
-        filteredJobs = jobsData;
-      } else {
-        filteredJobs = jobsData.where((job) {
-          final position = job['job']['position']?.toString().toLowerCase() ?? '';
-          final company = job['job']['company_name']?['name']?.toString().toLowerCase() ?? '';
-          final location = job['job']['location']?.toString().toLowerCase() ?? '';
-          return position.contains(search) || company.contains(search) || location.contains(search);
-        }).toList();
-      }
+      filteredJobs = jobsData.where((jobData) {
+        final job = jobData['job'];
+        
+        // 1. Status Filter
+        bool statusMatch = true;
+        if (_statusFilter == 'Applied') {
+          statusMatch = jobData['has_applied'] == true;
+        } else if (_statusFilter == 'Bookmarked') {
+          statusMatch = jobData['isBookmarked'] == true;
+        }
+
+        // 2. Search Text Filter
+        final position = job['position']?.toString().toLowerCase() ?? '';
+        final company = job['company_name']?['name']?.toString().toLowerCase() ?? '';
+        final textSearchMatch = search.isEmpty || position.contains(search) || company.contains(search);
+
+        // 3. Location Filter
+        final locationMatch = locationQuery.isEmpty ||
+            (job['location']?.toString().toLowerCase().contains(locationQuery) ?? false);
+
+        // 4. Skill/Eligibility Filter
+        final skills = job['eligibility']?['skills'] as List<dynamic>? ?? [];
+        final skillMatch = skillQuery.isEmpty ||
+            skills.any((skill) => skill.toString().toLowerCase().contains(skillQuery));
+
+        return statusMatch && textSearchMatch && locationMatch && skillMatch;
+      }).toList();
     });
   }
 
@@ -70,9 +110,10 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topCenter, // Use your new gradient
+            end: Alignment.bottomCenter,
             colors: [Colors.white, primaryColor, darkColor],
+            stops: const [0.0, 0.6, 1.0],
           ),
         ),
         child: SafeArea(
@@ -80,7 +121,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CustomAppHeader(
-                onProfileTap: () {},
+                onProfileTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ProfileScreen())),
                 primaryColor: primaryColor,
                 darkColor: darkColor,
                 lightColor: lightColor,
@@ -91,6 +132,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
               ),
               _buildTitleHeader(),
               _buildSearchBar(),
+              _buildFilterChips(),
               Expanded(
                 child: isLoading
                     ? Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(lightColor)))
@@ -108,22 +150,161 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   Widget _buildTitleHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Column(
+      child: Row( // Wrap in a Row
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Find Your Next Job',
-            style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: lightColor),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Find Your Next Job',
+                  style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor), // Changed to darkColor for white bg
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  searchController.text.isEmpty
+                      ? '${filteredJobs.length} job opportunities'
+                      : 'Found ${filteredJobs.length} result${filteredJobs.length != 1 ? 's' : ''}',
+                  style: GoogleFonts.montserrat(fontSize: 14, color: darkColor.withOpacity(0.7)), // Changed to darkColor
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            searchController.text.isEmpty
-                ? '${filteredJobs.length} job opportunities'
-                : 'Found ${filteredJobs.length} result${filteredJobs.length != 1 ? 's' : ''} for "${searchController.text}"',
-            style: GoogleFonts.montserrat(fontSize: 14, color: lightColor.withOpacity(0.8)),
+          // --- ADD THIS BUTTON ---
+          GestureDetector(
+            onTap: () => _showFilterSheet(context),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: lightColor,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: Icon(Icons.filter_list_alt, color: primaryColor, size: 24),
+            ),
           ),
+          // -----------------------
         ],
       ),
+    );
+  }
+
+Widget _buildFilterChips() {
+    final filters = ['All', 'Applied', 'Bookmarked'];
+    return Container(
+      height: 40,
+      margin: const EdgeInsets.only(top: 8, bottom: 8, left: 20),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: filters.length,
+        itemBuilder: (context, index) {
+          final filter = filters[index];
+          final isSelected = _statusFilter == filter;
+          return GestureDetector(
+            onTap: () {
+              setState(() => _statusFilter = filter);
+              filterJobs(); // Re-run the filter logic
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? primaryColor : lightColor,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: isSelected ? [BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 8)] : [],
+              ),
+              child: Text(
+                filter,
+                style: GoogleFonts.montserrat(
+                  color: isSelected ? lightColor : darkColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // --- NEW WIDGET for Advanced Filter Sheet ---
+  void _showFilterSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: lightColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Advanced Filters', style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.bold, color: darkColor)),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _locationController,
+                  decoration: _inputDecoration('Filter by Location (e.g., Pune)'),
+                  style: GoogleFonts.montserrat(color: darkColor),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _skillController,
+                  decoration: _inputDecoration('Filter by Skill (e.g., Python)'),
+                  style: GoogleFonts.montserrat(color: darkColor),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          _locationController.clear();
+                          _skillController.clear();
+                          filterJobs();
+                          Navigator.pop(context);
+                        },
+                        style: OutlinedButton.styleFrom(side: BorderSide(color: grayColor), minimumSize: const Size(double.infinity, 50)),
+                        child: Text('Clear', style: GoogleFonts.montserrat(color: grayColor)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: primaryColor, minimumSize: const Size(double.infinity, 50)),
+                        onPressed: () {
+                          filterJobs();
+                          Navigator.pop(context);
+                        },
+                        child: Text('Apply Filters', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, color: lightColor)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: GoogleFonts.montserrat(color: grayColor),
+      filled: true,
+      fillColor: primaryColor.withOpacity(0.05),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primaryColor, width: 2)),
     );
   }
 

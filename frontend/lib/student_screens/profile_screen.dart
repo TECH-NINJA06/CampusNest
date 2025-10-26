@@ -1,15 +1,16 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/chatbot.dart';
 import 'package:frontend/notifications.dart';
-import 'package:frontend/screens/resume.dart';
+import 'package:frontend/student_screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
+import 'package:frontend/student_screens/resume_preview.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/url_launcher.dart'; // Added import
 import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart'; // Added import
 import '../screens/editProf_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -37,13 +38,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: lightColor,
+      backgroundColor: lightColor, // This should be lightColor as per your code
       body: Container(
+        // The gradient background
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [const Color(0xFFEBFBFA), primaryColor, darkColor],
+            stops: const [0.0, 0.6, 1.0],
           ),
         ),
         child: SafeArea(
@@ -55,51 +58,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 darkColor: darkColor,
                 lightColor: lightColor,
                 onNotificationTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => const NotificationsPage()))
+                  context,
+                  MaterialPageRoute(builder: (context) => const NotificationsPage())
+                )
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _profileHeader(),
-                      const SizedBox(height: 24),
-                      _statsCards(),
-                      const SizedBox(height: 24),
-                      _resumeSection(),
-                      const SizedBox(height: 24),
-                      _skillsSection(),
-                      const SizedBox(height: 24),
-                      _achievementsSection(),
-                      const SizedBox(height: 32),
-                      _aiChatbotCard(),
-                      const SizedBox(height: 20),
-                      Center(
-                        child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color.fromARGB(255, 231, 44, 30),
-                          padding: const EdgeInsets.symmetric(horizontal: 45, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                        ),
-                        onPressed: () => _logout(context),
-                        child: Text(
-                          'Logout',
-                          style: GoogleFonts.montserrat(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600, // optional: makes it semi-bold
-                                color: Colors.white,
+                child: isLoading
+                  ? Center(child: CircularProgressIndicator(color: lightColor))
+                  : RefreshIndicator(
+                    onRefresh: fetchProfile,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _profileHeader(),
+                          const SizedBox(height: 24),
+                          _statsCards(),
+                          const SizedBox(height: 24),
+                          _resumeSection(), // This is now fixed
+                          const SizedBox(height: 24),
+                          _skillsSection(),
+                          const SizedBox(height: 24),
+                          _achievementsSection(),
+                          const SizedBox(height: 32),
+                          _aiChatbotCard(),
+                          const SizedBox(height: 20),
+                          Center(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color.fromARGB(255, 231, 44, 30),
+                                padding: const EdgeInsets.symmetric(horizontal: 45, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                              ),
+                              onPressed: () => _logout(context),
+                              child: Text(
+                                'Logout',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 65),
+                        ],
                       ),
-                      ),
-                      const SizedBox(height: 65),
-
-                    ],
+                    ),
                   ),
-                ),
               ),
             ],
           ),
@@ -110,8 +117,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _profileHeader() {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8),
-      padding: EdgeInsets.all(24),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -119,13 +126,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           colors: [primaryColor, darkColor],
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: darkColor.withOpacity(0.3),
-            blurRadius: 15,
-            offset: Offset(0, 8),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
       ),
       child: Column(
         children: [
@@ -134,17 +135,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: lightColor.withOpacity(0.3),
-                    width: 3,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
+                  border: Border.all(color: lightColor.withOpacity(0.3), width: 3),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
                 ),
                 child: CircleAvatar(
                   radius: 35,
@@ -159,22 +151,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Text(
                       '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: lightColor,
-                      ),
+                      style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.bold, color: lightColor),
                     ),
                     const SizedBox(height: 8),
-                    _infoChip(
-                      '${profileData?['department'] ?? 'Loading...'}',
-                      Icons.school,
-                    ),
+                    _infoChip('${profileData?['department'] ?? 'Loading...'}', Icons.school),
                     const SizedBox(height: 4),
-                    _infoChip(
-                      'CGPA: ${profileData?["cgpa"] ?? "N/A"}',
-                      Icons.star,
-                    ),
+                    _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
                   ],
                 ),
               ),
@@ -182,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 20),
           Container(
-            padding: EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
@@ -196,10 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(width: 8),
                     Text(
                       '${profileData?['email'] ?? 'Loading...'}',
-                      style: GoogleFonts.montserrat(
-                        color: lightColor.withOpacity(0.9),
-                        fontSize: 14,
-                      ),
+                      style: GoogleFonts.montserrat(color: lightColor.withOpacity(0.9), fontSize: 14),
                     ),
                   ],
                 ),
@@ -209,11 +188,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(Icons.phone_outlined, color: lightColor, size: 18),
                     const SizedBox(width: 8),
                     Text(
-                      '+91 12345 67890',
-                      style: GoogleFonts.montserrat(
-                        color: lightColor.withOpacity(0.9),
-                        fontSize: 14,
-                      ),
+                      '+91 12345 67890', // Assuming phone is not in API response
+                      style: GoogleFonts.montserrat(color: lightColor.withOpacity(0.9), fontSize: 14),
                     ),
                   ],
                 ),
@@ -225,19 +201,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () async {
               await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => EditProfilePage()),
+                MaterialPageRoute(builder: (context) => const EditProfilePage()),
               );
               fetchProfile();
             },
-            icon: Icon(Icons.edit, size: 18),
-            label: Text('Edit Profile'),
+            icon: const Icon(Icons.edit, size: 18),
+            label: Text('Edit Profile', style: GoogleFonts.montserrat()),
             style: ElevatedButton.styleFrom(
               backgroundColor: lightColor,
               foregroundColor: darkColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
           ),
         ],
@@ -247,7 +221,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _infoChip(String text, IconData icon) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
         borderRadius: BorderRadius.circular(20),
@@ -257,20 +231,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Icon(icon, color: lightColor, size: 16),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: GoogleFonts.montserrat(
-              color: lightColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          Text(text, style: GoogleFonts.montserrat(color: lightColor, fontSize: 12, fontWeight: FontWeight.w500)),
         ],
       ),
     );
   }
 
   Widget _statsCards() {
+    // This is still using static data as per your code.
+    // To make this dynamic, you would need to fetch dashboardData['summary']
     return Row(
       children: [
         Expanded(child: _statCard('5', 'Applications', Icons.work_outline)),
@@ -284,45 +253,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _statCard(String number, String label, IconData icon) {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: lightColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: darkColor.withOpacity(0.1),
-            blurRadius: 8,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
           Icon(icon, color: primaryColor, size: 28),
           const SizedBox(height: 8),
-          Text(
-            number,
-            style: GoogleFonts.montserrat(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: darkColor,
-            ),
-          ),
-          Text(
-            label,
-            style: GoogleFonts.montserrat(
-              fontSize: 12,
-              color: grayColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          Text(number, style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor)),
+          Text(label, style: GoogleFonts.montserrat(fontSize: 12, color: grayColor, fontWeight: FontWeight.w500)),
         ],
       ),
     );
   }
-
-// --- UPDATED WIDGET to display a list of resumes ---
+  
+  // --- THIS IS THE FULLY UPDATED WIDGET ---
   Widget _resumeSection() {
+    // It now reads the 'resumes' list from 'profileData'
     final List<dynamic> resumes = profileData?['resumes'] as List? ?? [];
 
     return Container(
@@ -330,13 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: lightColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: darkColor.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,28 +289,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: BoxDecoration(color: primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
                 child: Icon(Icons.description, color: primaryColor),
               ),
               const SizedBox(width: 12),
               Text(
                 'My Resumes',
-                style: GoogleFonts.montserrat(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: darkColor,
-                ),
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.bold, fontSize: 18, color: darkColor),
               ),
             ],
           ),
           const Divider(height: 24),
           
-          // Dynamically create a list of resume tiles
-          if (resumes.isEmpty)
-            const Center(child: Text("No resumes uploaded yet."))
+          if (isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (resumes.isEmpty)
+            Center(child: Text("No resumes uploaded yet.", style: GoogleFonts.montserrat(color: grayColor, fontSize: 14)))
           else
             Column(
               children: resumes.map((resume) => _buildResumeTile(resume)).toList(),
@@ -377,7 +315,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () async {
-                // Your navigation and refresh logic is correct
                 final result = await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => ResumeParserPage()),
@@ -401,35 +338,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // --- NEW HELPER WIDGET for a single resume tile ---
   Widget _buildResumeTile(Map<String, dynamic> resume) {
     final fileUrl = resume['fileURL'] ?? '';
+    final resumeId = resume['id'] ?? '';
+    final resumeName = resume['ResumeName'] ?? resume['fileURL'];
     final uploadedAt = DateTime.tryParse(resume['uploadedAt'] ?? '');
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: InkWell(
-        onTap: () async {
-          if (fileUrl.isNotEmpty) {
-            final uri = Uri.parse(fileUrl);
-            if (await canLaunchUrl(uri)) {
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text("Could not open the resume link."), backgroundColor: Colors.red),
-              );
-            }
-          }
-        },
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: grayColor.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: grayColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: grayColor.withOpacity(0.3)),
-          ),
-          child: Row(
+        border: Border.all(color: grayColor.withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               const Icon(Icons.picture_as_pdf, color: Colors.red, size: 32),
               const SizedBox(width: 12),
@@ -438,12 +364,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _getFilenameFromUrl(fileUrl),
-                      style: GoogleFonts.montserrat(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: darkColor,
-                      ),
+                      resumeName ??  _getFilenameFromUrl(fileUrl),
+                      style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w600, color: darkColor),
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (uploadedAt != null)
@@ -454,10 +376,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              Icon(Icons.open_in_new_rounded, color: grayColor, size: 20),
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert, color: grayColor),
+                onSelected: (value) async {
+                  if (value == 'view') {
+                    if (fileUrl.isNotEmpty) {
+                      final uri = Uri.parse(fileUrl);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      }
+                    }
+                  }
+                  // No 'delete' case
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(value: 'view', child: Row(children: [Icon(Icons.open_in_new), SizedBox(width: 8), Text('View')])),
+                ],
+              ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ResumeReviewPage(
+                      resumeId: resumeId,
+                      resumeFileUrl: fileUrl,
+                    ),
+                  ),
+                );
+              },
+              icon: Icon(Icons.auto_awesome_outlined, size: 18, color: primaryColor),
+              label: Text("Analyze with AI", style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, color: primaryColor)),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: primaryColor.withOpacity(0.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -489,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return 'Just now';
     }
   }
-
+  
   Widget _skillsSection() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -817,14 +778,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<String> getToken() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token') ?? '';
-  }
-
   Future<String> getRole() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('user_role') ?? '';
+  }
+
+  Future<String> getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
   }
 
   Future<void> fetchProfile() async {
@@ -832,31 +793,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final role = await getRole();
     if (token.isEmpty) {
       print('No token found');
+      if (mounted) setState(() => isLoading = false);
       return;
-    } else {
-      print('Token found: $token');
-    }
+    } 
 
     final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('Data: $data');
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      print('Data: $data');
-
-      setState(() {
-        profileData = data;
-        isLoading = false;
-      });
-    } else {
-      print('Failed to load profile: ${response.body}');
+        setState(() {
+          // THIS IS THE FIX: Store the entire response
+          profileData = data; 
+          isLoading = false;
+        });
+      } else {
+        print('Failed to load profile: ${response.body}');
+        if (mounted) setState(() => isLoading = false);
+      }
+    } catch (e) {
+      print('Error fetching profile: $e');
+      if (mounted) setState(() => isLoading = false);
     }
   }
 }
@@ -872,6 +838,3 @@ Future<void> _logout(BuildContext context) async {
     (Route<dynamic> route) => false,
   );
 }
-
-
-
