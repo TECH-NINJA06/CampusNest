@@ -200,6 +200,7 @@ class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
     } finally {
       setState(() {
         _isApplying = false;
+        Navigator.pop(context);
       });
     }
   }

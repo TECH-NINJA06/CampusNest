@@ -23,6 +23,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
+    final Color lightTeal = const Color(0xFFEBFBFA);
 
   Map<String, dynamic>? applicationData;
   bool isLoading = true;
@@ -159,7 +160,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [lightTeal, primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
@@ -173,17 +174,6 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
               ? _buildErrorState()
               : Column(
                   children: [
-                    Container(
-                      width: 150,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: Colors.black,
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(20),
-                          bottomRight: Radius.circular(20),
-                        ),
-                      ),
-                    ),
                     _buildHeader(),
                     Expanded(
                       child: SingleChildScrollView(
