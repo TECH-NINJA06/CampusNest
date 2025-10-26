@@ -48,7 +48,7 @@ class _ResumeReviewPageState extends State<ResumeReviewPage> {
 
     print("--- Fetching analysis for Resume ID: ${widget.resumeId} --- ${widget.resumeFileUrl}");
     
-    final url = Uri.parse("http://127.0.0.1:5000/api/v1/student/resume/analyze");
+    final url = Uri.parse("https://campusnest-ml-api.onrender.com/api/v1/student/resume/analyze");
 
     try {
       final response = await http.post(
