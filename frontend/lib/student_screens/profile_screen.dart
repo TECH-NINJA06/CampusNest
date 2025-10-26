@@ -341,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildResumeTile(Map<String, dynamic> resume) {
     final fileUrl = resume['fileURL'] ?? '';
     final resumeId = resume['id'] ?? '';
-    final resumeName = resume['name'] ?? '';
+    final resumeName = resume['ResumeName'] ?? resume['fileURL'];
     final uploadedAt = DateTime.tryParse(resume['uploadedAt'] ?? '');
 
     return Container(
@@ -364,7 +364,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      resumeName ?? _getFilenameFromUrl(fileUrl),
+                      resumeName ??  _getFilenameFromUrl(fileUrl),
                       style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w600, color: darkColor),
                       overflow: TextOverflow.ellipsis,
                     ),
