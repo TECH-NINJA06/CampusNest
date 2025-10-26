@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"backend/models"
 	"backend/services"
 	"context"
 	"fmt"
@@ -10,12 +11,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type AdminController struct {
-	adminService services.AdminService
+	adminService         services.AdminService
+	JobCollection        *mongo.Collection
+	CompanyCollection    *mongo.Collection
+	ApplicationCollection *mongo.Collection
 }
 
 // Export analytics report as JSON data for frontend rendering
@@ -482,7 +487,10 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 
 func NewAdminController(db *mongo.Database) *AdminController {
 	return &AdminController{
-		adminService: services.NewAdminService(db),
+		adminService:         services.NewAdminService(db),
+		JobCollection:        db.Collection("jobs"),
+		CompanyCollection:    db.Collection("companies"),
+		ApplicationCollection: db.Collection("applications"),
 	}
 }
 
@@ -609,17 +617,270 @@ func (ac *AdminController) GetCompanyAnalytics(c *gin.Context) {
 
 // Create job drive
 func (ac *AdminController) CreateJobDrive(c *gin.Context) {
-	var jobData map[string]interface{}
-	if err := c.ShouldBindJSON(&jobData); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request", "details": err.Error()})
-		return
-	}
-	err := ac.adminService.CreateJobDrive(jobData)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	userIDHex, _ := c.Get("userID")
+	adminID, err := primitive.ObjectIDFromHex(userIDHex.(string))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create job drive", "details": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Admin ID"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Job drive created successfully"})
+
+	var job models.Job
+	if err := c.ShouldBindJSON(&job); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request format"})
+		return
+	}
+
+	// FIELD VALIDATION - Test all required fields and business logic
+
+	// 1. Validate required fields are present
+	if job.Position == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Position is required"})
+		return
+	}
+	if job.CompanyName.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Company name is required"})
+		return
+	}
+	if job.Description == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Job description is required"})
+		return
+	}
+
+	// 2. Validate the company exists in database (if CompanyID is provided)
+	if !job.CompanyName.CompanyID.IsZero() {
+		var company models.Company
+		err = ac.CompanyCollection.FindOne(ctx, bson.M{"_id": job.CompanyName.CompanyID}).Decode(&company)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid company ID - company not found"})
+			return
+		}
+	}
+
+	// 3. Validate deadline is in the future
+	if job.ApplicationDeadline.Before(time.Now()) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Application deadline must be in the future"})
+		return
+	}
+
+	// 4. Validate eligibility criteria - MinCGPA is a float64, not a pointer
+	if job.Eligibility.MinCGPA < 0 || job.Eligibility.MinCGPA > 10 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Minimum CGPA must be between 0 and 10"})
+		return
+	}
+
+	// 5. Validate graduation year (if provided)
+	if job.Eligibility.GraduationYear != 0 {
+		currentYear := time.Now().Year()
+		if job.Eligibility.GraduationYear < currentYear || job.Eligibility.GraduationYear > currentYear+10 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Graduation year must be between %d and %d", currentYear, currentYear+10)})
+			return
+		}
+	}
+
+	// 6. Validate max backlogs is not negative
+	if job.Eligibility.MaxBacklogs < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum backlogs cannot be negative"})
+		return
+	}
+
+	// 7. Validate location is provided
+	if job.Location == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Job location is required"})
+		return
+	}
+
+	// Set additional fields
+	job.ID = primitive.NewObjectID()
+	job.PostedBy = adminID
+	job.CreatedAt = time.Now()
+	job.Status = "open"
+
+	// Insert the job
+	_, err = ac.JobCollection.InsertOne(ctx, job)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create drive"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "Drive created successfully",
+		"driveId": job.ID,
+	})
+}
+
+// GetAllDrives returns all job drives with application counts
+func (ac *AdminController) GetAllDrives(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Aggregation pipeline to get drives with application counts
+	pipeline := []bson.M{
+		{
+			"$lookup": bson.M{
+				"from":         "applications",
+				"localField":   "_id",
+				"foreignField": "job_id",
+				"as":           "applications",
+			},
+		},
+		{
+			"$addFields": bson.M{
+				"applicantCount": bson.M{"$size": "$applications"},
+			},
+		},
+		{
+			"$sort": bson.M{"created_at": -1},
+		},
+	}
+
+	cursor, err := ac.JobCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch drives"})
+		return
+	}
+
+	var drives []bson.M
+	if err = cursor.All(ctx, &drives); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode drives"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"drives": drives,
+		"total":  len(drives),
+	})
+}
+
+// GetDriveDetails returns detailed information about a specific drive
+func (ac *AdminController) GetDriveDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	driveID := c.Param("driveId")
+	objectID, err := primitive.ObjectIDFromHex(driveID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid drive ID"})
+		return
+	}
+
+	// Get drive details
+	var drive models.Job
+	err = ac.JobCollection.FindOne(ctx, bson.M{"_id": objectID}).Decode(&drive)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Drive not found"})
+		return
+	}
+
+	// Get applications for this drive
+	cursor, err := ac.ApplicationCollection.Find(ctx, bson.M{"job_id": objectID})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
+		return
+	}
+
+	var applications []models.Application
+	if err = cursor.All(ctx, &applications); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode applications"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"drive":        drive,
+		"applications": applications,
+		"stats": gin.H{
+			"totalApplications": len(applications),
+			"applied":           len(applications),
+		},
+	})
+}
+
+// GetDriveApplications returns applications for a specific drive with student details
+func (ac *AdminController) GetDriveApplications(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	driveID := c.Param("driveId")
+	objectID, err := primitive.ObjectIDFromHex(driveID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid drive ID"})
+		return
+	}
+
+	// Aggregation to get applications with student details
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{"job_id": objectID},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "users",
+				"localField":   "student_id",
+				"foreignField": "_id",
+				"as":           "student",
+			},
+		},
+		{
+			"$lookup": bson.M{
+				"from":         "resumes",
+				"localField":   "resume_id",
+				"foreignField": "_id",
+				"as":           "resume",
+			},
+		},
+		{
+			"$unwind": "$student",
+		},
+		{
+			"$unwind": bson.M{
+				"path":                       "$resume",
+				"preserveNullAndEmptyArrays": true,
+			},
+		},
+		{
+			"$project": bson.M{
+				"_id":        1,
+				"status":     1,
+				"applied_on": 1,
+				"remarks":    1,
+				"student": bson.M{
+					"_id":        "$student._id",
+					"firstName":  "$student.firstName",
+					"lastName":   "$student.lastName",
+					"email":      "$student.email",
+					"department": "$student.department",
+					"cgpa":       "$student.cgpa",
+					"skills":     "$student.skills",
+				},
+				"resume": bson.M{
+					"_id":      "$resume._id",
+					"file_url": "$resume.file_url",
+				},
+			},
+		},
+		{
+			"$sort": bson.M{"applied_on": -1},
+		},
+	}
+
+	cursor, err := ac.ApplicationCollection.Aggregate(ctx, pipeline)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
+		return
+	}
+
+	var applications []bson.M
+	if err = cursor.All(ctx, &applications); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode applications"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"applications": applications,
+		"total":        len(applications),
+	})
 }
 
 // GetStudents returns all students in the college, with optional filters: department, placedStatus, search
