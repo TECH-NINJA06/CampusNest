@@ -6,6 +6,9 @@ from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
 import os
+import PyPDF2
+import io
+from models.resume_score import analyze_resume_with_ai
 
 app = Flask(__name__)
 CORS(app)
@@ -102,7 +105,46 @@ def parse_and_store_resume():
     except Exception as e:
         print(f"An error occurred: {e}")
         return jsonify({"error": str(e)}), 500
+    
+@app.route('/api/v1/student/resume/analyze', methods=['POST'])
+def analyze_resume():
+    """
+    Analyzes an existing resume for ATS score, suggestions, etc.
+    This is called by the student from their profile page.
+    """
+    # 1. Get auth token
+    auth_header = request.headers.get('Authorization')
+    if not auth_header or not auth_header.startswith('Bearer '):
+        return jsonify({"message": "Authorization header missing or invalid"}), 401
+    
+    data = request.get_json()
+    if not data or 'fileUrl' not in data:
+        return jsonify({"message": "Missing 'fileUrl' in request body"}), 400
 
+    file_url = data['fileUrl']
 
+    try:
+        print(f"Fetching resume from: {file_url}")
+        response = requests.get(file_url)
+        response.raise_for_status()
+        
+        pdf_bytes = response.content
+        
+        print("--- Sending raw PDF bytes to analyzer ---")
+
+        analysis_result = analyze_resume_with_ai(pdf_bytes)
+        
+        if "error" in analysis_result:
+            return jsonify(analysis_result), 500
+            
+        return jsonify(analysis_result), 200
+
+    except requests.exceptions.RequestException as e:
+        print(f"Error downloading file: {e}")
+        return jsonify({"message": "Could not fetch resume from URL"}), 500
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        return jsonify({"message": str(e)}), 500
+    
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
