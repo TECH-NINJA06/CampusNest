@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../toast.dart';
-import '../loader.dart'; 
+import '../loader.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ApplicationPreviewPage extends StatefulWidget {
   final String jobId;
@@ -20,11 +21,11 @@ class ApplicationPreviewPage extends StatefulWidget {
 
 class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
   // --- Theme ---
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+   final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   // --- State ---
   String? _selectedResumeId;

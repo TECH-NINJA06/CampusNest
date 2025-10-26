@@ -132,9 +132,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
   Color getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'applied':
-        return const Color.fromARGB(255, 11, 132, 231);
+        return const Color.fromARGB(255, 9, 108, 189);
       case 'shortlisted':
-        return const Color.fromARGB(255, 228, 95, 13);
+        return const Color.fromARGB(255, 184, 72, 3);
       case 'interviewed':
         return const Color.fromARGB(255, 171, 7, 200);
       case 'offered':
