@@ -126,7 +126,7 @@ def analyze_resume():
         
         print("--- Sending raw PDF bytes to analyzer ---")
 
-        analysis_result = analyze_resume_with_ai(pdf_bytes)
+        analysis_result = analyze_resume_ats(pdf_bytes)
         
         if "error" in analysis_result:
             return jsonify(analysis_result), 500
