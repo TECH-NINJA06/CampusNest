@@ -46,8 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [const Color(0xFFEBFBFA), primaryColor, darkColor],
-            stops: const [0.0, 0.6, 1.0],
+            colors: [primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: SafeArea(
@@ -60,54 +59,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 lightColor: lightColor,
                 onNotificationTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const NotificationsPage())
-                )
+                  MaterialPageRoute(
+                    builder: (context) => const NotificationsPage(),
+                  ),
+                ),
               ),
               Expanded(
                 child: isLoading
-                  ? Center(child: CircularProgressIndicator(color: lightColor))
-                  : RefreshIndicator(
-                    onRefresh: fetchProfile,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _profileHeader(),
-                          const SizedBox(height: 24),
-                          _statsCards(),
-                          const SizedBox(height: 24),
-                          _resumeSection(), // This is now fixed
-                          const SizedBox(height: 24),
-                          _skillsSection(),
-                          const SizedBox(height: 24),
-                          _achievementsSection(),
-                          const SizedBox(height: 32),
-                          _aiChatbotCard(),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color.fromARGB(255, 231, 44, 30),
-                                padding: const EdgeInsets.symmetric(horizontal: 45, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                              ),
-                              onPressed: () => _logout(context),
-                              child: Text(
-                                'Logout',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                    ? Center(
+                        child: CircularProgressIndicator(color: lightColor),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: fetchProfile,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _profileHeader(),
+                              const SizedBox(height: 24),
+                              _statsCards(),
+                              const SizedBox(height: 24),
+                              _resumeSection(), // This is now fixed
+                              const SizedBox(height: 24),
+                              _skillsSection(),
+                              const SizedBox(height: 24),
+                              _achievementsSection(),
+                              const SizedBox(height: 32),
+                              _aiChatbotCard(),
+                              const SizedBox(height: 20),
+                              Center(
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color.fromARGB(
+                                      255,
+                                      231,
+                                      44,
+                                      30,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 45,
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                    ),
+                                  ),
+                                  onPressed: () => _logout(context),
+                                  child: Text(
+                                    'Logout',
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 65),
+                            ],
                           ),
-                          const SizedBox(height: 65),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
               ),
             ],
           ),
@@ -127,7 +140,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           colors: [primaryColor, darkColor],
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -136,8 +155,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: lightColor.withOpacity(0.3), width: 3),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
+                  border: Border.all(
+                    color: lightColor.withOpacity(0.3),
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: CircleAvatar(
                   radius: 35,
@@ -152,12 +180,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Text(
                       '${profileData?['firstName'] ?? 'Loading...'} ${profileData?['lastName'] ?? ''}',
-                      style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.bold, color: lightColor),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: lightColor,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    _infoChip('${profileData?['department'] ?? 'Loading...'}', Icons.school),
+                    _infoChip(
+                      '${profileData?['department'] ?? 'Loading...'}',
+                      Icons.school,
+                    ),
                     const SizedBox(height: 4),
-                    _infoChip('CGPA: ${profileData?["cgpa"] ?? "N/A"}', Icons.star),
+                    _infoChip(
+                      'CGPA: ${profileData?["cgpa"] ?? "N/A"}',
+                      Icons.star,
+                    ),
                   ],
                 ),
               ),
@@ -179,7 +217,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(width: 8),
                     Text(
                       '${profileData?['email'] ?? 'Loading...'}',
-                      style: GoogleFonts.montserrat(color: lightColor.withOpacity(0.9), fontSize: 14),
+                      style: GoogleFonts.montserrat(
+                        color: lightColor.withOpacity(0.9),
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -190,7 +231,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(width: 8),
                     Text(
                       '+91 12345 67890', // Assuming phone is not in API response
-                      style: GoogleFonts.montserrat(color: lightColor.withOpacity(0.9), fontSize: 14),
+                      style: GoogleFonts.montserrat(
+                        color: lightColor.withOpacity(0.9),
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -202,7 +246,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () async {
               await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const EditProfilePage()),
+                MaterialPageRoute(
+                  builder: (context) => const EditProfilePage(),
+                ),
               );
               fetchProfile();
             },
@@ -211,7 +257,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: lightColor,
               foregroundColor: darkColor,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
           ),
@@ -232,7 +280,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Icon(icon, color: lightColor, size: 16),
           const SizedBox(width: 6),
-          Text(text, style: GoogleFonts.montserrat(color: lightColor, fontSize: 12, fontWeight: FontWeight.w500)),
+          Text(
+            text,
+            style: GoogleFonts.montserrat(
+              color: lightColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
@@ -258,19 +313,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: lightColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
           Icon(icon, color: primaryColor, size: 28),
           const SizedBox(height: 8),
-          Text(number, style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor)),
-          Text(label, style: GoogleFonts.montserrat(fontSize: 12, color: grayColor, fontWeight: FontWeight.w500)),
+          Text(
+            number,
+            style: GoogleFonts.montserrat(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: darkColor,
+            ),
+          ),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 12,
+              color: grayColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
   }
-  
+
   // --- THIS IS THE FULLY UPDATED WIDGET ---
   Widget _resumeSection() {
     // It now reads the 'resumes' list from 'profileData'
@@ -279,9 +354,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: lightColor,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [lightColor, grayColor.withOpacity(0.5)],
+        ),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: darkColor.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: darkColor.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,28 +375,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(
+                  color: primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Icon(Icons.description, color: primaryColor),
               ),
               const SizedBox(width: 12),
               Text(
                 'My Resumes',
-                style: GoogleFonts.montserrat(fontWeight: FontWeight.bold, fontSize: 18, color: darkColor),
+                style: GoogleFonts.montserrat(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: darkColor,
+                ),
               ),
             ],
           ),
           const Divider(height: 24),
-          
+
           if (isLoading)
             const Center(child: CircularProgressIndicator())
           else if (resumes.isEmpty)
-            Center(child: Text("No resumes uploaded yet.", style: GoogleFonts.montserrat(color: grayColor, fontSize: 14)))
+            Center(
+              child: Text(
+                "No resumes uploaded yet.",
+                style: GoogleFonts.montserrat(color: grayColor, fontSize: 14),
+              ),
+            )
           else
             Column(
-              children: resumes.map((resume) => _buildResumeTile(resume)).toList(),
+              children: resumes
+                  .map((resume) => _buildResumeTile(resume))
+                  .toList(),
             ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 13),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -329,8 +428,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: lightColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 20),
               ),
             ),
           ),
@@ -349,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       margin: const EdgeInsets.only(bottom: 12.0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: grayColor.withOpacity(0.1),
+        color: lightColor.withOpacity(0.8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: grayColor.withOpacity(0.3)),
       ),
@@ -365,14 +466,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      resumeName ??  _getFilenameFromUrl(fileUrl),
-                      style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w600, color: darkColor),
+                      resumeName ?? _getFilenameFromUrl(fileUrl),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: darkColor,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (uploadedAt != null)
                       Text(
                         'Uploaded ${_formatTimeAgo(uploadedAt)}',
-                        style: GoogleFonts.montserrat(fontSize: 12, color: grayColor),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12,
+                          color: grayColor,
+                        ),
                       ),
                   ],
                 ),
@@ -384,14 +492,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (fileUrl.isNotEmpty) {
                       final uri = Uri.parse(fileUrl);
                       if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
                       }
                     }
                   }
                   // No 'delete' case
                 },
                 itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'view', child: Row(children: [Icon(Icons.open_in_new), SizedBox(width: 8), Text('View')])),
+                  const PopupMenuItem(
+                    value: 'view',
+                    child: Row(
+                      children: [
+                        Icon(Icons.open_in_new),
+                        SizedBox(width: 8),
+                        Text('View'),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -411,11 +531,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 );
               },
-              icon: Icon(Icons.auto_awesome_outlined, size: 18, color: primaryColor),
-              label: Text("Analyze with AI", style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, color: primaryColor)),
+              icon: Icon(
+                Icons.auto_awesome_outlined,
+                size: 18,
+                color: primaryColor,
+              ),
+              label: Text(
+                "Analyze with AI",
+                style: GoogleFonts.montserrat(
+                  fontWeight: FontWeight.w600,
+                  color: primaryColor,
+                ),
+              ),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: primaryColor.withOpacity(0.5)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ),
@@ -451,7 +583,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return 'Just now';
     }
   }
-  
+
   Widget _skillsSection() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -459,7 +591,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [primaryColor.withOpacity(0.9), darkColor],
+          colors: [lightColor.withOpacity(0.3),grayColor.withOpacity(0.5),primaryColor.withOpacity(0.9), darkColor],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -758,9 +890,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => ChatbotPage(),
-                ),
+                MaterialPageRoute(builder: (context) => ChatbotPage()),
               );
             },
             icon: Icon(Icons.chat),
@@ -796,9 +926,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       print('No token found');
       if (mounted) setState(() => isLoading = false);
       return;
-    } 
+    }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
+    final url = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role',
+    );
     try {
       final response = await http.get(
         url,
@@ -814,7 +946,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         setState(() {
           // THIS IS THE FIX: Store the entire response
-          profileData = data; 
+          profileData = data;
           isLoading = false;
         });
       } else {

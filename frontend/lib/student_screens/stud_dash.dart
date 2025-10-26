@@ -195,7 +195,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [primaryColor, grayColor],
+              colors: [lightColor, grayColor.withOpacity(0.5)],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [

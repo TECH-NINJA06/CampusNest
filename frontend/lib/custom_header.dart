@@ -20,17 +20,17 @@ class CustomAppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Left side: Logo and App Name (unchanged)
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            
             children: [
               Container(
                 width: 30,
-                height: 30,
+                height: 40,
                 decoration: BoxDecoration(
                   color: primaryColor,
                   borderRadius: BorderRadius.circular(6),
