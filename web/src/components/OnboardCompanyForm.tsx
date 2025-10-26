@@ -2,9 +2,23 @@
 
 import React, { useState, useTransition } from "react";
 import { Loader2, Plus, Send, Trash2 } from "lucide-react";
-import { onboardCompanyAction } from "../app/admin/companies/onboard/action"; // We will create this next
+import { onboardCompanyAction } from "@/app/admin/companies/onboard/action";
 
 enum OnboardMode { newCompany, existingCompany }
+class RecruiterFormFields {
+  readonly id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password?: string; // Password is now part of this class
+
+  constructor() {
+    this.id = Date.now();
+    this.firstName = "";
+    this.lastName = "";
+    this.email = "";
+  }
+}
 
 export default function OnboardCompanyForm({
   allCompanies,
@@ -20,16 +34,10 @@ export default function OnboardCompanyForm({
   const [success, setSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // State for dynamic recruiter fields
-  const [recruiters, setRecruiters] = useState([
-    { id: 1, firstName: "", lastName: "", email: "" },
-  ]);
+  const [recruiters, setRecruiters] = useState([new RecruiterFormFields()]);
 
   const addRecruiterField = () => {
-    setRecruiters([
-      ...recruiters,
-      { id: Date.now(), firstName: "", lastName: "", email: "" },
-    ]);
+    setRecruiters([...recruiters, new RecruiterFormFields()]);
   };
 
   const removeRecruiterField = (id: number) => {
@@ -38,7 +46,7 @@ export default function OnboardCompanyForm({
 
   const handleRecruiterChange = (
     id: number,
-    field: "firstName" | "lastName" | "email",
+    field: "firstName" | "lastName" | "email" | "password",
     value: string
   ) => {
     setRecruiters(
@@ -53,6 +61,8 @@ export default function OnboardCompanyForm({
 
     const formData = new FormData(e.currentTarget);
     formData.append("mode", mode === OnboardMode.newCompany ? "new" : "existing");
+    
+    // Pass the recruiters list as JSON
     formData.append("recruiters", JSON.stringify(recruiters));
 
     startTransition(async () => {
@@ -60,7 +70,7 @@ export default function OnboardCompanyForm({
       if (result.success) {
         setSuccess(result.message || "Operation successful!");
         (e.target as HTMLFormElement).reset();
-        setRecruiters([{ id: 1, firstName: "", lastName: "", email: "" }]);
+        setRecruiters([new RecruiterFormFields()]);
       } else {
         setError(result.error || "An unknown error occurred.");
       }
@@ -102,6 +112,8 @@ export default function OnboardCompanyForm({
             <FormInput name="companyName" label="Company Name" required />
             <FormInput name="industry" label="Industry (e.g., Tech)" />
             <FormInput name="website" label="Company Website" />
+            {/* --- ADDED DESCRIPTION FIELD --- */}
+            <FormInput name="description" label="Description" />
           </div>
         ) : (
           <FormSelect
@@ -140,11 +152,7 @@ export default function OnboardCompanyForm({
                   label={`Recruiter ${index + 1} First Name`}
                   value={recruiter.firstName}
                   onChange={(e) =>
-                    handleRecruiterChange(
-                      recruiter.id,
-                      "firstName",
-                      e.target.value
-                    )
+                    handleRecruiterChange(recruiter.id, "firstName", e.target.value)
                   }
                   required
                 />
@@ -153,11 +161,7 @@ export default function OnboardCompanyForm({
                   label={`Recruiter ${index + 1} Last Name`}
                   value={recruiter.lastName}
                   onChange={(e) =>
-                    handleRecruiterChange(
-                      recruiter.id,
-                      "lastName",
-                      e.target.value
-                    )
+                    handleRecruiterChange(recruiter.id, "lastName", e.target.value)
                   }
                   required
                 />
@@ -169,6 +173,17 @@ export default function OnboardCompanyForm({
                 value={recruiter.email}
                 onChange={(e) =>
                   handleRecruiterChange(recruiter.id, "email", e.target.value)
+                }
+                required
+              />
+              {/* --- ADDED PASSWORD FIELD --- */}
+              <FormInput
+                name={`r_password_${index}`}
+                label={`Recruiter ${index + 1} Password`}
+                type="password"
+                value={recruiter.password || ""}
+                onChange={(e) =>
+                  handleRecruiterChange(recruiter.id, "password", e.target.value)
                 }
                 required
               />
@@ -293,3 +308,4 @@ function FormSelect({
     </div>
   );
 }
+

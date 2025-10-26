@@ -8,9 +8,8 @@ export async function onboardCompanyAction(formData: FormData) {
   if (!token) {
     return { success: false, error: "Unauthorized" };
   }
-
-  // Get common data
   const mode = formData.get("mode");
+  
   const recruiters = JSON.parse(formData.get("recruiters") as string);
 
   let url: string;
@@ -18,23 +17,27 @@ export async function onboardCompanyAction(formData: FormData) {
 
   try {
     if (mode === "new") {
-      // --- Logic for POST /company ---
       url = "https://campusnest-backend-lkue.onrender.com/api/v1/admin/company";
       payload = {
-        companyName: formData.get("companyName"),
+        name: formData.get("companyName"), // Renamed to 'name'
         industry: formData.get("industry"),
         website: formData.get("website"),
-        recruiters: recruiters,
+        description: formData.get("description"), // Added description
+        recruiters: recruiters, // This list now includes the password
       };
     } else {
-      // --- Logic for POST /company/:id/recruiter ---
       const companyId = formData.get("companyId");
       if (!companyId) {
         return { success: false, error: "No company was selected." };
       }
       url = `https://campusnest-backend-lkue.onrender.com/api/v1/admin/company/${companyId}/recruiter`;
+      
+      // The backend for this route expects a single recruiter object,
+      // but the Go struct shows `[]struct`. We'll send the list.
+      // If it only accepts one, you may need to loop or send only the first.
+      // Based on your struct, a list is correct.
       payload = {
-        recruiters: recruiters,
+        recruiters: recruiters, // This list now includes the password
       };
     }
 
@@ -67,3 +70,4 @@ export async function onboardCompanyAction(formData: FormData) {
     return { success: false, error: "An unknown error occurred" };
   }
 }
+

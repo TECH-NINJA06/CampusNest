@@ -12,10 +12,9 @@ export default function ReportDownloader() {
   const generatePdf = (data: any) => {
     const doc = new jsPDF();
     const today = new Date().toLocaleDateString();
-    
-    // Theme Colors
-    const primaryColor = [93, 148, 147]; // #5D9493
-    const darkColor = [33, 70, 78];     // #21464E
+
+    const primaryColor: [number, number, number] = [93, 148, 147]; // #5D9493
+    const darkColor: [number, number, number] = [33, 70, 78];     // #21464E
 
     // --- Title ---
     doc.setFont("helvetica", "bold");

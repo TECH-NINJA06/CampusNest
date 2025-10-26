@@ -8,7 +8,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "CampusNest Admin",
+  title: "CampusNest",
   description: "Admin panel for CampusNest",
 };
 

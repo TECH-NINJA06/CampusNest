@@ -8,6 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  TooltipProps,
 } from "recharts";
 
 const chartColors = {
@@ -30,16 +31,20 @@ export default function DepartmentPlacementChart({ data }: { data: any[] }) {
     );
   }
 
-  const formatXAxis = (tick: string | string[]) => {
+  const formatXAxis = (value: any): string => {
+    const tick = Array.isArray(value) ? value.join(" ") : String(value);
     if (tick.includes("Information Technology")) return "IT";
     if (tick.includes("Computer Science")) return "CS";
     if (tick.includes("Electronics")) return "ETC";
     if (tick.includes("Mechanical")) return "Mech";
     return tick;
   };
-
-  const CustomTooltip = ({ active, payload }) => {
+  const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: any[] }) => {
     if (active && payload && payload.length) {
+      const entry = payload[0] as any;
+      const department = entry.payload?.department;
+      const value = typeof entry.value === "number" ? entry.value : Number(entry.value);
+
       return (
         <div
           style={{
@@ -50,10 +55,10 @@ export default function DepartmentPlacementChart({ data }: { data: any[] }) {
           }}
         >
           <p className="font-semibold text-sm text-gray-800 mb-1">
-            {payload[0].payload.department}
+            {department}
           </p>
           <p className="text-lg font-bold" style={{ color: chartColors.primary }}>
-            {payload[0].value.toFixed(1)}%
+            {value.toFixed(1)}%
           </p>
         </div>
       );

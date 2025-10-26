@@ -20,7 +20,6 @@ const logoSrc = "/campusnest_logo.png";
 
 const navItems = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart2 },
   { href: "/admin/students", label: "Students", icon: School },
   { href: "/admin/companies", label: "Companies", icon: Briefcase },
   { href: "/admin/tpos", label: "TPOs", icon: Users },

@@ -12,7 +12,7 @@ async function getCompanies() {
   try {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
-      next: { revalidate: 60 }, // Cache data
+      next: { revalidate: 60 },
     });
     if (!res.ok) throw new Error("Failed to fetch companies");
     const data = await res.json();
