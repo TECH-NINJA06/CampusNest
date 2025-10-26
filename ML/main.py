@@ -108,11 +108,6 @@ def parse_and_store_resume():
     
 @app.route('/api/v1/student/resume/analyze', methods=['POST'])
 def analyze_resume():
-    """
-    Analyzes an existing resume for ATS score, suggestions, etc.
-    This is called by the student from their profile page.
-    """
-    # 1. Get auth token
     auth_header = request.headers.get('Authorization')
     if not auth_header or not auth_header.startswith('Bearer '):
         return jsonify({"message": "Authorization header missing or invalid"}), 401
