@@ -88,7 +88,6 @@ export function ReportDownloader() {
   const handleDownload = () => {
     startTransition(async () => {
       try {
-        // 1. Call the Server Action
         const result = await getReportData();
 
         if (!result.success || !result.data) {
@@ -98,7 +97,6 @@ export function ReportDownloader() {
         const data = result.data;
         console.log("Report data fetched:", data);
         
-        // 2. Generate the PDF with the fetched data
         generatePdf(data);
 
       } catch (error) {

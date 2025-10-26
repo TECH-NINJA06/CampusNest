@@ -13,12 +13,24 @@ export async function getReportData() {
     }
 
     const res = await fetch(
-      "https://campusnest-backend-lkue.onrender.com/api/v1/admin/report/export",
+      "https://campusnest-backend-lkue.onrender.com/api/v1/admin/reports/export",
       { headers: { Authorization: `Bearer ${token}` } }
     );
 
     if (!res.ok) {
-      throw new Error("Failed to fetch report data from API");
+      const contentType = res.headers.get("content-type");
+      let errorMessage = "Failed to fetch report data from API";
+
+      if (contentType && contentType.includes("application/json")) {
+        const errorData = await res.json();
+        errorMessage = errorData.message || "Unknown API error";
+      } else {
+        // The error was not JSON (e.g., "Not Found" or a server crash HTML)
+        errorMessage = await res.text();
+      }
+      
+      console.error("API Error:", errorMessage);
+      throw new Error(errorMessage);
     }
 
     const data = await res.json();
