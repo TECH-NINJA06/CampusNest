@@ -774,7 +774,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
       return;
     }
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/recruiter/job-drives/${widget.jobId}/students/${widget.studentId}');
+    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/rec/job-drives/${widget.jobId}/students/${widget.studentId}');
     
     try {
       final response = await http.get(url, headers: {'Authorization': 'Bearer $token'});
