@@ -44,7 +44,7 @@ function CompanyCard({ company }: { company: any }) {
       >
         <div className="border-t border-gray-100 pt-4">
           <Link
-            href={`/admin/companies/onboard?companyId=${company._id}`}
+            href={`/admin/companies/onboard?companyId=${company.ID}`}
             className="flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-sm font-semibold text-[#5D9493] bg-[#5D9493]/10 hover:bg-[#5D9493]/20"
           >
             <Plus size={16} />

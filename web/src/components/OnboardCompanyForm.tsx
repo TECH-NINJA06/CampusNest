@@ -62,7 +62,6 @@ export default function OnboardCompanyForm({
     const formData = new FormData(e.currentTarget);
     formData.append("mode", mode === OnboardMode.newCompany ? "new" : "existing");
     
-    // Pass the recruiters list as JSON
     formData.append("recruiters", JSON.stringify(recruiters));
 
     startTransition(async () => {
@@ -112,7 +111,6 @@ export default function OnboardCompanyForm({
             <FormInput name="companyName" label="Company Name" required />
             <FormInput name="industry" label="Industry (e.g., Tech)" />
             <FormInput name="website" label="Company Website" />
-            {/* --- ADDED DESCRIPTION FIELD --- */}
             <FormInput name="description" label="Description" />
           </div>
         ) : (
