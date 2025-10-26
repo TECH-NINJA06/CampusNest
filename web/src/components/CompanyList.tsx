@@ -7,8 +7,8 @@ import { ChevronDown, Plus } from "lucide-react";
 // Individual Company Card
 function CompanyCard({ company }: { company: any }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const companyName = company.name || "N/A";
-  const industry = company.industry || "N/A";
+  const companyName = company.Name || "N/A";
+  const industry = company.Industry || "N/A";
 
   return (
     <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 transition-all">
@@ -66,7 +66,7 @@ export default function CompanyList({
     <div className="flex flex-col gap-4">
       {initialCompanies.length > 0 ? (
         initialCompanies.map((company) => (
-          <CompanyCard key={company._id} company={company} />
+          <CompanyCard key={company.ID} company={company} />
         ))
       ) : (
         <div className="text-center text-gray-500 mt-10">

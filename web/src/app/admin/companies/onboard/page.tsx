@@ -32,7 +32,6 @@ export default function OnboardPage({
   );
 }
 
-// Async component to fetch data and pass it to the client form
 async function OnboardCompanyFormWrapper({
   companyId,
 }: {

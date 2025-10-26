@@ -16,6 +16,7 @@ async function getCompanies() {
     });
     if (!res.ok) throw new Error("Failed to fetch companies");
     const data = await res.json();
+    console.log(data)
     return data.companies || [];
   } catch (error) {
     console.error("Error fetching companies:", error);
@@ -28,7 +29,6 @@ export default async function CompaniesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-[#21464E]">
