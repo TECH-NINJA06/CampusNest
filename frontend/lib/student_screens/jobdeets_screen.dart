@@ -22,6 +22,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
+  final Color lightTeal = const Color(0xFFEBFBFA);
 
   bool isLoading = true;
   Map<String, dynamic>? jobDetails;
@@ -53,7 +54,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [lightTeal, primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
@@ -519,6 +520,8 @@ class _JobDetailsPageState extends State<JobDetailsPage>
   }
 
   Widget _buildApplyButton() {
+    final bool hasApplied = jobDetails?['applied'] == true;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -535,7 +538,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: isApplying ? null : _navigateToApplyPage,
+            onPressed: (isApplying || hasApplied) ? null : _navigateToApplyPage,
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
@@ -555,20 +558,35 @@ class _JobDetailsPageState extends State<JobDetailsPage>
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.send, size: 20),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Apply Now',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                : hasApplied
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.check_circle, size: 20),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Already Applied',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.send, size: 20),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Apply Now',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
           ),
         ),
       ),
@@ -609,17 +627,6 @@ class _JobDetailsPageState extends State<JobDetailsPage>
   Widget _buildErrorState() {
     return Column(
       children: [
-        Container(
-          width: 150,
-          height: 30,
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(20),
-              bottomRight: Radius.circular(20),
-            ),
-          ),
-        ),
         Expanded(
           child: Center(
             child: Column(
@@ -728,21 +735,22 @@ Graduation Year: ${eligibility['graduation_year'] == 0 ? '-' : eligibility['grad
 
         setState(() {
           jobDetails = {
-            'ID': data['id'],
-            'title': data['position'],
-            'company': data['company_name']?['name'] ?? '',
-            'location': data['location'] ?? 'Not specified',
-            'salary': data['salary_range'].isEmpty
+            'ID': data['job']['id'],
+            'title': data['job']['position'],
+            'company': data['job']['company_name']?['name'] ?? '',
+            'location': data['job']['location'] ?? 'Not specified',
+            'salary': data['job']['salary_range'].isEmpty
                 ? '₹Not specified'
-                : data['salary_range'],
-            'deadline': data['application_deadline'] ?? 'Not specified',
-            'description': data['description']?.isEmpty ?? true
+                : data['job']['salary_range'],
+            'deadline': data['job']['application_deadline'] ?? 'Not specified',
+            'description': data['job']['description']?.isEmpty ?? true
                 ? 'No description available.'
-                : data['description'],
-            'requirements': _formatEligibility(data['eligibility']),
-            'skills': data['eligibility']?['skills'] ?? [],
-            'openings': data['openings'] ?? 10,
+                : data['job']['description'],
+            'requirements': _formatEligibility(data['job']['eligibility']),
+            'skills': data['job']['eligibility']?['skills'] ?? [],
+            'openings': data['job']['openings'] ?? 10,
             'type': 'Full-time',
+            'applied': data['has_applied'] ?? false,
           };
           isLoading = false;
         });
@@ -766,7 +774,7 @@ Graduation Year: ${eligibility['graduation_year'] == 0 ? '-' : eligibility['grad
     context,
     MaterialPageRoute(
       builder: (context) => ApplicationPreviewPage(
-        jobId: jobDetails!['ID'], // Just pass the ID
+        jobId: jobDetails!['ID'], 
       ),
     ),
   );

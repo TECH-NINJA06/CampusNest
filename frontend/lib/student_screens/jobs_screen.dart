@@ -177,7 +177,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   
   Widget _buildJobCard(Map<String, dynamic> job) {
     // ... no changes needed
-    final deadline = DateTime.tryParse(job['application_deadline'] ?? '');
+    final deadline = DateTime.tryParse(job['job']['application_deadline'] ?? '');
     final daysLeft = deadline?.difference(DateTime.now()).inDays ?? -1;
     final isUrgent = daysLeft <= 7 && daysLeft >= 0;
 
