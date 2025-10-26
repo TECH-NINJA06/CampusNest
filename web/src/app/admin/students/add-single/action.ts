@@ -17,9 +17,9 @@ export async function addStudentAction(formData: FormData) {
     department: formData.get("department"),
     cgpa: parseFloat(formData.get("cgpa") as string),
     gender: formData.get("gender"),
+    placedStatus: "Unplaced"
   };
 
-  // 2. Call your backend API
   const url = "https://campusnest-backend-lkue.onrender.com/api/v1/admin/student";
 
   try {
