@@ -33,6 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color lightColor = Color(0xFFF8F9F9);
   static const Color grayColor = Color(0xFFA1B5B7);
   Map<String, dynamic>? profileData;
+  Map<String, dynamic>? dashboardInfo;
   bool isLoading = true;
 
   @override
@@ -188,7 +189,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(Icons.phone_outlined, color: lightColor, size: 18),
                     const SizedBox(width: 8),
                     Text(
-                      '+91 12345 67890', // Assuming phone is not in API response
+                      '+91 12345 67890',
                       style: GoogleFonts.montserrat(color: lightColor.withOpacity(0.9), fontSize: 14),
                     ),
                   ],
@@ -238,15 +239,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _statsCards() {
-    // This is still using static data as per your code.
-    // To make this dynamic, you would need to fetch dashboardData['summary']
     return Row(
       children: [
-        Expanded(child: _statCard('5', 'Application', Icons.work_outline)),
+        Expanded(child: _statCard(dashboardInfo?['summary']['applied'].toString() ?? '0', 'Application', Icons.work_outline)),
         const SizedBox(width: 16),
-        Expanded(child: _statCard('3', 'Interviews', Icons.calendar_today)),
+        Expanded(child: _statCard(dashboardInfo?['summary']['shortlisted'].toString() ?? '0', 'Interviews', Icons.calendar_today)),
         const SizedBox(width: 16),
-        Expanded(child: _statCard('1', 'Offers', Icons.local_offer_outlined)),
+        Expanded(child: _statCard(dashboardInfo?['summary']['offered'].toString() ?? '0', 'Offers', Icons.local_offer_outlined)),
       ],
     );
   }
@@ -270,9 +269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
   
-  // --- THIS IS THE FULLY UPDATED WIDGET ---
   Widget _resumeSection() {
-    // It now reads the 'resumes' list from 'profileData'
     final List<dynamic> resumes = profileData?['resumes'] as List? ?? [];
 
     return Container(
@@ -797,28 +794,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     } 
 
-    final url = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
+    final urlProfile = Uri.parse('https://campusnest-backend-lkue.onrender.com/api/v1/profile/$role');
+    final urlDashboard = Uri.parse(
+      'https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role',
+    );
     try {
-      final response = await http.get(
-        url,
+      final responseProfile = await http.get(
+        urlProfile,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+      if (responseProfile.statusCode == 200) {
+        final data = jsonDecode(responseProfile.body);
         print('Data: $data');
 
         setState(() {
-          // THIS IS THE FIX: Store the entire response
           profileData = data; 
           isLoading = false;
         });
       } else {
-        print('Failed to load profile: ${response.body}');
+        print('Failed to load profile: ${responseProfile.body}');
         if (mounted) setState(() => isLoading = false);
+      }
+
+      final responseDashboard = await http.get(
+        urlDashboard,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (responseDashboard.statusCode == 200) {
+        final dashboardData = jsonDecode(responseDashboard.body);
+        print('Dashboard Data: $dashboardData');
+
+        setState(() {
+          dashboardInfo = dashboardData;
+        });
+      } else {
+        print('Failed to load dashboard: ${responseDashboard.body}');
       }
     } catch (e) {
       print('Error fetching profile: $e');
