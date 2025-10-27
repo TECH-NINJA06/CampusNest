@@ -242,7 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // To make this dynamic, you would need to fetch dashboardData['summary']
     return Row(
       children: [
-        Expanded(child: _statCard('5', 'Applications', Icons.work_outline)),
+        Expanded(child: _statCard('5', 'Application', Icons.work_outline)),
         const SizedBox(width: 16),
         Expanded(child: _statCard('3', 'Interviews', Icons.calendar_today)),
         const SizedBox(width: 16),

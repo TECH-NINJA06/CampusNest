@@ -361,7 +361,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
         children: [
           Expanded(
             child: _buildSummaryCard(
-              'Applications',
+              'Application',
               '${dashboardData['summary']['applied']}',
               Icons.send,
               Colors.blue,

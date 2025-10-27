@@ -144,9 +144,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             end: Alignment.bottomRight,
             colors: [
               lightTeal,
-              backgroundGray,
               mediumTeal,
+              darkTeal,
             ],
+            stops: const [0.0, 0.8, 1.0],
           ),
         ),
         child: SafeArea(
@@ -160,7 +161,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Logo and Title Card
                       Container(
                         padding: const EdgeInsets.all(32),
                         decoration: BoxDecoration(
@@ -176,7 +176,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         ),
                         child: Column(
                           children: [
-                            // Logo
                             Container(
                               width: 100,
                               height: 100,
@@ -256,7 +255,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       ),
                       const SizedBox(height: 40),
                       
-                      // Login Form Card
                       Container(
                         padding: const EdgeInsets.all(32),
                         decoration: BoxDecoration(
