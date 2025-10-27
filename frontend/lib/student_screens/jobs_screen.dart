@@ -247,7 +247,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
               margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? primaryColor : lightColor,
+                color: isSelected ? darkColor : lightColor,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: isSelected
                     ? [
