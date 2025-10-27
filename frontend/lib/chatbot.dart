@@ -287,12 +287,12 @@ class _ChatbotPageState extends State<ChatbotPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: grayColor.withOpacity(0.3),
+      backgroundColor: grayColor.withOpacity(0.4),
       appBar: AppBar(
         backgroundColor: lightColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: CustomPallete.lightColor),
+          icon: const Icon(Icons.arrow_back, color: CustomPallete.darkColor),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Row(
@@ -673,7 +673,7 @@ class _ChatbotPageState extends State<ChatbotPage>
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: lightColor,//withOpacity(0.3),
+                  color: grayColor.withOpacity(0.2),//withOpacity(0.3),
                   borderRadius: BorderRadius.circular(24.0),
                   border: Border.all(
                     color: _textFieldFocus.hasFocus
