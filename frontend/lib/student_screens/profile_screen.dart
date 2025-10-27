@@ -426,7 +426,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.upload_file),
               label: const Text('Upload New Resume'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
+                backgroundColor: darkColor,
                 foregroundColor: lightColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -591,7 +591,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [lightColor.withOpacity(0.3),grayColor.withOpacity(0.5),primaryColor.withOpacity(0.9), darkColor],
+          colors: [lightColor.withOpacity(0.3),grayColor.withOpacity(0.5),primaryColor.withOpacity(0.5), darkColor],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [

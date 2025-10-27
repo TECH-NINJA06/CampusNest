@@ -4,7 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../loader.dart'; // Import your custom loader
-import '../toast.dart'; // Import your custom toast
+import '../toast.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ResumeReviewPage extends StatefulWidget {
   final String resumeId;
@@ -21,11 +22,11 @@ class ResumeReviewPage extends StatefulWidget {
 }
 
 class _ResumeReviewPageState extends State<ResumeReviewPage> {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   bool _isLoading = true;
   Map<String, dynamic>? _analysisResult;
@@ -87,8 +88,7 @@ class _ResumeReviewPageState extends State<ResumeReviewPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [lightColor, primaryColor, darkColor],
-            stops: const [0.0, 0.6, 1.0],
+            colors: [primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: Column(

@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class ResumeParserPage extends StatefulWidget {
   const ResumeParserPage({super.key});
@@ -16,11 +17,11 @@ class ResumeParserPage extends StatefulWidget {
 }
 
 class _ResumeParserPageState extends State<ResumeParserPage> {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   bool _loading = false;
   String? _result;
@@ -103,9 +104,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
         }
 
         var flaskResponse = await http.post(
-          Uri.parse(
-            "https://campusnest-ml-api.onrender.com/resume",
-          ),
+          Uri.parse("https://campusnest-ml-api.onrender.com/resume"),
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
         );
@@ -148,7 +147,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: SafeArea(
@@ -198,7 +197,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: lightColor,
+        color: lightColor.withOpacity(0.3),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -216,12 +215,12 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: primaryColor.withOpacity(0.1),
+                color: darkColor.withOpacity(0.3),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.upload_file_rounded,
-                color: primaryColor,
+                color: secondaryColor,
                 size: 40,
               ),
             ),
@@ -241,7 +240,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
               textAlign: TextAlign.center,
               style: GoogleFonts.montserrat(
                 fontSize: 15,
-                color: grayColor,
+                color: secondaryColor,
                 height: 1.5,
               ),
             ),
@@ -249,7 +248,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
             ElevatedButton(
               onPressed: _loading ? null : _pickAndUploadResume,
               style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
+                backgroundColor: darkColor,
                 foregroundColor: lightColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

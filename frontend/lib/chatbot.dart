@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'custom_pallete.dart';
 
 // Data model for a chat message.
 class ChatMessage {
@@ -37,12 +38,11 @@ class _ChatbotPageState extends State<ChatbotPage>
   final FocusNode _textFieldFocus = FocusNode();
 
   // CampusNest color scheme
-  static const Color primaryTeal = Color(0xFF5F8D8E);
-  static const Color lightTeal = Color(0xFF7FA8A9);
-  static const Color backgroundGray = Color(0xFFE8EDED);
-  static const Color cardWhite = Color(0xFFF5F7F7);
-  static const Color textDark = Color(0xFF2C3E50);
-  static const Color accentGreen = Color(0xFF7CB342);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   @override
   void initState() {
@@ -287,12 +287,12 @@ class _ChatbotPageState extends State<ChatbotPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
+      backgroundColor: grayColor.withOpacity(0.3),
       appBar: AppBar(
-        backgroundColor: cardWhite,
+        backgroundColor: lightColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: textDark),
+          icon: const Icon(Icons.arrow_back, color: CustomPallete.lightColor),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Row(
@@ -300,10 +300,10 @@ class _ChatbotPageState extends State<ChatbotPage>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: primaryTeal.withOpacity(0.1),
+                color: primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.psychology, color: primaryTeal, size: 22),
+              child: const Icon(Icons.psychology, color: CustomPallete.primaryColor, size: 22),
             ),
             const SizedBox(width: 12),
             const Column(
@@ -314,7 +314,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: textDark,
+                    color: CustomPallete.darkColor,
                   ),
                 ),
                 Text(
@@ -322,7 +322,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: Color(0xFF7A8A99),
+                    color: CustomPallete.secondaryColor,
                   ),
                 ),
               ],
@@ -334,7 +334,7 @@ class _ChatbotPageState extends State<ChatbotPage>
             margin: const EdgeInsets.only(right: 12),
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: accentGreen.withOpacity(0.1),
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -343,7 +343,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                   width: 6,
                   height: 6,
                   decoration: const BoxDecoration(
-                    color: accentGreen,
+                    color: CustomPallete.primaryColor,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -352,7 +352,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                   'Active',
                   style: TextStyle(
                     fontSize: 12,
-                    color: textDark,
+                    color: CustomPallete.primaryColor,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -391,10 +391,10 @@ class _ChatbotPageState extends State<ChatbotPage>
           Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
-              color: primaryTeal.withOpacity(0.1),
+              color: darkColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(Icons.psychology, size: 64, color: primaryTeal),
+            child: const Icon(Icons.psychology, size: 64, color: CustomPallete.primaryColor),
           ),
           const SizedBox(height: 24),
           const Text(
@@ -402,7 +402,7 @@ class _ChatbotPageState extends State<ChatbotPage>
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w600,
-              color: textDark,
+              color: CustomPallete.darkColor,
             ),
           ),
           const SizedBox(height: 12),
@@ -441,19 +441,19 @@ class _ChatbotPageState extends State<ChatbotPage>
     // Define markdown styles based on the sender to match your theme
     final markdownStyleSheet = MarkdownStyleSheet(
       p: TextStyle(
-        color: isUser ? Colors.white : textDark,
+        color: isUser ? Colors.white : darkColor,
         fontSize: 15,
         height: 1.4,
         fontWeight: FontWeight.w400,
       ),
       h3: TextStyle(
-        color: isUser ? Colors.white : textDark,
+        color: isUser ? Colors.white : darkColor,
         fontSize: 18,
         fontWeight: FontWeight.w600,
       ),
       // Add styles for lists, bold, etc. as needed
       listBullet: TextStyle(
-        color: isUser ? Colors.white : textDark,
+        color: isUser ? Colors.white : darkColor,
         fontSize: 15,
         height: 1.4,
       ),
@@ -471,10 +471,10 @@ class _ChatbotPageState extends State<ChatbotPage>
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: primaryTeal.withOpacity(0.15),
+                color: primaryColor.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.psychology, color: primaryTeal, size: 20),
+              child: const Icon(Icons.psychology, color: CustomPallete.primaryColor, size: 20),
             ),
             const SizedBox(width: 10),
           ],
@@ -493,7 +493,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                     maxWidth: MediaQuery.of(context).size.width * 0.75,
                   ),
                   decoration: BoxDecoration(
-                    color: isUser ? primaryTeal : cardWhite,
+                    color: isUser ? primaryColor : lightColor,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(18),
                       topRight: const Radius.circular(18),
@@ -585,10 +585,10 @@ class _ChatbotPageState extends State<ChatbotPage>
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: primaryTeal.withOpacity(0.15),
+              color: primaryColor.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.psychology, color: primaryTeal, size: 20),
+            child: const Icon(Icons.psychology, color: CustomPallete.primaryColor, size: 20),
           ),
           const SizedBox(width: 10),
           Container(
@@ -597,7 +597,7 @@ class _ChatbotPageState extends State<ChatbotPage>
               vertical: 12.0,
             ),
             decoration: BoxDecoration(
-              color: cardWhite,
+              color: lightColor,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(18),
                 topRight: Radius.circular(18),
@@ -638,7 +638,7 @@ class _ChatbotPageState extends State<ChatbotPage>
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: primaryTeal.withOpacity(0.5),
+              color: primaryColor.withOpacity(0.5),
               shape: BoxShape.circle,
             ),
           ),
@@ -658,7 +658,7 @@ class _ChatbotPageState extends State<ChatbotPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       decoration: BoxDecoration(
-        color: cardWhite,
+        color: lightColor,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -673,11 +673,11 @@ class _ChatbotPageState extends State<ChatbotPage>
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: backgroundGray,
+                  color: lightColor,//withOpacity(0.3),
                   borderRadius: BorderRadius.circular(24.0),
                   border: Border.all(
                     color: _textFieldFocus.hasFocus
-                        ? primaryTeal.withOpacity(0.3)
+                        ? primaryColor.withOpacity(0.3)
                         : Colors.transparent,
                     width: 1.5,
                   ),
@@ -687,11 +687,11 @@ class _ChatbotPageState extends State<ChatbotPage>
                   focusNode: _textFieldFocus,
                   textCapitalization: TextCapitalization.sentences,
                   maxLines: null,
-                  style: const TextStyle(fontSize: 15, color: textDark),
+                  style: const TextStyle(fontSize: 15, color: CustomPallete.darkColor),
                   decoration: const InputDecoration(
                     hintText: 'Type your message...',
                     hintStyle: TextStyle(
-                      color: Color(0xFF9BA8B5),
+                      color: CustomPallete.darkColor,
                       fontSize: 15,
                     ),
                     border: InputBorder.none,
@@ -707,11 +707,11 @@ class _ChatbotPageState extends State<ChatbotPage>
             const SizedBox(width: 10.0),
             Container(
               decoration: BoxDecoration(
-                color: primaryTeal,
+                color: primaryColor,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: primaryTeal.withOpacity(0.3),
+                    color: primaryColor.withOpacity(0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
