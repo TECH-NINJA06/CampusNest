@@ -192,7 +192,7 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 	// Count total job postings by this recruiter's company
 	totalJobs := int64(0)
 	if recruiter.CompanyID != nil {
-		totalJobs, _ = jobCollection.CountDocuments(ctx, bson.M{"companyId": *recruiter.CompanyID})
+		totalJobs, _ = jobCollection.CountDocuments(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
 	}
 
 	// Count total applications for jobs posted by this recruiter's company
@@ -201,7 +201,7 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 
 	if recruiter.CompanyID != nil {
 		// Get all job IDs for this company
-		jobCursor, err := jobCollection.Find(ctx, bson.M{"companyId": *recruiter.CompanyID})
+		jobCursor, err := jobCollection.Find(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
 		if err == nil {
 			var jobs []models.Job
 			jobCursor.All(ctx, &jobs)
@@ -213,11 +213,11 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 				}
 
 				// Count total applications for these jobs
-				totalApplications, _ = applicationCollection.CountDocuments(ctx, bson.M{"jobId": bson.M{"$in": jobIDs}})
+				totalApplications, _ = applicationCollection.CountDocuments(ctx, bson.M{"job_id": bson.M{"$in": jobIDs}})
 
 				// Count shortlisted applications for these jobs
 				shortlistedCount, _ = applicationCollection.CountDocuments(ctx, bson.M{
-					"jobId":  bson.M{"$in": jobIDs},
+					"job_id": bson.M{"$in": jobIDs},
 					"status": "shortlisted",
 				})
 			}
