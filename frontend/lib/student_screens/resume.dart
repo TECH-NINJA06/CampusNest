@@ -24,6 +24,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
 
   bool _loading = false;
   String? _result;
+  String? _resumeName;
 
   Future<Map<String, dynamic>?> fetchProfile() async {
     final token = await getToken();
@@ -107,13 +108,16 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
             "https://campusnest-ml-api.onrender.com/resume",
           ),
           headers: {"Content-Type": "application/json"},
-          body: jsonEncode({"resume": fileUrl, "userId": profile["id"]}),
+          body: jsonEncode({"resume": fileUrl, "userId": profile["id"], "resume_name": _resumeName ?? ""}),
         );
 
         if (flaskResponse.statusCode == 200) {
           setState(() {
             _result = "Success! Resume uploaded and sent for analysis. 🎉";
           });
+          await Future.delayed(const Duration(seconds: 3));
+          if (!mounted) return;
+          Navigator.pop(context, true);
         } else {
           setState(
             () => _result =
@@ -243,6 +247,43 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
                 fontSize: 15,
                 color: grayColor,
                 height: 1.5,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 20.0, bottom: 8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                  'Resume Name',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: darkColor,
+                  ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                  onChanged: (value) {
+                    setState(() {
+                    _resumeName = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Enter a placeholder name for your resume',
+                    hintStyle: GoogleFonts.montserrat(color: grayColor),
+                    prefixIcon: Icon(Icons.person, color: primaryColor),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                    border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                    ),
+                  ),
+                  style: GoogleFonts.montserrat(color: darkColor),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 32),

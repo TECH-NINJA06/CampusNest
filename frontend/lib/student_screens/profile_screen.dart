@@ -420,7 +420,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // --- NEW HELPER FUNCTIONS for formatting ---
   String _getFilenameFromUrl(String url) {
     try {
       return Uri.decodeComponent(url.split('/').last.split('?').first);
@@ -448,6 +447,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
   
+Widget _skillEntry(String skill, double proficiency) {
+    return Padding(
+      // Adds vertical spacing between each skill entry
+      padding: const EdgeInsets.symmetric(vertical: 8.0), 
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Skill Name
+          Text(
+            skill,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+            style: GoogleFonts.montserrat(
+              color: lightColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8), // Space between text and bar
+          
+          // Proficiency Bar
+          Container(
+            width: double.infinity, // Makes the bar take the full width
+            height: 6, // A bit thicker than before
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            // This stack ensures the filled part of the bar is drawn on top
+            child: Stack(
+              children: [
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: proficiency.clamp(0.0, 1.0), // Ensure prof is between 0 and 1
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: lightColor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _skillsSection() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -500,36 +548,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          
+          // --- CHANGED HERE ---
+          // Replaced Wrap with a Column
+          Column(
             children: [
               if (isLoading)
-                _skillChip('Loading...', 0.5)
+                // Use new skill entry widget
+                _skillEntry('Loading...', 0.5) 
               else if ((profileData?['skills'] as List<dynamic>? ?? []).isEmpty)
-                _skillChip('No skills found', 0.3)
+                // Use new skill entry widget
+                _skillEntry('No skills found', 0.0) 
               else
                 ...((profileData?['skills'] as List<dynamic>? ?? [])
                     .map<Widget>((s) {
-                      if (s is String) {
-                        return _skillChip(s, 0.8);
-                      }
-                      if (s is Map) {
-                        final name = s['name']?.toString() ?? 'Skill';
-                        final raw = s['proficiency'];
-                        double prof = 0.8;
-                        if (raw is num) {
-                          prof = raw.toDouble();
-                          if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
-                          prof = prof.clamp(0.0, 1.0);
-                        }
-                        return _skillChip(name, prof);
-                      }
-                      return const SizedBox.shrink();
-                    })
-                    .toList()),
+                  if (s is String) {
+                    // Use new skill entry widget
+                    return _skillEntry(s, 0.8);
+                  }
+                  if (s is Map) {
+                    final name = s['name']?.toString() ?? 'Skill';
+                    final raw = s['proficiency'];
+                    double prof = 0.8;
+                    if (raw is num) {
+                      prof = raw.toDouble();
+                      if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
+                      prof = prof.clamp(0.0, 1.0);
+                    }
+                    // Use new skill entry widget
+                    return _skillEntry(name, prof);
+                  }
+                  return const SizedBox.shrink();
+                })
+                .toList()),
             ],
           ),
+          // --- END OF CHANGE ---
+
           const SizedBox(height: 16),
           Container(
             padding: EdgeInsets.all(12),
@@ -561,56 +616,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
-
-  Widget _skillChip(String skill, double proficiency) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: 160), // prevent overflow
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withOpacity(0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                skill,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: GoogleFonts.montserrat(
-                  color: lightColor,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 30,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: proficiency,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: lightColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _skillChip(String skill, double proficiency) {
+  //   return ConstrainedBox(
+  //     constraints: BoxConstraints(maxWidth: 160), // prevent overflow
+  //     child: Container(
+  //       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+  //       decoration: BoxDecoration(
+  //         color: Colors.white.withOpacity(0.2),
+  //         borderRadius: BorderRadius.circular(20),
+  //         border: Border.all(color: Colors.white.withOpacity(0.3)),
+  //       ),
+  //       child: Row(
+  //         mainAxisSize: MainAxisSize.min,
+  //         children: [
+  //           Flexible(
+  //             child: Text(
+  //               skill,
+  //               overflow: TextOverflow.ellipsis,
+  //               softWrap: false,
+  //               style: GoogleFonts.montserrat(
+  //                 color: lightColor,
+  //                 fontSize: 13,
+  //                 fontWeight: FontWeight.w600,
+  //               ),
+  //             ),
+  //           ),
+  //           const SizedBox(width: 8),
+  //           Container(
+  //             width: 30,
+  //             height: 4,
+  //             decoration: BoxDecoration(
+  //               color: Colors.white.withOpacity(0.3),
+  //               borderRadius: BorderRadius.circular(2),
+  //             ),
+  //             child: FractionallySizedBox(
+  //               alignment: Alignment.centerLeft,
+  //               widthFactor: proficiency,
+  //               child: Container(
+  //                 decoration: BoxDecoration(
+  //                   color: lightColor,
+  //                   borderRadius: BorderRadius.circular(2),
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _achievementsSection() {
     return Container(
@@ -717,8 +771,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            secondaryColor.withOpacity(0.3),
-            primaryColor.withOpacity(0.1),
+            Colors.white,
+            Colors.white,
           ],
         ),
         borderRadius: BorderRadius.circular(16),
