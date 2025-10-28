@@ -47,6 +47,7 @@ class _NotificationsPageState extends State<NotificationsPage>
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
+  final Color lightTeal = const Color(0xFFEBFBFA);
 
   bool _isTpo = false;
   bool _isLoading = true;
@@ -216,7 +217,7 @@ class _NotificationsPageState extends State<NotificationsPage>
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: Icon(Icons.arrow_back, color: lightColor),
+              icon: Icon(Icons.arrow_back, color: darkColor),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -230,7 +231,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                   style: GoogleFonts.montserrat(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: lightColor,
+                    color: darkColor,
                   ),
                 ),
                 if (_unreadCount > 0)
@@ -679,6 +680,7 @@ class NotificationDetailPage extends StatelessWidget {
   final Color darkColor;
   final Color lightColor;
   final Color grayColor;
+  final Color lightTeal = const Color(0xFFEBFBFA);
 
   const NotificationDetailPage({
     super.key,
@@ -698,28 +700,15 @@ class NotificationDetailPage extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF8CA1A4),
-              const Color(0xFFA1B5B7),
+              lightTeal,
               primaryColor,
+              darkColor,
             ],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              // Notch
-              Container(
-                width: 150,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                ),
-              ),
-              // Header
               Container(
                 padding: const EdgeInsets.all(20),
                 child: Row(
