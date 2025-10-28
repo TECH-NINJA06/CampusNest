@@ -431,7 +431,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen>
           Text(
             title,
             style: GoogleFonts.montserrat(
-              fontSize: 12,
+              fontSize: 11,
               color: grayColor,
               fontWeight: FontWeight.w500,
             ),

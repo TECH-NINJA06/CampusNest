@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'create_drive.dart'; // Assuming this is your page for creating a drive
+import 'create_drive.dart'; 
 
 class JobsManagementScreen extends StatefulWidget {
   const JobsManagementScreen({super.key});
@@ -15,7 +15,6 @@ class JobsManagementScreen extends StatefulWidget {
 }
 
 class _JobsManagementScreenState extends State<JobsManagementScreen> {
-  // --- Theme Colors ---
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
@@ -86,7 +85,6 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
   List<dynamic> getFilteredDrives() {
     List<dynamic> filtered = drives;
 
-    // Filter by status
     if (selectedFilter == 'Upcoming') {
       filtered = drives.where((d) => d['status'] == 'Open').toList();
     } else if (selectedFilter == 'Completed') {
@@ -208,11 +206,12 @@ class _JobsManagementScreenState extends State<JobsManagementScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _buildFilterChip('All Drives'),
+          _buildFilterChip('All'),
           const SizedBox(width: 8),
           _buildFilterChip('Upcoming'),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           _buildFilterChip('Completed'),
         ],
       ),

@@ -55,6 +55,7 @@ def parse_and_store_resume():
 
     resume_url = data["resume"]
     user_id_str = data["userId"]
+    resume_name = data["resume_name"] if "resume_name" in data else ""
 
     try:
         user_oid = ObjectId(user_id_str)
@@ -74,6 +75,7 @@ def parse_and_store_resume():
             "student_id": user_oid,
             "file_url": resume_url,
             "parsed_data": parsed_data,
+            "resume_name": resume_name,
             "uploaded_at": datetime.utcnow(),
         }
         result_insert = resumes_collection.insert_one(new_resume_document)

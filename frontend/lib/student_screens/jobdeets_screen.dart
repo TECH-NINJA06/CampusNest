@@ -69,7 +69,6 @@ class _JobDetailsPageState extends State<JobDetailsPage>
                   : Column(
                       children: [
                         _buildHeader(),
-                        // Content
                         Expanded(
                           child: SingleChildScrollView(
                             padding: const EdgeInsets.only(bottom: 100),
@@ -84,7 +83,6 @@ class _JobDetailsPageState extends State<JobDetailsPage>
                             ),
                           ),
                         ),
-                        // Apply Button
                         _buildApplyButton(),
                       ],
                     ),
@@ -104,7 +102,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: Icon(Icons.arrow_back, color: lightColor),
+              icon: Icon(Icons.arrow_back, color: darkColor),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -115,7 +113,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
               style: GoogleFonts.montserrat(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: lightColor,
+                color: darkColor,
               ),
             ),
           ),
@@ -127,7 +125,7 @@ class _JobDetailsPageState extends State<JobDetailsPage>
             child: IconButton(
               icon: Icon(
                 isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                color: lightColor,
+                color: darkColor,
               ),
               onPressed: () {
                 setState(() {

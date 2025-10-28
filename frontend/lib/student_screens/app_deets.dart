@@ -210,7 +210,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: Icon(Icons.arrow_back, color: lightColor),
+                icon: Icon(Icons.arrow_back, color: darkColor),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -224,14 +224,14 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
                     style: GoogleFonts.montserrat(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: lightColor,
+                      color: darkColor,
                     ),
                   ),
                   Text(
                     'Track your progress',
                     style: GoogleFonts.montserrat(
                       fontSize: 13,
-                      color: lightColor.withOpacity(0.8),
+                      color: primaryColor,
                     ),
                   ),
                 ],
@@ -243,7 +243,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen>
                 color: lightColor.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.share_outlined, color: lightColor, size: 22),
+              child: Icon(Icons.share_outlined, color: darkColor, size: 22),
             ),
           ],
         ),

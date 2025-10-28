@@ -39,13 +39,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: lightColor, // This should be lightColor as per your code
+      backgroundColor: lightColor, 
       body: Container(
         // The gradient background
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: [const Color(0xFFEBFBFA), primaryColor, darkColor],
             stops: const [0.0, 0.6, 1.0],
           ),
@@ -263,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icon(icon, color: primaryColor, size: 28),
           const SizedBox(height: 8),
           Text(number, style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor)),
-          Text(label, style: GoogleFonts.montserrat(fontSize: 12, color: grayColor, fontWeight: FontWeight.w500)),
+          Text(label, style: GoogleFonts.montserrat(fontSize: 11, color: grayColor, fontWeight: FontWeight.w500)),
         ],
       ),
     );

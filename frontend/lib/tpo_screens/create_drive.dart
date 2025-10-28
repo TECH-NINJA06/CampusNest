@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../toast.dart'; // Assuming you have your toast.dart file
+import '../toast.dart';
 
 class CreateDrivePage extends StatefulWidget {
   const CreateDrivePage({Key? key}) : super(key: key);
@@ -15,19 +16,9 @@ class CreateDrivePage extends StatefulWidget {
 }
 
 class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProviderStateMixin {
-  // --- Theme ---
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
 
-  // --- State ---
   final _formKey = GlobalKey<FormState>();
   
-  // REMOVED: _companyNameController is no longer needed.
-  // final _companyNameController = TextEditingController();
-
   final _positionController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _salaryRangeController = TextEditingController();
@@ -160,7 +151,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [CustomPallete.lightTeal, CustomPallete.primaryColor, CustomPallete.darkColor],
           ),
         ),
         child: Column(
@@ -175,12 +166,12 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                     margin: const EdgeInsets.only(bottom: 20),
                     padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
-                      color: lightColor,
+                      color: CustomPallete.lightColor,
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: darkColor.withOpacity(0.15),
-                          blurRadius: 25,
+                          color: CustomPallete.darkColor,
+                          blurRadius: 5,
                           offset: const Offset(0, 10),
                         )
                       ],
@@ -199,7 +190,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                           _buildTextField(_locationController, "Location", Icons.location_on_outlined),
                           
                           const SizedBox(height: 32),
-                          Divider(color: grayColor.withOpacity(0.3), thickness: 1),
+                          Divider(color: CustomPallete.grayColor, thickness: 1),
                           const SizedBox(height: 32),
                           
                           _buildSectionHeader("Eligibility Criteria", Icons.checklist_rounded),
@@ -251,14 +242,14 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
         decoration: _inputDecoration("Company Name", Icons.business_center_outlined),
         hint: Text(
           _isLoadingCompanies ? "Loading companies..." : "Select a company",
-          style: GoogleFonts.montserrat(color: grayColor),
+          style: GoogleFonts.montserrat(color: CustomPallete.grayColor),
         ),
         items: _companies.map<DropdownMenuItem<Map<String, dynamic>>>((company) {
           return DropdownMenuItem<Map<String, dynamic>>(
             value: company,
             child: Text(
               company['Name'] ?? 'Unknown Company',
-              style: GoogleFonts.montserrat(color: darkColor, fontWeight: FontWeight.w500),
+              style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontWeight: FontWeight.w500),
             ),
           );
         }).toList(),
@@ -277,7 +268,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [darkColor.withOpacity(0.3), Colors.transparent],
+          colors: [CustomPallete.darkColor.withOpacity(0.3), Colors.transparent],
         ),
       ),
       child: SafeArea(
@@ -286,11 +277,11 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           children: [
             Container(
               decoration: BoxDecoration(
-                color: lightColor.withOpacity(0.2),
+                color: CustomPallete.lightColor.withOpacity(0.2),
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                icon: Icon(Icons.arrow_back_rounded, color: lightColor),
+                icon: Icon(Icons.arrow_back_rounded, color: CustomPallete.darkColor),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -303,7 +294,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   style: GoogleFonts.montserrat(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: lightColor,
+                    color: CustomPallete.darkColor,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -311,7 +302,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   'Fill in the job drive details',
                   style: GoogleFonts.montserrat(
                     fontSize: 14,
-                    color: lightColor.withOpacity(0.8),
+                    color: CustomPallete.lightColor.withOpacity(0.8),
                   ),
                 ),
               ],
@@ -329,18 +320,18 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [primaryColor, primaryColor.withOpacity(0.7)],
+              colors: [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.7)],
             ),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: primaryColor.withOpacity(0.3),
+                color: CustomPallete.primaryColor.withOpacity(0.3),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Icon(icon, color: lightColor, size: 22),
+          child: Icon(icon, color: CustomPallete.lightColor, size: 22),
         ),
         const SizedBox(width: 14),
         Text(
@@ -348,7 +339,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           style: GoogleFonts.montserrat(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: darkColor,
+            color: CustomPallete.darkColor,
             letterSpacing: -0.3,
           ),
         ),
@@ -359,21 +350,21 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
   InputDecoration _inputDecoration(String label, IconData? icon) {
     return InputDecoration(
       labelText: label,
-      labelStyle: GoogleFonts.montserrat(color: grayColor, fontSize: 14),
-      prefixIcon: icon != null ? Icon(icon, color: primaryColor, size: 20) : null,
+      labelStyle: GoogleFonts.montserrat(color: CustomPallete.grayColor, fontSize: 14),
+      prefixIcon: icon != null ? Icon(icon, color: CustomPallete.primaryColor, size: 20) : null,
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: grayColor.withOpacity(0.2)),
+        borderSide: BorderSide(color: CustomPallete.grayColor.withOpacity(0.2)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: grayColor.withOpacity(0.2)),
+        borderSide: BorderSide(color: CustomPallete.grayColor.withOpacity(0.2)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: primaryColor, width: 2),
+        borderSide: BorderSide(color: CustomPallete.primaryColor, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -400,7 +391,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
         controller: controller,
         maxLines: maxLines,
         keyboardType: keyboardType,
-        style: GoogleFonts.montserrat(color: darkColor, fontSize: 15),
+        style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 15),
         decoration: _inputDecoration(label, icon),
         validator: (value) => value == null || value.isEmpty ? '$label is required' : null,
       ),
@@ -421,12 +412,12 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
           margin: const EdgeInsets.only(bottom: 20),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: primaryColor.withOpacity(0.05),
+            color: CustomPallete.primaryColor.withOpacity(0.05),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: formFieldState.hasError 
-                ? Colors.red.withOpacity(0.5) 
-                : primaryColor.withOpacity(0.2),
+              color: formFieldState.hasError
+                  ? Colors.red.withOpacity(0.5)
+                  : CustomPallete.primaryColor.withOpacity(0.2),
               width: 1.5,
             ),
           ),
@@ -438,10 +429,10 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: primaryColor.withOpacity(0.15),
+                      color: CustomPallete.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(icon, color: primaryColor, size: 18),
+                    child: Icon(icon, color: CustomPallete.primaryColor, size: 18),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -449,7 +440,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                     style: GoogleFonts.montserrat(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: darkColor,
+                      color: CustomPallete.darkColor,
                     ),
                   ),
                 ],
@@ -463,10 +454,10 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [primaryColor.withOpacity(0.2), primaryColor.withOpacity(0.1)],
+                        colors: [CustomPallete.primaryColor.withOpacity(0.2), CustomPallete.primaryColor.withOpacity(0.1)],
                       ),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: primaryColor.withOpacity(0.3)),
+                      border: Border.all(color: CustomPallete.primaryColor.withOpacity(0.3)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -474,7 +465,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                         Text(
                           item,
                           style: GoogleFonts.montserrat(
-                            color: primaryColor,
+                            color: CustomPallete.primaryColor,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -490,7 +481,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                           child: Container(
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
-                              color: primaryColor,
+                              color: CustomPallete.primaryColor,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.close, size: 14, color: Colors.white),
@@ -507,10 +498,10 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   Expanded(
                     child: TextField(
                       controller: inputController,
-                      style: GoogleFonts.montserrat(color: darkColor, fontSize: 14),
+                      style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 14),
                       decoration: InputDecoration(
                         hintText: "Type here...",
-                        hintStyle: GoogleFonts.montserrat(color: grayColor.withOpacity(0.6)),
+                        hintStyle: GoogleFonts.montserrat(color: CustomPallete.grayColor.withOpacity(0.6)),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -534,12 +525,12 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [primaryColor, primaryColor.withOpacity(0.8)],
+                        colors: [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.8)],
                       ),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: primaryColor.withOpacity(0.3),
+                          color: CustomPallete.primaryColor.withOpacity(0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -596,14 +587,14 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: formFieldState.hasError 
-                ? Colors.red.withOpacity(0.5) 
-                : primaryColor.withOpacity(0.2),
+              color: formFieldState.hasError
+                  ? Colors.red.withOpacity(0.5)
+                  : CustomPallete.primaryColor.withOpacity(0.2),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: primaryColor.withOpacity(0.08),
+                color: CustomPallete.primaryColor.withOpacity(0.08),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -617,10 +608,10 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: primaryColor.withOpacity(0.15),
+                      color: CustomPallete.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.event_rounded, color: primaryColor, size: 22),
+                    child: Icon(Icons.event_rounded, color: CustomPallete.primaryColor, size: 22),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -631,7 +622,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                           "Application Deadline",
                           style: GoogleFonts.montserrat(
                             fontSize: 14,
-                            color: grayColor,
+                            color: CustomPallete.grayColor,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -642,7 +633,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                               : DateFormat('EEEE, d MMMM yyyy').format(_applicationDeadline!),
                           style: GoogleFonts.montserrat(
                             fontSize: 16,
-                            color: _applicationDeadline == null ? grayColor.withOpacity(0.6) : darkColor,
+                            color: _applicationDeadline == null ? CustomPallete.grayColor.withOpacity(0.6) : CustomPallete.darkColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -660,9 +651,9 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                           return Theme(
                             data: Theme.of(context).copyWith(
                               colorScheme: ColorScheme.light(
-                                primary: primaryColor,
+                                primary: CustomPallete.primaryColor,
                                 onPrimary: Colors.white,
-                                surface: lightColor,
+                                surface: CustomPallete.lightColor,
                               ),
                             ),
                             child: child!,
@@ -685,7 +676,7 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
                       style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
+                      backgroundColor: CustomPallete.primaryColor,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -725,14 +716,14 @@ class _CreateDrivePageState extends State<CreateDrivePage> with SingleTickerProv
       height: 56,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: _isLoading 
-            ? [grayColor, grayColor.withOpacity(0.8)]
-            : [primaryColor, primaryColor.withOpacity(0.8)],
+          colors: _isLoading
+              ? [CustomPallete.grayColor, CustomPallete.grayColor.withOpacity(0.8)]
+              : [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.8)],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: _isLoading ? [] : [
           BoxShadow(
-            color: primaryColor.withOpacity(0.4),
+            color: CustomPallete.primaryColor.withOpacity(0.4),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),

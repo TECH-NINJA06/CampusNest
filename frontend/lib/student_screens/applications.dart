@@ -170,7 +170,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [Colors.white, primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
@@ -197,13 +197,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                 lightColor: lightColor,
               ),
 
-              // 2. ADDED a new widget for the title section
               _buildTitleHeader(),
-
-              // Filter Chips
               _buildFilterChips(),
 
-              // Applications List
               Expanded(
                 child: isLoading
                     ? Center(
@@ -222,7 +218,6 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
     );
   }
 
-  // 3. CREATED a new header widget for the title
   Widget _buildTitleHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -239,7 +234,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   style: GoogleFonts.montserrat(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: lightColor,
+                    color: darkColor,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -247,26 +242,74 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
                   '${filteredApplications.length} ${selectedFilter != "All" ? selectedFilter : ""} application${filteredApplications.length != 1 ? 's' : ''}',
                   style: GoogleFonts.montserrat(
                     fontSize: 14,
-                    color: lightColor.withOpacity(0.8),
+                    color: primaryColor,
                   ),
                 ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: lightColor.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
+          GestureDetector(
+            onTap: () async {
+              final choice = await showModalBottomSheet<String>(
+              context: context,
+              builder: (context) {
+                return SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                  ListTile(
+                    leading: const Icon(Icons.arrow_downward),
+                    title: const Text('Newest first (Descending)'),
+                    onTap: () => Navigator.pop(context, 'desc'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.arrow_upward),
+                    title: const Text('Oldest first (Ascending)'),
+                    onTap: () => Navigator.pop(context, 'asc'),
+                  ),
+                  ],
+                ),
+                );
+              },
+              );
+
+              if (choice == null) return;
+
+              setState(() {
+              int compareByDate(dynamic a, dynamic b) {
+                DateTime da = (a != null && a['appliedOn'] != null)
+                  ? DateTime.tryParse(a['appliedOn'].toString()) ??
+                    DateTime.fromMillisecondsSinceEpoch(0)
+                  : DateTime.fromMillisecondsSinceEpoch(0);
+                DateTime db = (b != null && b['appliedOn'] != null)
+                  ? DateTime.tryParse(b['appliedOn'].toString()) ??
+                    DateTime.fromMillisecondsSinceEpoch(0)
+                  : DateTime.fromMillisecondsSinceEpoch(0);
+                return da.compareTo(db);
+              }
+
+              if (choice == 'asc') {
+                filteredApplications.sort(compareByDate);
+                applications.sort(compareByDate);
+              } else {
+                filteredApplications.sort((a, b) => -compareByDate(a, b));
+                applications.sort((a, b) => -compareByDate(a, b));
+              }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: lightColor.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.filter_list, color: lightColor, size: 24),
             ),
-            child: Icon(Icons.filter_list, color: lightColor, size: 24),
           ),
         ],
       ),
     );
   }
-
-  // 4. REMOVED the old _buildHeader() widget
 
   Widget _buildFilterChips() {
     return Container(
