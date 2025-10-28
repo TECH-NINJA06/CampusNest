@@ -248,13 +248,63 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: lightColor.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
+          GestureDetector(
+            onTap: () async {
+              final choice = await showModalBottomSheet<String>(
+              context: context,
+              builder: (context) {
+                return SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                  ListTile(
+                    leading: const Icon(Icons.arrow_downward),
+                    title: const Text('Newest first (Descending)'),
+                    onTap: () => Navigator.pop(context, 'desc'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.arrow_upward),
+                    title: const Text('Oldest first (Ascending)'),
+                    onTap: () => Navigator.pop(context, 'asc'),
+                  ),
+                  ],
+                ),
+                );
+              },
+              );
+
+              if (choice == null) return;
+
+              setState(() {
+              int compareByDate(dynamic a, dynamic b) {
+                DateTime da = (a != null && a['appliedOn'] != null)
+                  ? DateTime.tryParse(a['appliedOn'].toString()) ??
+                    DateTime.fromMillisecondsSinceEpoch(0)
+                  : DateTime.fromMillisecondsSinceEpoch(0);
+                DateTime db = (b != null && b['appliedOn'] != null)
+                  ? DateTime.tryParse(b['appliedOn'].toString()) ??
+                    DateTime.fromMillisecondsSinceEpoch(0)
+                  : DateTime.fromMillisecondsSinceEpoch(0);
+                return da.compareTo(db);
+              }
+
+              if (choice == 'asc') {
+                filteredApplications.sort(compareByDate);
+                applications.sort(compareByDate);
+              } else {
+                filteredApplications.sort((a, b) => -compareByDate(a, b));
+                applications.sort((a, b) => -compareByDate(a, b));
+              }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: lightColor.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.filter_list, color: lightColor, size: 24),
             ),
-            child: Icon(Icons.filter_list, color: lightColor, size: 24),
           ),
         ],
       ),
