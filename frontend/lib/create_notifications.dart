@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'custom_pallete.dart';
 import '../toast.dart'; 
 
 class CreateNotificationPage extends StatefulWidget {
@@ -15,11 +15,11 @@ class CreateNotificationPage extends StatefulWidget {
 
 class _CreateNotificationPageState extends State<CreateNotificationPage> {
   // --- Theme ---
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   // --- State ---
   final _formKey = GlobalKey<FormState>();
@@ -125,7 +125,7 @@ class _CreateNotificationPageState extends State<CreateNotificationPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [primaryColor.withOpacity(0.9),darkColor],
           ),
         ),
         child: Column(

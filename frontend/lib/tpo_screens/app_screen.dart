@@ -16,11 +16,11 @@ class TpoAnalyticsScreen extends StatefulWidget {
 
 class _TpoAnalyticsScreenState extends State<TpoAnalyticsScreen> with SingleTickerProviderStateMixin {
   // --- Theme ---
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+ final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   // --- State ---
   bool _isLoading = true;
@@ -674,13 +674,14 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: MediaQuery.of(context).size.height * 0.12, // 12% of screen height
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
       ),
-      child: Column(
+        child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 24),

@@ -109,9 +109,13 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: CustomPallete.lightColor, // Changed to light background
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors:[ CustomPallete.primaryColor,CustomPallete.grayColor.withOpacity(0.5)],
+        ), // Changed to light background
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 8))],
+        boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
       ),
       child: Column(
         children: [
@@ -119,8 +123,8 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
             children: [
               CircleAvatar(
                 radius: 35,
-                backgroundColor: CustomPallete.primaryColor.withOpacity(0.1),
-                child: Icon(Icons.person, size: 40, color: CustomPallete.primaryColor),
+                backgroundColor: CustomPallete.secondaryColor.withOpacity(0.1),
+                child: Icon(Icons.person, size: 40, color: CustomPallete.secondaryColor),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -134,10 +138,10 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: CustomPallete.primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: CustomPallete.secondaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
                       child: Text(
                         (profileData?['profile']['role'] as String? ?? 'tpo').toUpperCase(),
-                        style: GoogleFonts.montserrat(color: CustomPallete.primaryColor, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1),
+                        style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1),
                       ),
                     ),
                   ],
@@ -169,7 +173,7 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
   Widget _contactRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, color: CustomPallete.grayColor, size: 18),
+        Icon(icon, color: CustomPallete.secondaryColor, size: 18),
         const SizedBox(width: 12),
         Text(text, style: GoogleFonts.montserrat(color: CustomPallete.darkColor, fontSize: 14)),
       ],
@@ -214,7 +218,11 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: CustomPallete.lightColor,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [CustomPallete.lightColor, CustomPallete.grayColor.withOpacity(0.5)],
+        ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, 4))],
       ),

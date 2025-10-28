@@ -22,10 +22,11 @@ class TPODashboardScreen extends StatefulWidget {
 class _TPODashboardScreenState extends State<TPODashboardScreen> {
   int _selectedIndex = 0;
 
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFF9E9E9E);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   bool isLoading = false;
   Map<String, dynamic> dashboardData = {};
@@ -206,10 +207,7 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  CustomPallete.secondaryColor,
-                  CustomPallete.grayColor,
-                  CustomPallete.primaryColor,
+                colors: [primaryColor.withOpacity(0.9),darkColor
                 ],
               ),
             ),
@@ -341,7 +339,7 @@ class _DashboardHome extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [primaryColor, darkColor],
+                colors: [CustomPallete.lightColor, CustomPallete.grayColor.withOpacity(0.8)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -353,7 +351,7 @@ class _DashboardHome extends StatelessWidget {
                 Text(
                   "Placement Dashboard - $userName",
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: CustomPallete.darkColor,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -361,7 +359,7 @@ class _DashboardHome extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Text(
                   "Manage placements, track applications, and monitor student progress",
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                  style: TextStyle(color: CustomPallete.secondaryColor, fontSize: 14),
                 ),
               ],
             ),
@@ -406,7 +404,7 @@ class _DashboardHome extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-              color: Colors.white,
+              color: CustomPallete.lightColor,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -458,7 +456,7 @@ class _DashboardHome extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: CustomPallete.lightColor,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(

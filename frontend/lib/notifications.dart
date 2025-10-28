@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import 'custom_pallete.dart';
 
 class NotificationItem {
   final String id;
@@ -42,11 +43,11 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage>
     with TickerProviderStateMixin {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   bool _isTpo = false;
   bool _isLoading = true;
@@ -174,7 +175,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.white, primaryColor, darkColor],
+            colors:[primaryColor.withOpacity(0.9), darkColor],
           ),
         ),
         child: SafeArea(
@@ -698,9 +699,7 @@ class NotificationDetailPage extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF8CA1A4),
-              const Color(0xFFA1B5B7),
-              primaryColor,
+              primaryColor.withOpacity(0.9),darkColor
             ],
           ),
         ),
@@ -813,7 +812,7 @@ class NotificationDetailPage extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 24),
-                        Divider(color: grayColor.withOpacity(0.2)),
+                        Divider(color: grayColor.withOpacity(0.3)),
                         const SizedBox(height: 24),
                         Text(
                           'Message',
@@ -827,7 +826,7 @@ class NotificationDetailPage extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: primaryColor.withOpacity(0.05),
+                            color: primaryColor.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -835,7 +834,7 @@ class NotificationDetailPage extends StatelessWidget {
                             style: GoogleFonts.montserrat(
                               fontSize: 15,
                               height: 1.6,
-                              color: darkColor.withOpacity(0.8),
+                              color: darkColor,
                             ),
                           ),
                         ),
