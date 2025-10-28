@@ -61,7 +61,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     });
   }
 
-  // ----------------- FETCH DATA -----------------
   Future<String> getToken() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token') ?? '';
@@ -152,7 +151,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
     SizedBox(
       width: (MediaQuery.of(context).size.width - 64) / 3,
       child: _buildStatCard(
-        'Total Applications',
+        'Total Application',
         dashboardData['overview']?['totalApplications']?.toString() ?? '0',
         Icons.description_outlined,
         const Color(0xFFE74C3C),
@@ -699,7 +698,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+          colors: [CustomPallete.lightTeal, CustomPallete.primaryColor, CustomPallete.darkColor],
         ),
       ),
       child: Center(
@@ -725,9 +724,9 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          CustomPallete.secondaryColor,
-          CustomPallete.grayColor,
+          CustomPallete.lightTeal,
           CustomPallete.primaryColor,
+          CustomPallete.darkColor,
         ],
       ),
     ),
