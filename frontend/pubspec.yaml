@@ -103,6 +103,6 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/campusnest_logo.png"
+  image_path: "assets/images/campusnest_icon.png"
   adaptive_icon_background: "#ffffff"
-  adaptive_icon_foreground: "assets/images/campusnest_logo.png"
+  adaptive_icon_foreground: "assets/images/campusnest_icon.png"
