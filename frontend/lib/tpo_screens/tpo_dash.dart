@@ -207,9 +207,9 @@ class _TPODashboardScreenState extends State<TPODashboardScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  CustomPallete.secondaryColor,
-                  CustomPallete.grayColor,
+                  CustomPallete.lightTeal,
                   CustomPallete.primaryColor,
+                  CustomPallete.darkColor,
                 ],
               ),
             ),
@@ -373,7 +373,7 @@ class _DashboardHome extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatCard(
-                  title: "Total Students",
+                  title: "Students",
                   value: "${overview['totalStudents'] ?? 0}",
                   icon: Icons.group,
                   color: Colors.blue,

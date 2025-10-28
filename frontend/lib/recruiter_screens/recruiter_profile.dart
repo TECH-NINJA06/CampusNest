@@ -280,7 +280,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
             child: _buildStatCard(
               Icons.description_outlined,
               profileData['totalApplications']?.toString() ?? '0',
-              'Total Applications\nReceived',
+              'Total Applications',
               const Color(0xFFF39C12),
             ),
           ),
@@ -526,13 +526,17 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     }
 
     return Scaffold(
-  backgroundColor: Colors.transparent, // make Scaffold itself transparent
+  backgroundColor: Colors.transparent,
   body: Container(
     decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+          colors: [
+            CustomPallete.lightTeal,
+            CustomPallete.primaryColor,
+            CustomPallete.darkColor,
+          ],
       ),
     ),
     child: SafeArea(
