@@ -148,7 +148,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [Colors.white, primaryColor, darkColor],
           ),
         ),
         child: SafeArea(
@@ -174,7 +174,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: lightColor),
+            icon: Icon(Icons.arrow_back, color: darkColor),
             onPressed: () => Navigator.pop(context),
           ),
           const SizedBox(width: 12),
@@ -183,7 +183,7 @@ class _ResumeParserPageState extends State<ResumeParserPage> {
             style: GoogleFonts.montserrat(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: lightColor,
+              color: darkColor,
             ),
           ),
         ],
