@@ -5,9 +5,11 @@ import 'package:frontend/student_screens/stud_dash.dart';
 import 'package:frontend/tpo_screens/tpo_dash.dart';
 import 'package:frontend/recruiter_screens/recruiter_dash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
   runApp(const CampusNestApp());
 }
 

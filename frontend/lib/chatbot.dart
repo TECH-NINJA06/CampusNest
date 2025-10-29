@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_markdown/flutter_markdown.dart';
 
-// Data model for a chat message.
 class ChatMessage {
   final String text;
   final bool isUser;
@@ -19,7 +19,6 @@ class ChatMessage {
   }) : timestamp = timestamp ?? DateTime.now();
 }
 
-// The main Chatbot Page widget matching CampusNest theme.
 class ChatbotPage extends StatefulWidget {
   const ChatbotPage({super.key});
 
@@ -47,7 +46,6 @@ class _ChatbotPageState extends State<ChatbotPage>
   @override
   void initState() {
     super.initState();
-    // Start with a professional greeting.
     _messages.add(
       ChatMessage(
         text:
@@ -89,12 +87,10 @@ class _ChatbotPageState extends State<ChatbotPage>
     });
   }
 
-  // Handles the user's message submission and triggers the bot's response.
   void _handleUserSubmit() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
-    // Add the user's message to the chat.
     setState(() {
       _messages.add(ChatMessage(text: text, isUser: true));
       _addAnimationController();
@@ -103,70 +99,53 @@ class _ChatbotPageState extends State<ChatbotPage>
     _controller.clear();
     _scrollToBottom();
 
-    // Trigger the Gemini API call.
     final botResponseText = await _getGeminiResponse();
 
-    // Stop loading and display response in sections
     setState(() {
       _isLoading = false;
     });
-
-    // Parse and display response in sections with typing effect
     await _displayResponseInSections(botResponseText);
   }
 
-  // Display response in sections with typing animation
   Future<void> _displayResponseInSections(String fullResponse) async {
-    // Split response into sections based on headings or paragraphs
     final sections = _parseResponseIntoSections(fullResponse);
 
     for (int i = 0; i < sections.length; i++) {
-      // Add section with typing indicator first
       setState(() {
         _messages.add(ChatMessage(text: sections[i], isTyping: true));
         _addAnimationController();
       });
       _scrollToBottom();
-
-      // Wait for typing effect duration
       await Future.delayed(
         Duration(milliseconds: 800 + (sections[i].length * 2)),
       );
 
-      // Replace typing indicator with actual message
       setState(() {
         _messages[_messages.length - 1] = ChatMessage(text: sections[i]);
       });
       _scrollToBottom();
 
-      // Small delay between sections
       if (i < sections.length - 1) {
         await Future.delayed(const Duration(milliseconds: 500));
       }
     }
   }
 
-  // Parse response into logical sections
   List<String> _parseResponseIntoSections(String response) {
     final sections = <String>[];
-
-    // Split by markdown headers (###) or double newlines
     final lines = response.split('\n');
     String currentSection = '';
 
     for (var line in lines) {
-      // Check if it's a header or separator
       if (line.trim().startsWith('###') ||
           line.trim().startsWith('##') ||
           line.trim().startsWith('**Phase')) {
-        // Save previous section if exists
         if (currentSection.trim().isNotEmpty) {
           sections.add(currentSection.trim());
           currentSection = '';
         }
         currentSection = line + '\n';
       } else if (line.trim() == '---' || line.trim() == '***') {
-        // Section break
         if (currentSection.trim().isNotEmpty) {
           sections.add(currentSection.trim());
           currentSection = '';
@@ -174,7 +153,6 @@ class _ChatbotPageState extends State<ChatbotPage>
       } else {
         currentSection += line + '\n';
 
-        // If current section is getting long, break it
         if (currentSection.length > 400 && line.trim().isEmpty) {
           sections.add(currentSection.trim());
           currentSection = '';
@@ -182,12 +160,10 @@ class _ChatbotPageState extends State<ChatbotPage>
       }
     }
 
-    // Add the last section
     if (currentSection.trim().isNotEmpty) {
       sections.add(currentSection.trim());
     }
 
-    // If no sections were created, split by paragraphs
     if (sections.isEmpty || sections.length == 1) {
       return _splitByParagraphs(response);
     }
@@ -195,7 +171,6 @@ class _ChatbotPageState extends State<ChatbotPage>
     return sections;
   }
 
-  // Fallback: split by paragraphs
   List<String> _splitByParagraphs(String text) {
     final paragraphs = text.split('\n\n');
     final sections = <String>[];
@@ -220,14 +195,11 @@ class _ChatbotPageState extends State<ChatbotPage>
 
     return sections.isEmpty ? [text] : sections;
   }
-
-  // The core function to call the Gemini API.
   Future<String> _getGeminiResponse() async {
-    const apiKey = "AIzaSyDLvVU0L6MWk6L6XYRjy7kftVgmLT8CUkk";
-    const apiUrl =
+    final apiKey = dotenv.env['GEMINI_API_KEY'];
+    final apiUrl =
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=$apiKey';
 
-    // System instruction for the professional "PrepBot".
     final systemInstruction = {
       "parts": [
         {
@@ -248,7 +220,6 @@ class _ChatbotPageState extends State<ChatbotPage>
       ],
     };
 
-    // Convert the message history to the Gemini API format.
     final contents = _messages.where((msg) => !msg.isTyping).map((msg) {
       final role = msg.isUser ? "user" : "model";
       return {
@@ -438,7 +409,6 @@ class _ChatbotPageState extends State<ChatbotPage>
   Widget _buildMessageBubble(ChatMessage msg) {
     final isUser = msg.isUser;
 
-    // Define markdown styles based on the sender to match your theme
     final markdownStyleSheet = MarkdownStyleSheet(
       p: TextStyle(
         color: isUser ? Colors.white : textDark,
@@ -451,7 +421,6 @@ class _ChatbotPageState extends State<ChatbotPage>
         fontSize: 18,
         fontWeight: FontWeight.w600,
       ),
-      // Add styles for lists, bold, etc. as needed
       listBullet: TextStyle(
         color: isUser ? Colors.white : textDark,
         fontSize: 15,
@@ -510,7 +479,6 @@ class _ChatbotPageState extends State<ChatbotPage>
                   ),
                   child: msg.isTyping
                       ? _buildTypingAnimation()
-                      // --- REPLACED a Text widget with MarkdownBody ---
                       : MarkdownBody(
                           data: msg.text,
                           styleSheet: markdownStyleSheet,
