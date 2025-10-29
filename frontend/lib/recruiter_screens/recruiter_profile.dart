@@ -102,7 +102,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       gradient: LinearGradient(
-        colors: [CustomPallete.primaryColor, CustomPallete.darkColor],
+        colors: [CustomPallete.lightColor, CustomPallete.grayColor.withOpacity(0.5)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -532,7 +532,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+          colors: [CustomPallete.primaryColor.withOpacity(0.9),CustomPallete.darkColor],
       ),
     ),
     child: SafeArea(

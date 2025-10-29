@@ -19,11 +19,11 @@ class RecruiterDrivesScreen extends StatefulWidget {
 class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
   // --- State & Theme ---
   int _selectedIndex = 1;
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   String _selectedFilter = 'All Drives';
   final TextEditingController _searchController = TextEditingController();
@@ -99,7 +99,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Colors.white, primaryColor, darkColor],
+                colors: [ primaryColor.withOpacity(0.9), darkColor],
               ),
             ),
             child: SafeArea(
@@ -332,7 +332,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? lightColor.withOpacity(0.95)
+              ? darkColor.withOpacity(0.9)
               : lightColor.withOpacity(0.7),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
@@ -351,7 +351,7 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
         child: Text(
           label,
           style: GoogleFonts.montserrat(
-            color: darkColor,
+            color: isSelected ? lightColor : darkColor,
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),

@@ -699,7 +699,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [CustomPallete.secondaryColor, CustomPallete.grayColor, CustomPallete.primaryColor],
+          colors: [CustomPallete.primaryColor.withOpacity(0.9),CustomPallete.darkColor],
         ),
       ),
       child: Center(
@@ -725,9 +725,8 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          CustomPallete.secondaryColor,
-          CustomPallete.grayColor,
-          CustomPallete.primaryColor,
+          CustomPallete.primaryColor.withOpacity(0.9),
+          CustomPallete.darkColor,
         ],
       ),
     ),
