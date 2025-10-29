@@ -527,11 +527,9 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
             ),
           ],
         ),
-        // +++ START: MODIFIED ROW +++
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start, // Aligns avatar to the top
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- AVATAR (Unchanged) ---
             Container(
               width: 50,
               height: 50,
@@ -562,13 +560,10 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
               ),
             ),
             const SizedBox(width: 16),
-
-            // --- DETAILS COLUMN (This is where the fix is) ---
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, // Align all to the left
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. NAME
                   Text(
                     "${student['firstName']} ${student['lastName']}",
                     style: GoogleFonts.montserrat(
@@ -578,9 +573,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4), // Space
-
-                  // 2. STATUS (MOVED HERE)
+                  const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
@@ -589,7 +582,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       border: Border.all(color: statusColor.withOpacity(0.3)),
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min, // Keep chip tight
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(_getStatusIcon(status), size: 14, color: statusColor),
                         const SizedBox(width: 4),
@@ -604,14 +597,12 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8), // More space after chip
-
-                  // 3. DEPT
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Icon(Icons.school_outlined, size: 14, color: grayColor),
                       const SizedBox(width: 4),
-                      Flexible( // Use Flexible to prevent overflow on long dept names
+                      Flexible( 
                         child: Text(
                           student['department'] ?? 'N/A',
                           style: GoogleFonts.montserrat(color: grayColor, fontSize: 13),
@@ -620,9 +611,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4), // Space
-
-                  // 4. CGPA
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Icon(Icons.stars_rounded, size: 14, color: grayColor),
@@ -636,7 +625,6 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 ],
               ),
             ),
-            // +++ The Status Chip and SizedBox are GONE from here +++
           ],
         ),
       ),
