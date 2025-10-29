@@ -14,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type AdminController struct {
@@ -520,7 +521,7 @@ func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 }
 
 func (ac *AdminController) GetPlacementStats(c *gin.Context) {
-	// collect supported query params and forward to service
+	
 	filters := map[string]string{}
 	if v := c.Query("from"); v != "" {
 		filters["from"] = v
@@ -623,19 +624,19 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		}
 	}
 
-	// 3. Validate deadline is in the future
+	
 	if job.ApplicationDeadline.Before(time.Now()) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Application deadline must be in the future"})
 		return
 	}
 
-	// 4. Validate eligibility criteria - MinCGPA is a float64, not a pointer
+	
 	if job.Eligibility.MinCGPA < 0 || job.Eligibility.MinCGPA > 10 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Minimum CGPA must be between 0 and 10"})
 		return
 	}
 
-	// 5. Validate graduation year (if provided)
+	
 	if job.Eligibility.GraduationYear != 0 {
 		currentYear := time.Now().Year()
 		if job.Eligibility.GraduationYear < currentYear || job.Eligibility.GraduationYear > currentYear+10 {
@@ -644,25 +645,25 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		}
 	}
 
-	// 6. Validate max backlogs is not negative
+	
 	if job.Eligibility.MaxBacklogs < 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum backlogs cannot be negative"})
 		return
 	}
 
-	// 7. Validate location is provided
+	
 	if job.Location == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Job location is required"})
 		return
 	}
 
-	// Set additional fields
+	
 	job.ID = primitive.NewObjectID()
 	job.PostedBy = adminID
 	job.CreatedAt = time.Now()
 	job.Status = "open"
 
-	// Insert the job
+	
 	_, err = ac.JobCollection.InsertOne(ctx, job)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create drive"})
@@ -675,12 +676,12 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 	})
 }
 
-// GetAllDrives returns all job drives with application counts
+
 func (ac *AdminController) GetAllDrives(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// Aggregation pipeline to get drives with application counts
+	
 	pipeline := []bson.M{
 		{
 			"$lookup": bson.M{
@@ -718,7 +719,7 @@ func (ac *AdminController) GetAllDrives(c *gin.Context) {
 	})
 }
 
-// GetDriveDetails returns detailed information about a specific drive
+
 func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -730,7 +731,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 		return
 	}
 
-	// Get drive details
+	
 	var drive models.Job
 	err = ac.JobCollection.FindOne(ctx, bson.M{"_id": objectID}).Decode(&drive)
 	if err != nil {
@@ -738,7 +739,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 		return
 	}
 
-	// Get applications for this drive
+	
 	cursor, err := ac.ApplicationCollection.Find(ctx, bson.M{"job_id": objectID})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
@@ -761,7 +762,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 	})
 }
 
-// GetDriveApplications returns applications for a specific drive with student details
+
 func (ac *AdminController) GetDriveApplications(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -773,7 +774,7 @@ func (ac *AdminController) GetDriveApplications(c *gin.Context) {
 		return
 	}
 
-	// Aggregation to get applications with student details
+	
 	pipeline := []bson.M{
 		{
 			"$match": bson.M{"job_id": objectID},
@@ -949,6 +950,132 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 			"interviewed":   interviewed,
 			"companies":     companyCount,
 			"applications":  applicationCount,
+		},
+	})
+}
+
+func (ac *AdminController) GetAllTPOs(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	filter := bson.M{"role": "tpo"}
+
+	if dept := c.Query("department"); dept != "" {
+		filter["department"] = dept
+	}
+
+	search := c.Query("search")
+	if search != "" {
+		filter["$or"] = []bson.M{
+			{"firstName": bson.M{"$regex": search, "$options": "i"}},
+			{"lastName": bson.M{"$regex": search, "$options": "i"}},
+			{"email": bson.M{"$regex": search, "$options": "i"}},
+		}
+	}
+
+	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
+	cursor, err := userCol.Find(ctx, filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch TPOs", "details": err.Error()})
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var tpos []gin.H
+	for cursor.Next(ctx) {
+		var tpo models.User
+		if err := cursor.Decode(&tpo); err != nil {
+			continue
+		}
+
+		studentCount := int64(0)
+		if tpo.Department != nil {
+			studentCount, _ = userCol.CountDocuments(ctx, bson.M{
+				"role":       "student",
+				"department": *tpo.Department,
+			})
+		}
+
+		tpos = append(tpos, gin.H{
+			"id":             tpo.ID,
+			"firstName":      tpo.FirstName,
+			"lastName":       tpo.LastName,
+			"email":          tpo.Email,
+			"department":     tpo.Department,
+			"gender":         tpo.Gender,
+			"qualifications": tpo.Qualifications,
+			"createdAt":      tpo.CreatedAt,
+			"studentCount":   studentCount,
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"tpos":  tpos,
+		"total": len(tpos),
+	})
+}
+
+func (ac *AdminController) AddTPO(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	var req struct {
+		FirstName      string          `json:"firstName" binding:"required"`
+		LastName       string          `json:"lastName" binding:"required"`
+		Email          string          `json:"email" binding:"required,email"`
+		Password       string          `json:"password" binding:"required,min=6"`
+		Department     string          `json:"department" binding:"required"`
+		Gender         *string         `json:"gender"`
+		Qualifications []models.Qualification `json:"qualifications"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request data", "details": err.Error()})
+		return
+	}
+
+	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
+	existingUser, _ := userCol.CountDocuments(ctx, bson.M{"email": req.Email})
+	if existingUser > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "Email already exists"})
+		return
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
+		return
+	}
+
+	newTPO := models.User{
+		ID:             primitive.NewObjectID(),
+		FirstName:      req.FirstName,
+		LastName:       req.LastName,
+		Email:          req.Email,
+		PasswordHash:   string(hashedPassword),
+		Role:           "tpo",
+		Department:     &req.Department,
+		Gender:         req.Gender,
+		Qualifications: req.Qualifications,
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
+		Notifications:  []models.Notification{},
+	}
+
+	_, err = userCol.InsertOne(ctx, newTPO)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create TPO", "details": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "TPO created successfully",
+		"tpo": gin.H{
+			"id":         newTPO.ID,
+			"firstName":  newTPO.FirstName,
+			"lastName":   newTPO.LastName,
+			"email":      newTPO.Email,
+			"department": newTPO.Department,
 		},
 	})
 }
