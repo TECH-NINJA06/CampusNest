@@ -120,7 +120,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CustomAppHeader(
-            onProfileTap: () => setState(() => _selectedIndex = 4),
+            onProfileTap: () => setState(() => _selectedIndex = 3),
             primaryColor: CustomPallete.primaryColor,
             darkColor: CustomPallete.darkColor,
             lightColor: CustomPallete.lightColor,

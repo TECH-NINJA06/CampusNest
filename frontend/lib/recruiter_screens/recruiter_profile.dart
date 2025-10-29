@@ -124,11 +124,11 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
           children: [
             CircleAvatar(
               radius: 40,
-              backgroundColor: Colors.white,
+              backgroundColor: CustomPallete.secondaryColor.withOpacity(0.3),
               child: Icon(
                 Icons.person,
                 size: 50,
-                color: Color(0xFF5A8B8E),
+                color: CustomPallete.secondaryColor,
               ),
             ),
             const SizedBox(width: 16),
@@ -142,7 +142,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     style: GoogleFonts.montserrat(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: CustomPallete.darkColor,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -151,7 +151,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Color(0xFF6B9B9E),
+                      color: CustomPallete.secondaryColor.withOpacity(0.5),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -168,7 +168,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Color(0xFF6B9B9E),
+                      color: CustomPallete.secondaryColor.withOpacity(0.5),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -191,7 +191,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            color: CustomPallete.secondaryColor.withOpacity(0.15),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -199,7 +199,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
               Row(
                 children: [
                   const Icon(Icons.email_outlined,
-                      color: Colors.white70, size: 20),
+                      color: CustomPallete.primaryColor, size: 20),
                   const SizedBox(width: 12),
                   Text(
                     profileData['email'] ?? 'recruiter@example.com',
@@ -214,7 +214,7 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
               Row(
                 children: [
                   const Icon(Icons.phone_outlined,
-                      color: Colors.white70, size: 20),
+                      color: CustomPallete.primaryColor, size: 20),
                   const SizedBox(width: 12),
                   Text(
                     profileData['phone'] ?? 'Phone not available',
