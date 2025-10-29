@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"context"
@@ -29,7 +29,7 @@ type AdminServiceImpl struct {
 	userCollection *mongo.Collection
 }
 
-// UserCollection returns the user collection (for controller queries)
+
 func (as *AdminServiceImpl) UserCollection() *mongo.Collection {
 	return as.userCollection
 }
@@ -40,13 +40,13 @@ func NewAdminService(db *mongo.Database) AdminService {
 	}
 }
 
-// normalizeStudent ensures expected field types for a student document:
-// - cgpa -> float64 when possible
-// - skills -> []string
-// - string fields trimmed
-// - role set to "student"
+
+
+
+
+
 func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[string]interface{} {
-	// create lowercase-key map for lookup
+
 	lower := make(map[string]interface{})
 	for k, v := range raw {
 		lower[strings.ToLower(k)] = v
@@ -54,9 +54,9 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 
 	out := make(map[string]interface{})
 
-	// helper to set string fields
+
 	setString := func(key string, aliases ...string) {
-		// check original lower map keys
+
 		var val interface{}
 		if v, ok := lower[strings.ToLower(key)]; ok {
 			val = v
@@ -86,7 +86,7 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 	setString("gender")
 	setString("placedStatus", "placedstatus")
 
-	// cgpa
+
 	if v, ok := lower["cgpa"]; ok {
 		switch t := v.(type) {
 		case float64:
@@ -103,7 +103,7 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 				if f, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64); err == nil {
 					out["cgpa"] = f
 				} else {
-					// fallback: store original string
+
 					out["cgpa"] = s
 				}
 			}
@@ -112,7 +112,7 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 		}
 	}
 
-	// skills
+
 	if v, ok := lower["skills"]; ok {
 		switch t := v.(type) {
 		case string:
@@ -120,7 +120,7 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 			if s == "" {
 				out["skills"] = []string{}
 			} else {
-				// prefer semicolon, then comma, then whitespace
+
 				var parts []string
 				if strings.Contains(s, ";") {
 					parts = strings.Split(s, ";")
@@ -150,10 +150,10 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 		}
 	}
 
-	// set role and default passwordHash if missing
+
 	out["role"] = "student"
 	if _, ok := lower["passwordhash"]; ok {
-		// preserve provided passwordHash
+
 		if v := lower["passwordhash"]; v != nil {
 			out["passwordHash"] = fmt.Sprintf("%v", v)
 		}
@@ -165,7 +165,7 @@ func normalizeStudent(raw map[string]interface{}, defaultPwdHash string) map[str
 }
 
 func (as *AdminServiceImpl) AddStudent(studentData map[string]interface{}) error {
-	// generate bcrypt hash for default password
+
 	defaultPwd := "password123"
 	pwdHash, _ := bcrypt.GenerateFromPassword([]byte(defaultPwd), bcrypt.DefaultCost)
 
@@ -176,7 +176,7 @@ func (as *AdminServiceImpl) AddStudent(studentData map[string]interface{}) error
 }
 
 func (as *AdminServiceImpl) AddStudentsBatch(csvURL string) error {
-	// Download CSV file
+
 	resp, err := http.Get(csvURL)
 	if err != nil {
 		return err
@@ -193,12 +193,12 @@ func (as *AdminServiceImpl) AddStudentsBatch(csvURL string) error {
 	}
 	header := records[0]
 	var docs []interface{}
-	// generate bcrypt hash for default password once
+
 	defaultPwd := "password123"
 	pwdHash, _ := bcrypt.GenerateFromPassword([]byte(defaultPwd), bcrypt.DefaultCost)
 
 	for _, row := range records[1:] {
-		// skip empty rows
+
 		if len(row) == 0 {
 			continue
 		}
@@ -215,7 +215,7 @@ func (as *AdminServiceImpl) AddStudentsBatch(csvURL string) error {
 	if len(docs) == 0 {
 		return fmt.Errorf("No students to insert")
 	}
-	// Use a background context and continue on errors (ordered=false) so one bad row won't stop the entire batch
+
 	ctx := context.TODO()
 	opts := options.InsertMany().SetOrdered(false)
 	_, err = as.userCollection.InsertMany(ctx, docs, opts)
@@ -223,7 +223,7 @@ func (as *AdminServiceImpl) AddStudentsBatch(csvURL string) error {
 }
 
 func (as *AdminServiceImpl) SendAnnouncement(subject, message string, targets []string) error {
-	// Find all users with role student or tpo
+
 	filter := map[string]interface{}{"role": map[string]interface{}{"$in": []string{"student", "tpo"}}}
 	ctx := context.TODO()
 	cursor, err := as.userCollection.Find(ctx, filter)
@@ -257,21 +257,21 @@ func (as *AdminServiceImpl) SendAnnouncement(subject, message string, targets []
 }
 
 func (as *AdminServiceImpl) GetPlacementStats() (map[string]interface{}, error) {
-	// backward-compatible wrapper calling the richer implementation with no filters
+
 	return as.GetPlacementStatsWithFilters(map[string]string{})
 }
 
 func (as *AdminServiceImpl) GetCompanyAnalytics() (map[string]interface{}, error) {
-	// backward-compatible wrapper calling richer implementation
+
 	return as.GetCompanyAnalyticsWithFilters(map[string]string{})
 }
 
-// GetPlacementStatsWithFilters returns multiple chart-friendly placement analytics
+
 func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]string) (map[string]interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 
-	// parse optional filters
+
 	var fromTime, toTime *time.Time
 	if f, ok := filters["from"]; ok && f != "" {
 		if t, err := time.Parse("2006-01-02", f); err == nil {
@@ -300,7 +300,7 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 		match["createdAt"] = dt
 	}
 
-	// Overview
+
 	pipelineOverview := mongo.Pipeline{{{Key: "$match", Value: match}}, {{Key: "$group", Value: bson.M{"_id": "$placedStatus", "count": bson.M{"$sum": 1}}}}}
 	curO, err := as.userCollection.Aggregate(ctx, pipelineOverview)
 	if err != nil {
@@ -324,7 +324,7 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 		}
 	}
 
-	// Trend (monthly default)
+
 	interval := "month"
 	if iv, ok := filters["interval"]; ok && iv != "" {
 		interval = iv
@@ -379,7 +379,7 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 		}
 	}
 
-	// Department breakdown (top N)
+
 	limit := int64(10)
 	if lstr, ok := filters["limit"]; ok && lstr != "" {
 		if v, err := strconv.ParseInt(lstr, 10, 64); err == nil {
@@ -416,7 +416,7 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 		}
 	}
 
-	// recent drives
+
 	drivesN := int64(6)
 	if dstr, ok := filters["drives"]; ok && dstr != "" {
 		if v, err := strconv.ParseInt(dstr, 10, 64); err == nil {
@@ -466,7 +466,7 @@ func (as *AdminServiceImpl) GetPlacementStatsWithFilters(filters map[string]stri
 	return resp, nil
 }
 
-// GetCompanyAnalyticsWithFilters returns company leaderboard and summary
+
 func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]string) (map[string]interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
@@ -480,7 +480,7 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 	jobsCol := as.userCollection.Database().Collection("jobs")
 	companiesCol := as.userCollection.Database().Collection("companies")
 
-	// Fixed pipeline for topByHires - using correct field path company_name.companyId
+
 	pipelineHires := mongo.Pipeline{
 		{{Key: "$match", Value: bson.M{"status": "selected"}}},
 		{{Key: "$lookup", Value: bson.M{
@@ -525,7 +525,7 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 		}
 	}
 
-	// Fixed pipeline for topByDrives - using correct field path company_name.companyId
+
 	pipelineDrives := mongo.Pipeline{
 		{{Key: "$group", Value: bson.M{
 			"_id":           "$company_name.companyId",
@@ -576,7 +576,7 @@ func (as *AdminServiceImpl) GetCompanyAnalyticsWithFilters(filters map[string]st
 }
 
 func (as *AdminServiceImpl) CreateJobDrive(jobData map[string]interface{}) error {
-	// Insert job drive into jobs collection
+
 	jobData["createdAt"] = nil
 	ctx := context.TODO()
 	_, err := as.userCollection.Database().Collection("jobs").InsertOne(ctx, jobData)

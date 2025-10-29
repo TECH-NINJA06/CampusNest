@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"context"
@@ -38,7 +38,7 @@ func (ss *StudentServiceImpl) GetStudentProfile(studentID primitive.ObjectID) (*
 	var skills []string
 	var resumeLink string
 
-	// Get skills and resume link from the first (most recent) resume
+
 	if len(user.ActiveResumeID) > 0 {
 		var resume models.Resume
 		err = ss.resumeCollection.FindOne(ctx, bson.M{"_id": user.ActiveResumeID[0]}).Decode(&resume)
@@ -47,7 +47,7 @@ func (ss *StudentServiceImpl) GetStudentProfile(studentID primitive.ObjectID) (*
 			skills = resume.ParsedData.Skills
 		}
 	}
-	// If no resume skills, use skills from user document
+
 	if skills == nil {
 		skills = user.Skills
 	}

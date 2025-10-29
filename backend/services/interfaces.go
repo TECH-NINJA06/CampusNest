@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"backend/models"
@@ -7,33 +7,33 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-// AuthService defines authentication-related operations
+
 type AuthService interface {
 	Login(email, password string) (*LoginResponse, error)
 	ValidateToken(token string) (*TokenClaims, error)
 }
 
-// UserService defines user-related operations
+
 type UserService interface {
 	GetUserByID(userID primitive.ObjectID) (*models.User, error)
 	GetUserByEmail(email string) (*models.User, error)
 	UpdateUser(userID primitive.ObjectID, updates map[string]interface{}) error
 }
 
-// StudentService defines student-specific operations
+
 type StudentService interface {
 	GetStudentProfile(studentID primitive.ObjectID) (*StudentProfileResponse, error)
 	GetStudentApplications(studentID primitive.ObjectID) ([]*ApplicationResponse, error)
 	UpdateStudentSkills(studentID primitive.ObjectID, skills []string) error
 }
 
-// TPOService defines TPO-specific operations
+
 type TPOService interface {
 	GetTPOProfile(tpoID primitive.ObjectID) (*TPOProfileResponse, error)
 	GetStudentsInDepartment(tpoID primitive.ObjectID, searchQuery string) (*StudentsResponse, error)
 }
 
-// JobService defines job-related operations
+
 type JobService interface {
 	GetAvailableJobs(page, limit int) ([]*JobResponse, error)
 	GetJobByID(jobID primitive.ObjectID) (*JobResponse, error)
@@ -41,14 +41,14 @@ type JobService interface {
 	CreateJob(job *models.Job) (*primitive.ObjectID, error)
 }
 
-// DashboardService defines dashboard-related operations
+
 type DashboardService interface {
 	GetStudentDashboard(studentID primitive.ObjectID) (*StudentDashboardResponse, error)
 	GetTPODashboard(tpoID primitive.ObjectID) (*TPODashboardResponse, error)
 	GetRecruiterDashboard(recruiterID primitive.ObjectID) (*RecruiterDashboardResponse, error)
 }
 
-// CompanyService defines company-related operations
+
 type CompanyService interface {
 	GetAllCompanies() ([]*models.Company, error)
 	GetCompanyByID(companyID primitive.ObjectID) (*models.Company, error)
@@ -56,7 +56,7 @@ type CompanyService interface {
 	AddRecruiterToCompany(companyID primitive.ObjectID, recruiter map[string]interface{}) error
 }
 
-// Response DTOs
+
 type LoginResponse struct {
 	Token string    `json:"token"`
 	User  *UserInfo `json:"user"`
@@ -156,19 +156,19 @@ type JobResponse struct {
 }
 
 type StudentDashboardResponse struct {
-	// Define student dashboard data structure
+
 	WelcomeMessage string `json:"welcomeMessage"`
 	Stats          gin.H  `json:"stats"`
 }
 
 type TPODashboardResponse struct {
-	// Define TPO dashboard data structure
+
 	WelcomeMessage string `json:"welcomeMessage"`
 	Stats          gin.H  `json:"stats"`
 }
 
 type RecruiterDashboardResponse struct {
-	// Define recruiter dashboard data structure
+
 	WelcomeMessage string `json:"welcomeMessage"`
 	Stats          gin.H  `json:"stats"`
 }

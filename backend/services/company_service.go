@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"backend/models"
@@ -20,7 +20,7 @@ func NewCompanyService(db *mongo.Database) CompanyService {
 		companyCollection: db.Collection("companies"),
 		userCollection:    db.Collection("users"),
 	}
-	// Add recruiter to company (insert recruiter user with companyId)
+
 }
 
 func (cs *CompanyServiceImpl) GetAllCompanies() ([]*models.Company, error) {
@@ -69,7 +69,7 @@ func (cs *CompanyServiceImpl) CreateCompany(company *models.Company) (*primitive
 	return &insertedID, nil
 }
 
-// Add recruiter to company (insert recruiter user with companyId)
+
 func (cs *CompanyServiceImpl) AddRecruiterToCompany(companyID primitive.ObjectID, recruiter map[string]interface{}) error {
 	recruiter["companyId"] = companyID
 	recruiter["role"] = "rec"

@@ -1,4 +1,4 @@
-package controllers
+﻿package controllers
 
 import (
 	"backend/models"
@@ -14,42 +14,42 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-// JobController holds the collections needed for job-related operations and service layer
+
 type JobController struct {
 	JobCollection         *mongo.Collection
 	UserCollection        *mongo.Collection
 	ApplicationCollection *mongo.Collection
 
-	// Service layer for microservice architecture preparation
+
 	jobService     services.JobService
 	userService    services.UserService
 	studentService services.StudentService
 }
 
-// NewJobController creates a new JobController with service dependencies
+
 func NewJobController(db *mongo.Database) *JobController {
 	return &JobController{
 		JobCollection:         db.Collection("jobs"),
 		UserCollection:        db.Collection("users"),
 		ApplicationCollection: db.Collection("applications"),
 
-		// Initialize services for future microservice architecture
+
 		jobService:     services.NewJobService(db),
 		userService:    services.NewUserService(db),
 		studentService: services.NewStudentService(db),
 	}
 }
 
-// getStudentAvailableJobs fetches jobs for students with smart filtering.
+
 func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// Get student ID from context
+
 	userIDHex, _ := c.Get("userID")
 	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
 
-	// Fetch all job IDs the student has already applied to
+
 	appliedJobsCursor, err := jc.ApplicationCollection.Find(ctx, bson.M{"student_id": studentID})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applied jobs"})
@@ -63,52 +63,52 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 		return
 	}
 
-	// Extract job IDs into a slice
+
 	appliedJobIDs := make([]primitive.ObjectID, len(appliedJobs))
 	for i, app := range appliedJobs {
 		appliedJobIDs[i] = app.JobID
 	}
 
-	// --- 1. Build a Dynamic Filter from URL Query Parameters ---
-	filter := bson.M{"status": "open"} // Base filter: only show open jobs.
 
-	// Note: We no longer exclude applied jobs here - we'll mark them in the response instead
+	filter := bson.M{"status": "open"}
 
-	// A. Handle the "Show only eligible" toggle
+
+
+
 	eligibleOnly, _ := strconv.ParseBool(c.Query("eligibleOnly"))
 	if eligibleOnly {
 		var user models.User
 		if err := jc.UserCollection.FindOne(ctx, bson.M{"_id": studentID}).Decode(&user); err == nil {
-			// Add comprehensive eligibility criteria to the filter
+
 			if user.CGPA != nil {
 				filter["eligibility.min_cgpa"] = bson.M{"$lte": *user.CGPA}
 			}
 			if user.Department != nil {
 				filter["eligibility.course"] = bson.M{"$in": []string{*user.Department}}
 			}
-			// Add other criteria like graduation year, backlogs etc. here if needed
+
 		}
 	}
 
-	// B. Handle the "Industry" dropdown filter
+
 	if industry := c.Query("industry"); industry != "" {
-		// This requires a more complex query (aggregation) to link jobs to companies.
-		// For simplicity here, we'll assume a denormalized 'industry' field on the Job model if you add it later.
-		// filter["industry"] = industry
+
+
+
 	}
 
-	// C. Handle the "Location" text filter
+
 	if location := c.Query("location"); location != "" {
 		filter["location"] = location
 	}
 
-	// D. Handle the "Search" text box
+
 	if search := c.Query("search"); search != "" {
-		// This creates a case-insensitive text search on the job's position/title.
+
 		filter["position"] = bson.M{"$regex": search, "$options": "i"}
 	}
 
-	// --- 2. Execute the Query ---
+
 	cursor, err := jc.JobCollection.Find(ctx, filter)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch available jobs"})
@@ -121,13 +121,13 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 		return
 	}
 
-	// --- 3. Mark which jobs the student has applied to ---
+
 	appliedJobsMap := make(map[primitive.ObjectID]bool)
 	for _, jobID := range appliedJobIDs {
 		appliedJobsMap[jobID] = true
 	}
 
-	// Build response with applied status
+
 	var jobsWithStatus []gin.H
 	for _, job := range jobs {
 		hasApplied := appliedJobsMap[job.ID]
@@ -137,7 +137,7 @@ func (jc *JobController) GetAvailableJobs(c *gin.Context) {
 		})
 	}
 
-	// --- 4. Return the Result ---
+
 	c.JSON(http.StatusOK, jobsWithStatus)
 }
 func (jc *JobController) GetJobById(c *gin.Context) {
@@ -151,11 +151,11 @@ func (jc *JobController) GetJobById(c *gin.Context) {
 		return
 	}
 
-	// Get student ID from context
+
 	userIDHex, _ := c.Get("userID")
 	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
 
-	// Check if student has already applied to this job
+
 	count, err := jc.ApplicationCollection.CountDocuments(ctx, bson.M{"student_id": studentID, "job_id": jobID})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check application status"})
@@ -178,7 +178,7 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// 1. Get student and job IDs.
+
 	userIDHex, _ := c.Get("userID")
 	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
 
@@ -189,7 +189,7 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		return
 	}
 
-	// 2. Get resume_id from request body
+
 	var reqBody struct {
 		ResumeID string `json:"resume_id" binding:"required"`
 	}
@@ -204,7 +204,7 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		return
 	}
 
-	// 3. Check if the student has already applied for this job.
+
 	count, err := jc.ApplicationCollection.CountDocuments(ctx, bson.M{"student_id": studentID, "job_id": jobID})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing applications"})
@@ -215,14 +215,14 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		return
 	}
 
-	// 4. Verify the resume belongs to the student
+
 	var user models.User
 	if err := jc.UserCollection.FindOne(ctx, bson.M{"_id": studentID}).Decode(&user); err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Could not find your user profile"})
 		return
 	}
 
-	// Check if the provided resume_id is in the student's ActiveResumeID array
+
 	resumeExists := false
 	for _, rid := range user.ActiveResumeID {
 		if rid == resumeID {
@@ -235,7 +235,7 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		return
 	}
 
-	// 5. Create the new application document with the specified resume.
+
 	newApplication := models.Application{
 		ID:        primitive.NewObjectID(),
 		JobID:     jobID,
@@ -245,7 +245,7 @@ func (jc *JobController) ApplyForJob(c *gin.Context) {
 		AppliedOn: time.Now(),
 	}
 
-	// 6. Insert the application into the database.
+
 	_, err = jc.ApplicationCollection.InsertOne(ctx, newApplication)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to submit application"})

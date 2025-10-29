@@ -1,4 +1,4 @@
-package controllers
+﻿package controllers
 
 import (
 	"context"
@@ -16,13 +16,13 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-// StudentController holds collections for student-specific actions and service layer
+
 type StudentController struct {
 	UserCollection        *mongo.Collection
 	ResumeCollection      *mongo.Collection
 	ApplicationCollection *mongo.Collection
 
-	// Service layer for microservice architecture preparation
+
 	studentService services.StudentService
 	userService    services.UserService
 }
@@ -36,21 +36,21 @@ type ApplicationDetails struct {
 	Role        string             `json:"role"`
 }
 
-// NewStudentController creates a new StudentController with service dependencies
+
 func NewStudentController(db *mongo.Database) *StudentController {
 	return &StudentController{
 		UserCollection:        db.Collection("users"),
 		ResumeCollection:      db.Collection("resumes"),
 		ApplicationCollection: db.Collection("applications"),
 
-		// Initialize services for future microservice architecture
+
 		studentService: services.NewStudentService(db),
 		userService:    services.NewUserService(db),
 	}
 }
 
-// GetMyProfile fetches the detailed profile for the currently logged-in student.
-// This function is now public (starts with a capital 'G') so it can be called from other packages.
+
+
 func (sc *StudentController) GetMyProfile(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -76,14 +76,14 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 
 	var resumesList []gin.H
 
-	// DEBUG: Log the ActiveResumeID to see what we're getting from the database
+
 	log.Printf("DEBUG: User %s has %d resume IDs: %v", user.Email, len(user.ActiveResumeID), user.ActiveResumeID)
 
-	// Fetch all resumes from ActiveResumeID array
+
 	if len(user.ActiveResumeID) > 0 {
 		log.Printf("DEBUG: Querying resumes collection for IDs: %v", user.ActiveResumeID)
 
-		// First, let's see the raw documents from MongoDB
+
 		cursor, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": user.ActiveResumeID}})
 		if err == nil {
 			var rawDocs []bson.M
@@ -97,7 +97,7 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 			}
 		}
 
-		// Now try to decode into Resume structs
+
 		cursor2, err := sc.ResumeCollection.Find(ctx, bson.M{"_id": bson.M{"$in": user.ActiveResumeID}})
 		if err == nil {
 			var fetched []models.Resume
@@ -107,13 +107,13 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 					log.Printf("DEBUG: Resume %d: ID=%v, FileURL=%s, Skills=%v", i, r.ID, r.FileURL, r.ParsedData.Skills)
 				}
 
-				// Create a map for quick lookup by ID
+
 				resumeMap := make(map[primitive.ObjectID]models.Resume)
 				for _, r := range fetched {
 					resumeMap[r.ID] = r
 				}
 
-				// Build resumesList preserving the order from user.ActiveResumeID
+
 				for _, rid := range user.ActiveResumeID {
 					if r, ok := resumeMap[rid]; ok {
 						resumesList = append(resumesList, gin.H{
@@ -147,13 +147,13 @@ func (sc *StudentController) GetMyProfile(c *gin.Context) {
 		"role":       user.Role,
 		"department": user.Department,
 		"cgpa":       user.CGPA,
-		"skills":     user.Skills, // Return skills directly from user document
+		"skills":     user.Skills,
 		"rollNumber": user.RollNumber,
-		"resumes":    resumesList, // Return all resumes
+		"resumes":    resumesList,
 	})
 }
 
-// GetMyApplications retrieves a list of all applications submitted by the logged-in student.
+
 func (sc *StudentController) GetMyApplications(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -161,20 +161,20 @@ func (sc *StudentController) GetMyApplications(c *gin.Context) {
 	userIDHex, _ := c.Get("userID")
 	studentID, _ := primitive.ObjectIDFromHex(userIDHex.(string))
 
-	// MongoDB Aggregation Pipeline to join applications with jobs
+
 	pipeline := mongo.Pipeline{
-		// Stage 1: Match applications for the current student
+
 		{{Key: "$match", Value: bson.D{{Key: "student_id", Value: studentID}}}},
-		// Stage 2: Join with the 'jobs' collection
+
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "jobs"},
 			{Key: "localField", Value: "job_id"},
 			{Key: "foreignField", Value: "_id"},
 			{Key: "as", Value: "jobDetails"},
 		}}},
-		// Stage 3: Deconstruct the jobDetails array
+
 		{{Key: "$unwind", Value: "$jobDetails"}},
-		// Stage 4: Shape the final output
+
 		{{Key: "$project", Value: bson.D{
 			{Key: "_id", Value: 1},
 			{Key: "student_id", Value: 1},
@@ -200,12 +200,12 @@ func (sc *StudentController) GetMyApplications(c *gin.Context) {
 	c.JSON(http.StatusOK, results)
 }
 
-// GetApplicationDetails retrieves detailed information about a specific application
+
 func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// Get student ID from JWT token
+
 	userIDHex, _ := c.Get("userID")
 	studentID, err := primitive.ObjectIDFromHex(userIDHex.(string))
 	if err != nil {
@@ -213,7 +213,7 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 		return
 	}
 
-	// Get application ID from URL parameter
+
 	applicationID := c.Param("applicationId")
 	applicationObjectID, err := primitive.ObjectIDFromHex(applicationID)
 	if err != nil {
@@ -221,14 +221,14 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 		return
 	}
 
-	// Aggregation pipeline to fetch complete application details
+
 	pipeline := mongo.Pipeline{
-		// Stage 1: Match the specific application for this student
+
 		{{Key: "$match", Value: bson.D{
 			{Key: "_id", Value: applicationObjectID},
 			{Key: "student_id", Value: studentID},
 		}}},
-		// Stage 2: Join with jobs collection
+
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "jobs"},
 			{Key: "localField", Value: "job_id"},
@@ -236,7 +236,7 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 			{Key: "as", Value: "jobDetails"},
 		}}},
 		{{Key: "$unwind", Value: "$jobDetails"}},
-		// Stage 3: Join with users collection to get student details
+
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "users"},
 			{Key: "localField", Value: "student_id"},
@@ -244,21 +244,21 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 			{Key: "as", Value: "studentDetails"},
 		}}},
 		{{Key: "$unwind", Value: "$studentDetails"}},
-		// Stage 4: Join with resumes collection - fetch only the resume attached to THIS application
+
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "resumes"},
 			{Key: "localField", Value: "resume_id"},
 			{Key: "foreignField", Value: "_id"},
 			{Key: "as", Value: "resumes"},
 		}}},
-		// Stage 5: Project the final structure
+
 		{{Key: "$project", Value: bson.D{
 			{Key: "_id", Value: 1},
 			{Key: "status", Value: 1},
 			{Key: "applied_on", Value: 1},
 			{Key: "updated_on", Value: 1},
 			{Key: "remarks", Value: 1},
-			// Student details
+
 			{Key: "student", Value: bson.D{
 				{Key: "_id", Value: "$studentDetails._id"},
 				{Key: "firstName", Value: "$studentDetails.firstName"},
@@ -271,7 +271,7 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 				{Key: "skills", Value: "$studentDetails.skills"},
 				{Key: "enrollmentNo", Value: "$studentDetails.enrollmentNo"},
 			}},
-			// Job details
+
 			{Key: "job", Value: bson.D{
 				{Key: "_id", Value: "$jobDetails._id"},
 				{Key: "position", Value: "$jobDetails.position"},
@@ -286,7 +286,7 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 				{Key: "requiredSkills", Value: "$jobDetails.required_skills"},
 				{Key: "createdAt", Value: "$jobDetails.created_at"},
 			}},
-			// Resume details
+
 			{Key: "resumes", Value: bson.D{
 				{Key: "$map", Value: bson.D{
 					{Key: "input", Value: "$resumes"},
@@ -322,12 +322,12 @@ func (sc *StudentController) GetApplicationDetails(c *gin.Context) {
 	c.JSON(http.StatusOK, results[0])
 }
 
-// GetMyNotifications retrieves all notifications for the logged-in student
+
 func (sc *StudentController) GetMyNotifications(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Get student ID from JWT token
+
 	userIDHex, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -340,7 +340,7 @@ func (sc *StudentController) GetMyNotifications(c *gin.Context) {
 		return
 	}
 
-	// Fetch student user with notifications
+
 	var user models.User
 	err = sc.UserCollection.FindOne(ctx, bson.M{
 		"_id":  studentID,
@@ -356,7 +356,7 @@ func (sc *StudentController) GetMyNotifications(c *gin.Context) {
 		return
 	}
 
-	// Return notifications (empty array if none exist)
+
 	notifications := user.Notifications
 	if notifications == nil {
 		notifications = []models.Notification{}
@@ -367,16 +367,16 @@ func (sc *StudentController) GetMyNotifications(c *gin.Context) {
 		"count":         len(notifications),
 	})
 
-	// After sending the response, mark unread notifications as read asynchronously.
-	// Use a short background context so this update does not block the HTTP response.
+
+
 	go func(uid primitive.ObjectID) {
 		ctxUp, cancelUp := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancelUp()
 
-		// Include role in the filter to be safe and only update this student's document
+
 		filter := bson.M{"_id": uid, "role": "student"}
 
-		// Use arrayFilters so we only set isRead=true for elements that are currently false.
+
 		update := bson.M{"$set": bson.M{"notifications.$[elem].isRead": true}}
 
 		opts := options.Update().SetArrayFilters(options.ArrayFilters{Filters: []interface{}{bson.M{"elem.isRead": false}}})
