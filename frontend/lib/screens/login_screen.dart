@@ -209,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   TextSpan(
                                     text: 'C',
                                     style: GoogleFonts.montserrat(
-                                      fontSize: 42,
+                                      fontSize: 40,
                                       fontWeight: FontWeight.bold,
                                       color: darkTeal,
                                       letterSpacing: -1,
@@ -218,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   TextSpan(
                                     text: 'AMPUS',
                                     style: GoogleFonts.montserrat(
-                                      fontSize: 32,
+                                      fontSize: 30,
                                       fontWeight: FontWeight.w600,
                                       color: darkTeal,
                                     ),
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   TextSpan(
                                     text: 'N',
                                     style: GoogleFonts.montserrat(
-                                      fontSize: 42,
+                                      fontSize: 40,
                                       fontWeight: FontWeight.bold,
                                       color: darkTeal,
                                       letterSpacing: -1,

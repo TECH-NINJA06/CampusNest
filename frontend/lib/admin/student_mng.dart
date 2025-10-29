@@ -10,6 +10,7 @@ import 'package:frontend/toast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:frontend/custom_pallete.dart';
 
 class StudentDetailsPage extends StatelessWidget {
   final String studentId;
@@ -34,11 +35,11 @@ class ManageStudentsScreen extends StatefulWidget {
 
 class _ManageStudentsScreenState extends State<ManageStudentsScreen> {
   // --- Theme ---
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
+  final Color primaryColor = CustomPallete.primaryColor;
+  final Color darkColor = CustomPallete.darkColor;
+  final Color secondaryColor = CustomPallete.secondaryColor;
+  final Color lightColor = CustomPallete.lightColor;
+  final Color grayColor = CustomPallete.grayColor;
 
   // --- State ---
   List<dynamic> _allStudents = [];

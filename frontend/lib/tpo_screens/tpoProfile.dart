@@ -112,7 +112,7 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors:[ CustomPallete.primaryColor,CustomPallete.grayColor.withOpacity(0.5)],
+          colors:[CustomPallete.lightColor, CustomPallete.grayColor.withOpacity(0.5)],
         ), // Changed to light background
         borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: CustomPallete.darkColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
