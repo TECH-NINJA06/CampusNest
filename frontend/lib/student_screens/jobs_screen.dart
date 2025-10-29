@@ -77,7 +77,6 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
       filteredJobs = jobsData.where((jobData) {
         final job = jobData['job'];
         
-        // 1. Status Filter
         bool statusMatch = true;
         if (_statusFilter == 'Applied') {
           statusMatch = jobData['has_applied'] == true;
@@ -85,16 +84,13 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
           statusMatch = jobData['isBookmarked'] == true;
         }
 
-        // 2. Search Text Filter
         final position = job['position']?.toString().toLowerCase() ?? '';
         final company = job['company_name']?['name']?.toString().toLowerCase() ?? '';
         final textSearchMatch = search.isEmpty || position.contains(search) || company.contains(search);
 
-        // 3. Location Filter
         final locationMatch = locationQuery.isEmpty ||
             (job['location']?.toString().toLowerCase().contains(locationQuery) ?? false);
 
-        // 4. Skill/Eligibility Filter
         final skills = job['eligibility']?['skills'] as List<dynamic>? ?? [];
         final skillMatch = skillQuery.isEmpty ||
             skills.any((skill) => skill.toString().toLowerCase().contains(skillQuery));
@@ -110,7 +106,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter, // Use your new gradient
+            begin: Alignment.topCenter, 
             end: Alignment.bottomCenter,
             colors: [Colors.white, primaryColor, darkColor],
             stops: const [0.0, 0.6, 1.0],
@@ -150,7 +146,7 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
   Widget _buildTitleHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Row( // Wrap in a Row
+      child: Row( 
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,19 +156,18 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
               children: [
                 Text(
                   'Find Your Next Job',
-                  style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor), // Changed to darkColor for white bg
+                  style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor), 
                 ),
                 const SizedBox(height: 4),
                 Text(
                   searchController.text.isEmpty
                       ? '${filteredJobs.length} job opportunities'
                       : 'Found ${filteredJobs.length} result${filteredJobs.length != 1 ? 's' : ''}',
-                  style: GoogleFonts.montserrat(fontSize: 14, color: darkColor.withOpacity(0.7)), // Changed to darkColor
+                  style: GoogleFonts.montserrat(fontSize: 14, color: darkColor.withOpacity(0.7)), 
                 ),
               ],
             ),
           ),
-          // --- ADD THIS BUTTON ---
           GestureDetector(
             onTap: () => _showFilterSheet(context),
             child: Container(
@@ -185,7 +180,6 @@ class _JobsPageState extends State<JobsPage> with TickerProviderStateMixin {
               child: Icon(Icons.filter_list_alt, color: primaryColor, size: 24),
             ),
           ),
-          // -----------------------
         ],
       ),
     );
@@ -205,7 +199,7 @@ Widget _buildFilterChips() {
           return GestureDetector(
             onTap: () {
               setState(() => _statusFilter = filter);
-              filterJobs(); // Re-run the filter logic
+              filterJobs(); 
             },
             child: Container(
               margin: const EdgeInsets.only(right: 12),
@@ -229,7 +223,6 @@ Widget _buildFilterChips() {
     );
   }
 
-  // --- NEW WIDGET for Advanced Filter Sheet ---
   void _showFilterSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -357,7 +350,6 @@ Widget _buildFilterChips() {
   }
   
   Widget _buildJobCard(Map<String, dynamic> job) {
-    // ... no changes needed
     final deadline = DateTime.tryParse(job['job']['application_deadline'] ?? '');
     final daysLeft = deadline?.difference(DateTime.now()).inDays ?? -1;
     final isUrgent = daysLeft <= 7 && daysLeft >= 0;
@@ -469,7 +461,7 @@ Widget _buildFilterChips() {
           icon: const Icon(Icons.clear),
           label: const Text('Clear Search'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: primaryColor, // Themed this button
+            backgroundColor: primaryColor, 
             foregroundColor: lightColor,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -507,13 +499,11 @@ void _toggleBookmark(dynamic jobId) {
   Future<void> _saveBookmarkStatus() async {
   SharedPreferences prefs = await SharedPreferences.getInstance();
   
-  // Find all jobs that are currently bookmarked
   final List<String> bookmarkedIds = jobsData
       .where((job) => job['isBookmarked'] == true)
       .map((job) => job['job']['id'] as String)
       .toList();
       
-  // Save the list of IDs
   await prefs.setStringList('bookmarked_jobs', bookmarkedIds);
 }
 

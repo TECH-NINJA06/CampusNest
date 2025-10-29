@@ -778,106 +778,106 @@ Graduation Year: ${eligibility['graduation_year'] == 0 ? '-' : eligibility['grad
   );
 }
 
-  Future<void> _applyForJob() async {
-    setState(() {
-      isApplying = true;
-    });
+  // Future<void> _applyForJob() async {
+  //   setState(() {
+  //     isApplying = true;
+  //   });
 
-    final token = await getToken();
-    if (token.isEmpty) {
-      print('No token found');
-      setState(() {
-        isApplying = false;
-      });
-      return;
-    }
+  //   final token = await getToken();
+  //   if (token.isEmpty) {
+  //     print('No token found');
+  //     setState(() {
+  //       isApplying = false;
+  //     });
+  //     return;
+  //   }
 
-    final url = Uri.parse(
-      'https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs/${widget.jobId}/apply',
-    );
+  //   final url = Uri.parse(
+  //     'https://campusnest-backend-lkue.onrender.com/api/v1/student/jobs/${widget.jobId}/apply',
+  //   );
 
-    try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+  //   try {
+  //     final response = await http.post(
+  //       url,
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //         'Authorization': 'Bearer $token',
+  //       },
+  //     );
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 12),
-                Text(
-                  'Application submitted successfully!',
-                  style: GoogleFonts.montserrat(),
-                ),
-              ],
-            ),
-            backgroundColor: primaryColor,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Failed to submit application',
-                    style: GoogleFonts.montserrat(),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.red[600],
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Error applying for job: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.error, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'An error occurred',
-                  style: GoogleFonts.montserrat(),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: Colors.red[600],
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
-    } finally {
-      setState(() {
-        isApplying = false;
-      });
-    }
-  }
+  //     if (response.statusCode == 200 || response.statusCode == 201) {
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Row(
+  //             children: [
+  //               Icon(Icons.check_circle, color: Colors.white),
+  //               const SizedBox(width: 12),
+  //               Text(
+  //                 'Application submitted successfully!',
+  //                 style: GoogleFonts.montserrat(),
+  //               ),
+  //             ],
+  //           ),
+  //           backgroundColor: primaryColor,
+  //           behavior: SnackBarBehavior.floating,
+  //           shape: RoundedRectangleBorder(
+  //             borderRadius: BorderRadius.circular(12),
+  //           ),
+  //           margin: const EdgeInsets.all(16),
+  //         ),
+  //       );
+  //     } else {
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Row(
+  //             children: [
+  //               Icon(Icons.error, color: Colors.white),
+  //               const SizedBox(width: 12),
+  //               Expanded(
+  //                 child: Text(
+  //                   'Failed to submit application',
+  //                   style: GoogleFonts.montserrat(),
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           backgroundColor: Colors.red[600],
+  //           behavior: SnackBarBehavior.floating,
+  //           shape: RoundedRectangleBorder(
+  //             borderRadius: BorderRadius.circular(12),
+  //           ),
+  //           margin: const EdgeInsets.all(16),
+  //         ),
+  //       );
+  //     }
+  //   } catch (e) {
+  //     print('Error applying for job: $e');
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(
+  //         content: Row(
+  //           children: [
+  //             Icon(Icons.error, color: Colors.white),
+  //             const SizedBox(width: 12),
+  //             Expanded(
+  //               child: Text(
+  //                 'An error occurred',
+  //                 style: GoogleFonts.montserrat(),
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //         backgroundColor: Colors.red[600],
+  //         behavior: SnackBarBehavior.floating,
+  //         shape: RoundedRectangleBorder(
+  //           borderRadius: BorderRadius.circular(12),
+  //         ),
+  //         margin: const EdgeInsets.all(16),
+  //       ),
+  //     );
+  //   } finally {
+  //     setState(() {
+  //       isApplying = false;
+  //     });
+  //   }
+  // }
 }

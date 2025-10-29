@@ -19,14 +19,12 @@ class ApplicationPreviewPage extends StatefulWidget {
 }
 
 class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
-  // --- Theme ---
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
 
-  // --- State ---
   String? _selectedResumeId;
   bool _isApplying = false;
   bool _isLoading = true; 
@@ -44,7 +42,6 @@ class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
     return prefs.getString('auth_token') ?? '';
   }
 
-  // --- NEW: Data loading logic for this page ---
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     final token = await _getToken();
@@ -55,7 +52,6 @@ class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
     }
 
     try {
-      // Run both API calls in parallel
       final responses = await Future.wait([
         http.get(
           Uri.parse(
@@ -223,7 +219,6 @@ class _ApplicationPreviewPageState extends State<ApplicationPreviewPage> {
               child: _isLoading
                   ? Center(
                       child: CustomLoader(
-                        // Using your custom loader
                         primaryColor: primaryColor,
                         darkColor: darkColor,
                         lightColor: lightColor,
