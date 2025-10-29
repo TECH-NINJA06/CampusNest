@@ -172,31 +172,6 @@ Widget build(BuildContext context) {
   );
   }
 
-  Widget _buildGenderAndMetrics() {
-  return LayoutBuilder(
-    builder: (context, constraints) {
-    if (constraints.maxWidth > 400) { 
-      return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: _buildGenderChart()),
-        const SizedBox(width: 20),
-        Expanded(child: _buildKeyMetrics()),
-      ],
-      );
-    } else {
-      return Column(
-      children: [
-        _buildGenderChart(),
-        const SizedBox(height: 20),
-        _buildKeyMetrics(),
-      ],
-      );
-    }
-    },
-  );
-  }
-
   Widget _buildChartCard({required String title, required Widget chart, IconData? icon}) {
   return Container(
     padding: const EdgeInsets.all(24),
@@ -246,155 +221,6 @@ Widget build(BuildContext context) {
   );
   }
 
-  Widget _buildDepartmentPlacementChart() {
-  final List<dynamic> departments = _analyticsData['departments'] ?? [];
-  return _buildChartCard(
-    title: "Placement Rate by Department",
-    icon: Icons.school_rounded,
-    chart: BarChart(
-    BarChartData(
-      alignment: BarChartAlignment.spaceAround,
-      barGroups: departments.asMap().entries.map((entry) {
-      final index = entry.key;
-      final dept = entry.value;
-      return BarChartGroupData(
-        x: index,
-        barRods: [
-        BarChartRodData(
-          toY: (dept['placementRate'] ?? 0).toDouble(),
-          gradient: LinearGradient(
-          colors: [primaryColor, primaryColor.withOpacity(0.6)],
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          ),
-          width: 20,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-        )
-        ],
-      );
-      }).toList(),
-      titlesData: FlTitlesData(
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-        showTitles: true,
-        getTitlesWidget: (value, meta) {
-          final index = value.toInt();
-          if (index < 0 || index >= departments.length) return const SizedBox.shrink();
-          String name = departments[index]['department'] ?? '';
-          if (name.toLowerCase().contains('comp')) name = 'CS';
-          if (name.toLowerCase().contains('info')) name = 'IT';
-          if (name.toLowerCase().contains('elec')) name = 'ETC';
-          if (name.toLowerCase().contains('mech')) name = 'ME';
-          if (name.toLowerCase().contains('civil')) name = 'CE';
-          return SideTitleWidget(
-          axisSide: meta.axisSide,
-          child: Text(
-            name,
-            style: GoogleFonts.montserrat(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: darkColor,
-            ),
-          ),
-          );
-        },
-        reservedSize: 32,
-        ),
-      ),
-      leftTitles: AxisTitles(
-        sideTitles: SideTitles(
-        showTitles: true,
-        reservedSize: 40,
-        getTitlesWidget: (v, m) => Text(
-          '${v.toInt()}%',
-          style: GoogleFonts.montserrat(
-          fontSize: 11,
-          color: grayColor,
-          fontWeight: FontWeight.w500,
-          ),
-        ),
-        ),
-      ),
-      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      ),
-      borderData: FlBorderData(show: false),
-      gridData: FlGridData(
-      show: true,
-      drawVerticalLine: false,
-      horizontalInterval: 25,
-      getDrawingHorizontalLine: (v) => FlLine(
-        color: grayColor.withOpacity(0.15),
-        strokeWidth: 1,
-      ),
-      ),
-    ),
-    ),
-  );
-  }
-  
-  Widget _buildGenderChart() {
-  final List<dynamic> genderStats = _analyticsData['genderStats'] ?? [];
-  return _buildChartCard(
-    title: "Gender Distribution",
-    icon: Icons.people_rounded,
-    chart: genderStats.isEmpty
-      ? Center(
-        child: Text(
-        "No data",
-        style: GoogleFonts.montserrat(color: grayColor),
-        ),
-      )
-      : PieChart(
-        PieChartData(
-        sections: genderStats.asMap().entries.map((entry) {
-          final stat = entry.value;
-          final isMale = (stat['_id'] as String? ?? '').toLowerCase() == 'male';
-          final count = (stat['count'] ?? 0).toDouble();
-          final total = genderStats.fold<double>(0, (sum, item) => sum + (item['count'] ?? 0));
-          final percentage = total > 0 ? (count / total * 100).toStringAsFixed(1) : '0';
-          
-          return PieChartSectionData(
-          color: isMale ? primaryColor : CustomPallete.secondaryColor,
-          value: count,
-          title: '$percentage%',
-          radius: 70,
-          titleStyle: GoogleFonts.montserrat(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-          badgeWidget: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 4,
-              ),
-            ],
-            ),
-            child: Text(
-            stat['_id'] ?? '',
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: isMale ? primaryColor : CustomPallete.secondaryColor,
-            ),
-            ),
-          ),
-          badgePositionPercentageOffset: 1.3,
-          );
-        }).toList(),
-        sectionsSpace: 3,
-        centerSpaceRadius: 50,
-        ),
-      ),
-  );
-  }
-
   Widget _buildKeyMetrics() {
   final jobDrives = _analyticsData['jobDrives']?[0]?['jobDrives'] ?? 0;
   final departments = _analyticsData['departments'] as List? ?? [];
@@ -411,21 +237,19 @@ Widget build(BuildContext context) {
     crossAxisSpacing: 12,
     children: [
     _StatCard(title: 'Job Drives', value: jobDrives.toString(), icon: Icons.work_outline, color: primaryColor),
-    _StatCard(title: 'Applications', value: totalApplications.toString(), icon: Icons.description_outlined, color: Colors.orange),
+    _StatCard(title: 'Application', value: totalApplications.toString(), icon: Icons.description_outlined, color: Colors.orange),
     _StatCard(title: 'Placed', value: placedStudents.toString(), icon: Icons.check_circle_outline, color: Colors.green),
-    _StatCard(title: 'Placement %', value: '${placementRate.toStringAsFixed(1)}%', icon: Icons.trending_up, color: Colors.deepPurple),
+    _StatCard(title: 'Placement', value: '${placementRate.toStringAsFixed(1)}%', icon: Icons.trending_up, color: Colors.deepPurple),
     ],
   );
   }
 
   Widget _buildApplicationSuccessChart() {
   final List<dynamic> rawData = _analyticsData['applicationSuccess'] ?? [];
-  // filter out entries with null/empty _id
   final List<dynamic> data = rawData
     .where((item) => item != null && item['_id'] != null && (item['_id'] as String).trim().isNotEmpty)
     .toList();
 
-  // if no valid data, show a placeholder card
   if (data.isEmpty) {
     return _buildChartCard(
     title: "Applications vs. Placed by Department",
@@ -451,7 +275,6 @@ Widget build(BuildContext context) {
         if (groupIndex < 0 || groupIndex >= data.length) return null;
         final entry = data[groupIndex];
         final deptName = entry['_id'] ?? '';
-        // determine label based on rod color (first rod = applied, second = placed)
         final isApplied = rod.color == primaryColor;
         final title = isApplied ? 'Applied' : 'Placed';
         return BarTooltipItem(
@@ -533,7 +356,6 @@ Widget build(BuildContext context) {
       sections: departments.asMap().entries.map((entry) {
       final index = entry.key;
       final dept = entry.value;
-      // Cycle through a few colors
       final color = [primaryColor, secondaryColor, Colors.orange, Colors.deepPurple][index % 4];
       return PieChartSectionData(
         color: color,
@@ -613,45 +435,6 @@ Widget build(BuildContext context) {
   );
   }
 
-  Widget _metricTile({required String value, required String label, required IconData icon}) {
-  return Row(
-    children: [
-    Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.15),
-      borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, color: Colors.white, size: 24),
-    ),
-    const SizedBox(width: 14),
-    Expanded(
-      child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-        value,
-        style: GoogleFonts.montserrat(
-          fontSize: 26,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-        ),
-        Text(
-        label,
-        style: GoogleFonts.montserrat(
-          color: Colors.white.withOpacity(0.9),
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-        ),
-        ),
-      ],
-      ),
-    ),
-    ],
-  );
-  }
-  
   Widget _buildTopSkillsChart() {
   final List<dynamic> topSkills = _analyticsData['topSkills'] ?? [];
   return _buildChartCard(
@@ -697,14 +480,13 @@ Widget build(BuildContext context) {
               return const SizedBox.shrink();
             }
             final fullName = topSkills[index]['_id'] ?? '';
-            // truncate long skill names for display, keep full name in a variable if needed for tooltip
             final maxLen = 12;
             final display = (fullName.length > maxLen) ? '${fullName.substring(0, maxLen)}...' : fullName;
             return SideTitleWidget(
               axisSide: meta.axisSide,
               space: 10,
               child: Transform.rotate(
-              angle: -pi / 6, // slant labels slightly for better fit
+              angle: -pi / 6,
               child: Text(
                 display,
                 style: GoogleFonts.montserrat(
@@ -774,7 +556,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(value, style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF21464E))),
           const SizedBox(height: 4),
-          Text(title, textAlign: TextAlign.center, style: GoogleFonts.montserrat(fontSize: 10, color: const Color(0xFFA1B5B7), height: 1.2)),
+          Text(title, textAlign: TextAlign.center, style: GoogleFonts.montserrat(fontSize: 8, color: CustomPallete.darkColor, height: 1.5, fontWeight: FontWeight.w600)),
         ],
       ),
     );
