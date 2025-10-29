@@ -19,7 +19,7 @@ import (
 type AdminService interface {
 	AddStudent(studentData map[string]interface{}) error
 	AddStudentsBatch(csvURL string) error
-	SendAnnouncement(message string, targets []string) error
+	SendAnnouncement(subject, message string, targets []string) error
 	GetPlacementStats() (map[string]interface{}, error)
 	GetCompanyAnalytics() (map[string]interface{}, error)
 	CreateJobDrive(jobData map[string]interface{}) error
@@ -222,7 +222,7 @@ func (as *AdminServiceImpl) AddStudentsBatch(csvURL string) error {
 	return err
 }
 
-func (as *AdminServiceImpl) SendAnnouncement(message string, targets []string) error {
+func (as *AdminServiceImpl) SendAnnouncement(subject, message string, targets []string) error {
 	// Find all users with role student or tpo
 	filter := map[string]interface{}{"role": map[string]interface{}{"$in": []string{"student", "tpo"}}}
 	ctx := context.TODO()
@@ -238,10 +238,11 @@ func (as *AdminServiceImpl) SendAnnouncement(message string, targets []string) e
 			continue
 		}
 		notif := map[string]interface{}{
-			"subject":   "Announcement",
+			"_id":       primitive.NewObjectID(),
+			"subject":   subject,
 			"message":   message,
 			"isRead":    false,
-			"createdAt": nil,
+			"createdAt": time.Now(),
 		}
 		update := mongo.NewUpdateOneModel()
 		update.SetFilter(map[string]interface{}{"_id": user["_id"]})

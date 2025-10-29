@@ -529,13 +529,18 @@ func (ac *AdminController) AddStudentsBatch(c *gin.Context) {
 // College-wide announcement (notification to all students/TPOs)
 func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 	var req struct {
-		Message string `json:"message"`
+		Subject string `json:"subject" binding:"required"`
+		Message string `json:"message" binding:"required"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil || req.Message == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing or invalid message"})
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing or invalid subject/message"})
 		return
 	}
-	err := ac.adminService.SendAnnouncement(req.Message, nil)
+	if req.Subject == "" || req.Message == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Both subject and message are required"})
+		return
+	}
+	err := ac.adminService.SendAnnouncement(req.Subject, req.Message, nil)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send announcement", "details": err.Error()})
 		return
