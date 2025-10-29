@@ -182,11 +182,8 @@ class _NotificationsPageState extends State<NotificationsPage>
           child: Column(
             children: [
               _buildHeader(),
-              // Stats Cards
               if (!_isLoading) _buildStatsCards(),
-              // Filter Tabs
               _buildFilterTabs(),
-              // Notifications List
               Expanded(
                 child: _isLoading
                     ? Center(
@@ -353,41 +350,48 @@ class _NotificationsPageState extends State<NotificationsPage>
     return Container(
       height: 50,
       margin: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView.builder(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: filters.length,
-        itemBuilder: (context, index) {
-          final filter = filters[index];
-          final isSelected = _selectedFilter == filter;
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedFilter = filter;
-              });
-            },
-            child: Container(
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? lightColor : lightColor.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(25),
-                border: Border.all(
-                  color: isSelected ? lightColor : lightColor.withOpacity(0.3),
-                  width: 1,
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: filters.map((filter) {
+              final isSelected = _selectedFilter == filter;
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedFilter = filter;
+                  });
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSelected ? lightColor : lightColor.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(
+                      color: isSelected
+                          ? lightColor
+                          : lightColor.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    filter,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelected ? primaryColor : lightColor,
+                    ),
+                  ),
                 ),
-              ),
-              child: Text(
-                filter,
-                style: GoogleFonts.montserrat(
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? primaryColor : lightColor,
-                ),
-              ),
-            ),
-          );
-        },
+              );
+            }).toList(),
+          ),
+        ),
       ),
     );
   }
