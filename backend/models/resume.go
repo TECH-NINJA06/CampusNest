@@ -10,7 +10,7 @@ type Education struct {
 	Degree      string      `bson:"degree,omitempty" json:"degree,omitempty"`
 	Institution string      `bson:"institution,omitempty" json:"institution,omitempty"`
 	Year        string      `bson:"year,omitempty" json:"year,omitempty"`
-	GPA         interface{} `bson:"gpa,omitempty" json:"gpa,omitempty"` // Can be string or float
+	GPA         interface{} `bson:"gpa,omitempty" json:"gpa,omitempty"`
 }
 
 type ParsedResume struct {

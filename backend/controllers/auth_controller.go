@@ -17,33 +17,28 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// AuthController holds both direct collections and service references for microservice transition
 type AuthController struct {
 	UserCollection    *mongo.Collection
-	StudentController *StudentController // Injected dependency
-	TPOController     *TPOController     // Injected dependency
+	StudentController *StudentController 
+	TPOController     *TPOController
 
-	// Service layer for microservice preparation
 	authService    services.AuthService
 	userService    services.UserService
 	studentService services.StudentService
 	tpoService     services.TPOService
 }
 
-// LoginRequest is the structure for login requests.
 type LoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
 }
 
-// NewAuthController creates controller with both traditional and service-based dependencies
 func NewAuthController(db *mongo.Database, sc *StudentController, tc *TPOController) *AuthController {
 	return &AuthController{
 		UserCollection:    db.Collection("users"),
 		StudentController: sc,
 		TPOController:     tc,
 
-		// Initialize services for future microservice architecture
 		authService:    services.NewAuthService(db),
 		userService:    services.NewUserService(db),
 		studentService: services.NewStudentService(db),
@@ -51,7 +46,6 @@ func NewAuthController(db *mongo.Database, sc *StudentController, tc *TPOControl
 	}
 }
 
-// Login function maintains exact same API but can use either approach
 func (ac *AuthController) Login(c *gin.Context) {
 	var req LoginRequest
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -98,7 +92,6 @@ func (ac *AuthController) Login(c *gin.Context) {
 	})
 }
 
-// GetProfileByRole maintains exact same behavior for compatibility
 func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 	roleFromURL := c.Param("role")
 	roleFromToken, exists := c.Get("userRole")
@@ -109,10 +102,8 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 
 	switch roleFromURL {
 	case "student":
-		// Call the existing controller method to maintain exact functionality
 		ac.StudentController.GetMyProfile(c)
 	case "tpo":
-		// Call the existing controller method to maintain exact functionality
 		ac.TPOController.GetMyProfile(c)
 	case "rec":
 		ac.getRecruiterProfile(c)
@@ -122,8 +113,6 @@ func (ac *AuthController) GetProfileByRole(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role specified"})
 	}
 }
-
-// getRecruiterProfile fetches and returns recruiter profile data including company information
 func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -135,7 +124,6 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		return
 	}
 
-	// Get recruiter user data
 	var recruiter models.User
 	err = ac.UserCollection.FindOne(ctx, bson.M{"_id": recruiterID}).Decode(&recruiter)
 	if err != nil {
@@ -143,7 +131,6 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		return
 	}
 
-	// Prepare response data (excluding sensitive information)
 	profile := gin.H{
 		"id":        recruiter.ID,
 		"firstName": recruiter.FirstName,
@@ -154,14 +141,12 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		"updatedAt": recruiter.UpdatedAt,
 	}
 
-	// Add optional fields if they exist
 	if recruiter.Gender != nil {
 		profile["gender"] = *recruiter.Gender
 	}
 	if recruiter.CompanyID != nil {
 		profile["companyId"] = *recruiter.CompanyID
 
-		// Get company information
 		companyCollection := ac.UserCollection.Database().Collection("companies")
 		var company models.Company
 		err = companyCollection.FindOne(ctx, bson.M{"_id": *recruiter.CompanyID}).Decode(&company)
@@ -185,22 +170,18 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		profile["message"] = "No company associated. Please contact admin to associate your account with a company."
 	}
 
-	// Calculate statistics for the recruiter
 	jobCollection := ac.UserCollection.Database().Collection("jobs")
 	applicationCollection := ac.UserCollection.Database().Collection("applications")
 
-	// Count total job postings by this recruiter's company
 	totalJobs := int64(0)
 	if recruiter.CompanyID != nil {
 		totalJobs, _ = jobCollection.CountDocuments(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
 	}
 
-	// Count total applications for jobs posted by this recruiter's company
 	totalApplications := int64(0)
 	shortlistedCount := int64(0)
 
 	if recruiter.CompanyID != nil {
-		// Get all job IDs for this company
 		jobCursor, err := jobCollection.Find(ctx, bson.M{"company_name.companyId": *recruiter.CompanyID})
 		if err == nil {
 			var jobs []models.Job
@@ -212,10 +193,8 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 					jobIDs = append(jobIDs, job.ID)
 				}
 
-				// Count total applications for these jobs
 				totalApplications, _ = applicationCollection.CountDocuments(ctx, bson.M{"job_id": bson.M{"$in": jobIDs}})
 
-				// Count shortlisted applications for these jobs
 				shortlistedCount, _ = applicationCollection.CountDocuments(ctx, bson.M{
 					"job_id": bson.M{"$in": jobIDs},
 					"status": "shortlisted",
@@ -224,7 +203,6 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 		}
 	}
 
-	// Add statistics to profile
 	profile["totalJobPostings"] = totalJobs
 	profile["totalApplications"] = totalApplications
 	profile["shortlistedCount"] = shortlistedCount
@@ -234,7 +212,6 @@ func (ac *AuthController) getRecruiterProfile(c *gin.Context) {
 	})
 }
 
-// getAdminProfile returns basic admin user profile (no company data)
 func (ac *AuthController) getAdminProfile(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -267,21 +244,16 @@ func (ac *AuthController) getAdminProfile(c *gin.Context) {
 		profile["gender"] = *admin.Gender
 	}
 
-	// Additional admin-level summary statistics
 	userCollection := ac.UserCollection.Database().Collection("users")
 	applicationCollection := ac.UserCollection.Database().Collection("applications")
 	companyCollection := ac.UserCollection.Database().Collection("companies")
 
-	// number of students
 	studentsCount, _ := userCollection.CountDocuments(ctx, bson.M{"role": "student"})
 
-	// number of companies
 	companiesCount, _ := companyCollection.CountDocuments(ctx, bson.M{})
 
-	// total applications
 	applicationsCount, _ := applicationCollection.CountDocuments(ctx, bson.M{})
 
-	// application status counts (shortlisted, selected, interviewed)
 	shortlistedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "shortlisted"})
 	selectedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "selected"})
 	interviewedCount, _ := applicationCollection.CountDocuments(ctx, bson.M{"status": "interviewed"})

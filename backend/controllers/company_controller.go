@@ -20,7 +20,6 @@ func NewCompanyController(db *mongo.Database) *CompanyController {
 	}
 }
 
-// GET /tpo/companies
 func (cc *CompanyController) GetAllCompanies(c *gin.Context) {
 	companies, err := cc.companyService.GetAllCompanies()
 	if err != nil {
@@ -30,7 +29,6 @@ func (cc *CompanyController) GetAllCompanies(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"companies": companies})
 }
 
-// POST /admin/company
 func (cc *CompanyController) AddCompanyWithRecruiters(c *gin.Context) {
 	var req struct {
 		Name        string `json:"name"`
@@ -65,7 +63,6 @@ func (cc *CompanyController) AddCompanyWithRecruiters(c *gin.Context) {
 		return
 	}
 
-	// Add recruiters
 	recruiterIDs := []string{}
 	for _, r := range req.Recruiters {
 		recruiter := map[string]interface{}{
@@ -86,7 +83,6 @@ func (cc *CompanyController) AddCompanyWithRecruiters(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"companyId": companyID.Hex(), "recruiters": recruiterIDs})
 }
 
-// POST /admin/company/:id/recruiter
 func (cc *CompanyController) AddRecruiterToCompany(c *gin.Context) {
 	companyIDHex := c.Param("id")
 	companyID, err := primitive.ObjectIDFromHex(companyIDHex)

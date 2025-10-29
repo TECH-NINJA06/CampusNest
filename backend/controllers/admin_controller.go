@@ -14,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type AdminController struct {
@@ -23,12 +24,10 @@ type AdminController struct {
 	ApplicationCollection *mongo.Collection
 }
 
-// Export analytics report as JSON data for frontend rendering
 func (ac *AdminController) ExportReport(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 	defer cancel()
 
-	// Placement stats and company analytics
 	placementStats, err := ac.adminService.GetPlacementStats()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get placement stats", "details": err.Error()})
@@ -41,7 +40,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		return
 	}
 
-	// Fetch job postings to analyze roles companies are hiring for
 	jobsCol := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("jobs")
 	jobCursor, err := jobsCol.Find(ctx, bson.M{})
 	if err != nil {
@@ -49,8 +47,8 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		return
 	}
 
-	jobRolesOffered := make(map[string]int)              // Roles companies are offering
-	jobRolesByCompany := make(map[string]map[string]int) // Company -> Role -> Count
+	jobRolesOffered := make(map[string]int)             
+	jobRolesByCompany := make(map[string]map[string]int) 
 	totalJobPostings := 0
 
 	for jobCursor.Next(ctx) {
@@ -67,7 +65,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			jobRolesOffered[position]++
 		}
 
-		// Extract company name from embedded company object
 		if companyData, ok := job["company_name"].(bson.M); ok {
 			if name, ok := companyData["name"].(string); ok {
 				companyName = name
@@ -89,7 +86,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 	}
 	jobCursor.Close(ctx)
 
-	// Fetch all students grouped by department
 	studentsByDept := make(map[string][]gin.H)
 	filter := bson.M{"role": "student"}
 
@@ -100,7 +96,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 	}
 	defer cursor.Close(ctx)
 
-	// Tracking for additional statistics
 	totalStudents := 0
 	placedCount := 0
 	unplacedCount := 0
@@ -110,7 +105,7 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 	skillsFrequency := make(map[string]int)
 	companyHires := make(map[string]int)
 	roleDistribution := make(map[string]int)
-	salaryRanges := make(map[string]int) // "<10", "10-15", "15-20", "20+"
+	salaryRanges := make(map[string]int)
 
 	for cursor.Next(ctx) {
 		var s bson.M
@@ -118,7 +113,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			continue
 		}
 
-		// Determine department
 		dept := "Unknown"
 		if d, ok := s["department"].(string); ok && d != "" {
 			dept = d
@@ -126,7 +120,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			dept = *dptr
 		}
 
-		// Extract student data
 		firstName := ""
 		lastName := ""
 		email := ""
@@ -167,7 +160,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			cgpaCount++
 		}
 
-		// Track skills
 		if skills, ok := s["skills"].([]interface{}); ok {
 			for _, skill := range skills {
 				if skillStr, ok := skill.(string); ok {
@@ -180,7 +172,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			}
 		}
 
-		// Get placement details if placed
 		if placedStatus == "Placed" {
 			placedCount++
 			if v, ok := s["company"].(string); ok {
@@ -193,7 +184,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 			}
 			if v, ok := s["salary"].(string); ok {
 				salary = v
-				// Parse salary for range classification
 				var salaryNum float64
 				fmt.Sscanf(salary, "%f", &salaryNum)
 				if salaryNum < 10 {
@@ -252,7 +242,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		totalStudents++
 	}
 
-	// Calculate department-wise summary
 	deptSummary := make([]gin.H, 0)
 	for dept, students := range studentsByDept {
 		deptPlaced := 0
@@ -292,7 +281,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Convert maps to chart-friendly arrays
 	genderData := make([]gin.H, 0)
 	for gender, count := range genderCount {
 		genderData = append(genderData, gin.H{
@@ -301,7 +289,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Top 10 skills
 	type skillCount struct {
 		skill string
 		count int
@@ -310,7 +297,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 	for skill, count := range skillsFrequency {
 		skillsArray = append(skillsArray, skillCount{skill, count})
 	}
-	// Sort by count
 	for i := 0; i < len(skillsArray)-1; i++ {
 		for j := i + 1; j < len(skillsArray); j++ {
 			if skillsArray[j].count > skillsArray[i].count {
@@ -330,7 +316,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Top hiring companies
 	topCompanies := make([]gin.H, 0)
 	for company, count := range companyHires {
 		topCompanies = append(topCompanies, gin.H{
@@ -339,7 +324,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Role distribution (students placed in these roles)
 	roleData := make([]gin.H, 0)
 	for role, count := range roleDistribution {
 		roleData = append(roleData, gin.H{
@@ -348,7 +332,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Most common job roles offered by companies (from job postings)
 	jobRolesData := make([]gin.H, 0)
 	for role, count := range jobRolesOffered {
 		jobRolesData = append(jobRolesData, gin.H{
@@ -357,7 +340,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Sort job roles by frequency (bubble sort for simplicity)
 	for i := 0; i < len(jobRolesData)-1; i++ {
 		for j := i + 1; j < len(jobRolesData); j++ {
 			if jobRolesData[j]["count"].(int) > jobRolesData[i]["count"].(int) {
@@ -366,13 +348,11 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		}
 	}
 
-	// Top 10 roles offered
 	topJobRoles := jobRolesData
 	if len(topJobRoles) > 10 {
 		topJobRoles = jobRolesData[:10]
 	}
 
-	// Company-wise role breakdown (top 5 companies with most diverse roles)
 	type companyRoleStats struct {
 		company   string
 		roleCount int
@@ -394,7 +374,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Sort companies by role diversity
 	for i := 0; i < len(companyRoleList)-1; i++ {
 		for j := i + 1; j < len(companyRoleList); j++ {
 			if companyRoleList[j].roleCount > companyRoleList[i].roleCount {
@@ -416,7 +395,6 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Salary distribution
 	salaryData := make([]gin.H, 0)
 	for salRange, count := range salaryRanges {
 		salaryData = append(salaryData, gin.H{
@@ -425,13 +403,11 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		})
 	}
 
-	// Calculate average CGPA
 	avgCgpa := 0.0
 	if cgpaCount > 0 {
 		avgCgpa = cgpaSum / float64(cgpaCount)
 	}
 
-	// Build complete response
 	response := gin.H{
 		"reportTitle":      "College Placement & Company Analytics Report",
 		"generatedAt":      time.Now(),
@@ -452,16 +428,15 @@ func (ac *AdminController) ExportReport(c *gin.Context) {
 		},
 		"departmentSummary":    deptSummary,
 		"studentsByDepartment": studentsByDept,
-		// Chart-friendly data
 		"charts": gin.H{
 			"genderDistribution":          genderData,
 			"topSkills":                   topSkills,
 			"topCompanies":                topCompanies,
-			"roleDistribution":            roleData, // Roles students are placed in
+			"roleDistribution":            roleData, 
 			"salaryDistribution":          salaryData,
-			"placementByDepartment":       deptSummary,         // Reuse for pie/bar charts
-			"jobRolesOffered":             topJobRoles,         // Most common roles companies are hiring for
-			"topCompaniesByRoleDiversity": topCompaniesByRoles, // Companies offering diverse roles
+			"placementByDepartment":       deptSummary,        
+			"jobRolesOffered":             topJobRoles,
+			"topCompaniesByRoleDiversity": topCompaniesByRoles,
 		},
 		"roleAnalysis": gin.H{
 			"placedStudentRoles": gin.H{
@@ -494,7 +469,6 @@ func NewAdminController(db *mongo.Database) *AdminController {
 	}
 }
 
-// Add a single student
 func (ac *AdminController) AddStudent(c *gin.Context) {
 	var studentData map[string]interface{}
 	if err := c.ShouldBindJSON(&studentData); err != nil {
@@ -509,7 +483,6 @@ func (ac *AdminController) AddStudent(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Student added successfully"})
 }
 
-// Add batch of students via CSV (Cloudinary link)
 func (ac *AdminController) AddStudentsBatch(c *gin.Context) {
 	var req struct {
 		CSVUrl string `json:"csvUrl"`
@@ -526,16 +499,20 @@ func (ac *AdminController) AddStudentsBatch(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Batch of students added successfully"})
 }
 
-// College-wide announcement (notification to all students/TPOs)
 func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 	var req struct {
-		Message string `json:"message"`
+		Subject string `json:"subject" binding:"required"`
+		Message string `json:"message" binding:"required"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil || req.Message == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing or invalid message"})
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing or invalid subject/message"})
 		return
 	}
-	err := ac.adminService.SendAnnouncement(req.Message, nil)
+	if req.Subject == "" || req.Message == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Both subject and message are required"})
+		return
+	}
+	err := ac.adminService.SendAnnouncement(req.Subject, req.Message, nil)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send announcement", "details": err.Error()})
 		return
@@ -543,9 +520,8 @@ func (ac *AdminController) SendAnnouncement(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Announcement sent to all students and TPOs"})
 }
 
-// College-wide placement stats
 func (ac *AdminController) GetPlacementStats(c *gin.Context) {
-	// collect supported query params and forward to service
+	
 	filters := map[string]string{}
 	if v := c.Query("from"); v != "" {
 		filters["from"] = v
@@ -566,7 +542,6 @@ func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 		filters["drives"] = v
 	}
 
-	// If underlying implementation supports filters, use it.
 	if impl, ok := ac.adminService.(*services.AdminServiceImpl); ok {
 		stats, err := impl.GetPlacementStatsWithFilters(filters)
 		if err != nil {
@@ -576,7 +551,6 @@ func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 		c.JSON(http.StatusOK, stats)
 		return
 	}
-	// fallback
 	stats, err := ac.adminService.GetPlacementStats()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get placement stats", "details": err.Error()})
@@ -584,8 +558,6 @@ func (ac *AdminController) GetPlacementStats(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"stats": stats})
 }
-
-// Company-wise analytics
 func (ac *AdminController) GetCompanyAnalytics(c *gin.Context) {
 	filters := map[string]string{}
 	if v := c.Query("from"); v != "" {
@@ -614,8 +586,6 @@ func (ac *AdminController) GetCompanyAnalytics(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"analytics": analytics})
 }
-
-// Create job drive
 func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -633,9 +603,6 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		return
 	}
 
-	// FIELD VALIDATION - Test all required fields and business logic
-
-	// 1. Validate required fields are present
 	if job.Position == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Position is required"})
 		return
@@ -648,8 +615,6 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Job description is required"})
 		return
 	}
-
-	// 2. Validate the company exists in database (if CompanyID is provided)
 	if !job.CompanyName.CompanyID.IsZero() {
 		var company models.Company
 		err = ac.CompanyCollection.FindOne(ctx, bson.M{"_id": job.CompanyName.CompanyID}).Decode(&company)
@@ -659,19 +624,19 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		}
 	}
 
-	// 3. Validate deadline is in the future
+	
 	if job.ApplicationDeadline.Before(time.Now()) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Application deadline must be in the future"})
 		return
 	}
 
-	// 4. Validate eligibility criteria - MinCGPA is a float64, not a pointer
+	
 	if job.Eligibility.MinCGPA < 0 || job.Eligibility.MinCGPA > 10 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Minimum CGPA must be between 0 and 10"})
 		return
 	}
 
-	// 5. Validate graduation year (if provided)
+	
 	if job.Eligibility.GraduationYear != 0 {
 		currentYear := time.Now().Year()
 		if job.Eligibility.GraduationYear < currentYear || job.Eligibility.GraduationYear > currentYear+10 {
@@ -680,25 +645,25 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 		}
 	}
 
-	// 6. Validate max backlogs is not negative
+	
 	if job.Eligibility.MaxBacklogs < 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum backlogs cannot be negative"})
 		return
 	}
 
-	// 7. Validate location is provided
+	
 	if job.Location == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Job location is required"})
 		return
 	}
 
-	// Set additional fields
+	
 	job.ID = primitive.NewObjectID()
 	job.PostedBy = adminID
 	job.CreatedAt = time.Now()
 	job.Status = "open"
 
-	// Insert the job
+	
 	_, err = ac.JobCollection.InsertOne(ctx, job)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create drive"})
@@ -711,12 +676,12 @@ func (ac *AdminController) CreateJobDrive(c *gin.Context) {
 	})
 }
 
-// GetAllDrives returns all job drives with application counts
+
 func (ac *AdminController) GetAllDrives(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	// Aggregation pipeline to get drives with application counts
+	
 	pipeline := []bson.M{
 		{
 			"$lookup": bson.M{
@@ -754,7 +719,7 @@ func (ac *AdminController) GetAllDrives(c *gin.Context) {
 	})
 }
 
-// GetDriveDetails returns detailed information about a specific drive
+
 func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -766,7 +731,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 		return
 	}
 
-	// Get drive details
+	
 	var drive models.Job
 	err = ac.JobCollection.FindOne(ctx, bson.M{"_id": objectID}).Decode(&drive)
 	if err != nil {
@@ -774,7 +739,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 		return
 	}
 
-	// Get applications for this drive
+	
 	cursor, err := ac.ApplicationCollection.Find(ctx, bson.M{"job_id": objectID})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch applications"})
@@ -797,7 +762,7 @@ func (ac *AdminController) GetDriveDetails(c *gin.Context) {
 	})
 }
 
-// GetDriveApplications returns applications for a specific drive with student details
+
 func (ac *AdminController) GetDriveApplications(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -809,7 +774,7 @@ func (ac *AdminController) GetDriveApplications(c *gin.Context) {
 		return
 	}
 
-	// Aggregation to get applications with student details
+	
 	pipeline := []bson.M{
 		{
 			"$match": bson.M{"job_id": objectID},
@@ -883,16 +848,13 @@ func (ac *AdminController) GetDriveApplications(c *gin.Context) {
 	})
 }
 
-// GetStudents returns all students in the college, with optional filters: department, placedStatus, search
 func (ac *AdminController) GetStudents(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
 
-	// Build base filter for students
 	filter := make(map[string]interface{})
 	filter["role"] = "student"
 
-	// Optional filters
 	if dept := c.Query("department"); dept != "" {
 		filter["department"] = dept
 	}
@@ -900,7 +862,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		filter["placedStatus"] = status
 	}
 
-	// Search by name or roll
 	search := c.Query("search")
 	if search != "" {
 		filter["$or"] = []map[string]interface{}{
@@ -911,7 +872,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		}
 	}
 
-	// Pagination optional
 	limit := int64(0)
 	page := int64(0)
 	if l := c.Query("limit"); l != "" {
@@ -925,7 +885,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		}
 	}
 
-	// Query users collection
 	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
 	var cursor *mongo.Cursor
 	var err error
@@ -947,7 +906,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		return
 	}
 
-	// Build response and simple stats
 	total := len(rawStudents)
 	placed := 0
 	shortlisted := 0
@@ -962,7 +920,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		if ps == "Placed" {
 			placed++
 		}
-		// applications-based metrics require querying applications collection; approximate using fields on user if present
 		if v, ok := s["shortlistedCount"].(int); ok && v > 0 {
 			shortlisted += v
 		}
@@ -981,7 +938,6 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 		})
 	}
 
-	// Count companies and applications overall
 	companyCount, _ := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("companies").CountDocuments(ctx, bson.M{})
 	applicationCount, _ := ac.adminService.(*services.AdminServiceImpl).UserCollection().Database().Collection("applications").CountDocuments(ctx, bson.M{})
 
@@ -994,6 +950,132 @@ func (ac *AdminController) GetStudents(c *gin.Context) {
 			"interviewed":   interviewed,
 			"companies":     companyCount,
 			"applications":  applicationCount,
+		},
+	})
+}
+
+func (ac *AdminController) GetAllTPOs(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	filter := bson.M{"role": "tpo"}
+
+	if dept := c.Query("department"); dept != "" {
+		filter["department"] = dept
+	}
+
+	search := c.Query("search")
+	if search != "" {
+		filter["$or"] = []bson.M{
+			{"firstName": bson.M{"$regex": search, "$options": "i"}},
+			{"lastName": bson.M{"$regex": search, "$options": "i"}},
+			{"email": bson.M{"$regex": search, "$options": "i"}},
+		}
+	}
+
+	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
+	cursor, err := userCol.Find(ctx, filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch TPOs", "details": err.Error()})
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var tpos []gin.H
+	for cursor.Next(ctx) {
+		var tpo models.User
+		if err := cursor.Decode(&tpo); err != nil {
+			continue
+		}
+
+		studentCount := int64(0)
+		if tpo.Department != nil {
+			studentCount, _ = userCol.CountDocuments(ctx, bson.M{
+				"role":       "student",
+				"department": *tpo.Department,
+			})
+		}
+
+		tpos = append(tpos, gin.H{
+			"id":             tpo.ID,
+			"firstName":      tpo.FirstName,
+			"lastName":       tpo.LastName,
+			"email":          tpo.Email,
+			"department":     tpo.Department,
+			"gender":         tpo.Gender,
+			"qualifications": tpo.Qualifications,
+			"createdAt":      tpo.CreatedAt,
+			"studentCount":   studentCount,
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"tpos":  tpos,
+		"total": len(tpos),
+	})
+}
+
+func (ac *AdminController) AddTPO(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	var req struct {
+		FirstName      string          `json:"firstName" binding:"required"`
+		LastName       string          `json:"lastName" binding:"required"`
+		Email          string          `json:"email" binding:"required,email"`
+		Password       string          `json:"password" binding:"required,min=6"`
+		Department     string          `json:"department" binding:"required"`
+		Gender         *string         `json:"gender"`
+		Qualifications []models.Qualification `json:"qualifications"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request data", "details": err.Error()})
+		return
+	}
+
+	userCol := ac.adminService.(*services.AdminServiceImpl).UserCollection()
+	existingUser, _ := userCol.CountDocuments(ctx, bson.M{"email": req.Email})
+	if existingUser > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "Email already exists"})
+		return
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
+		return
+	}
+
+	newTPO := models.User{
+		ID:             primitive.NewObjectID(),
+		FirstName:      req.FirstName,
+		LastName:       req.LastName,
+		Email:          req.Email,
+		PasswordHash:   string(hashedPassword),
+		Role:           "tpo",
+		Department:     &req.Department,
+		Gender:         req.Gender,
+		Qualifications: req.Qualifications,
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
+		Notifications:  []models.Notification{},
+	}
+
+	_, err = userCol.InsertOne(ctx, newTPO)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create TPO", "details": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "TPO created successfully",
+		"tpo": gin.H{
+			"id":         newTPO.ID,
+			"firstName":  newTPO.FirstName,
+			"lastName":   newTPO.LastName,
+			"email":      newTPO.Email,
+			"department": newTPO.Department,
 		},
 	})
 }
