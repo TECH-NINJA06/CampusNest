@@ -608,12 +608,12 @@ class _RecruiterApplicationsScreenState
     IconData icon;
 
     switch (status.toLowerCase()) {
-      case 'interviewed': // Added
+      case 'interviewed': 
         badgeColor = Colors.deepPurple;
         icon = Icons.people_alt_rounded;
         break;
-      case 'selected': // Added
-        badgeColor = const Color(0xFF00C853); // A bright green
+      case 'selected':
+        badgeColor = const Color(0xFF00C853); 
         icon = Icons.check_circle_rounded;
         break;
       case 'shortlisted':

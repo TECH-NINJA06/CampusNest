@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:frontend/custom_pallete.dart';
 import 'package:frontend/toast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -16,14 +17,12 @@ class JobDriveDetailsPage extends StatefulWidget {
 }
 
 class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTickerProviderStateMixin {
-  // --- Theme ---
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);
   final Color darkColor = const Color(0xFF21464E);
   final Color lightColor = const Color(0xFFF8F9F9);
   final Color grayColor = const Color(0xFFA1B5B7);
 
-  // --- State for new API structure ---
   bool _isLoading = true;
   Map<String, dynamic>? _jobDriveData;
   List<dynamic> _candidates = [];
@@ -112,7 +111,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [secondaryColor, grayColor, primaryColor],
+            colors: [CustomPallete.lightTeal, CustomPallete.primaryColor, CustomPallete.darkColor],
           ),
         ),
         child: SafeArea(
@@ -528,8 +527,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
             ),
           ],
         ),
+        // +++ START: MODIFIED ROW +++
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start, // Aligns avatar to the top
           children: [
+            // --- AVATAR (Unchanged) ---
             Container(
               width: 50,
               height: 50,
@@ -560,10 +562,13 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
               ),
             ),
             const SizedBox(width: 16),
+
+            // --- DETAILS COLUMN (This is where the fix is) ---
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start, // Align all to the left
                 children: [
+                  // 1. NAME
                   Text(
                     "${student['firstName']} ${student['lastName']}",
                     style: GoogleFonts.montserrat(
@@ -571,17 +576,55 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       color: darkColor,
                       fontSize: 16,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 4), // Space
+
+                  // 2. STATUS (MOVED HERE)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: statusColor.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min, // Keep chip tight
+                      children: [
+                        Icon(_getStatusIcon(status), size: 14, color: statusColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          status,
+                          style: GoogleFonts.montserrat(
+                            color: statusColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8), // More space after chip
+
+                  // 3. DEPT
                   Row(
                     children: [
                       Icon(Icons.school_outlined, size: 14, color: grayColor),
                       const SizedBox(width: 4),
-                      Text(
-                        student['department'] ?? 'N/A',
-                        style: GoogleFonts.montserrat(color: grayColor, fontSize: 13),
+                      Flexible( // Use Flexible to prevent overflow on long dept names
+                        child: Text(
+                          student['department'] ?? 'N/A',
+                          style: GoogleFonts.montserrat(color: grayColor, fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 4), // Space
+
+                  // 4. CGPA
+                  Row(
+                    children: [
                       Icon(Icons.stars_rounded, size: 14, color: grayColor),
                       const SizedBox(width: 4),
                       Text(
@@ -593,30 +636,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: statusColor.withOpacity(0.3)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_getStatusIcon(status), size: 14, color: statusColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    status,
-                    style: GoogleFonts.montserrat(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // +++ The Status Chip and SizedBox are GONE from here +++
           ],
         ),
       ),
@@ -939,7 +959,6 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
         ),
         const SizedBox(height: 32),
 
-        // Skills Section
         _buildSectionHeader('Skills & Expertise', Icons.lightbulb_outline_rounded),
         const SizedBox(height: 16),
         if (skills.isEmpty)
@@ -981,7 +1000,6 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
           ),
         const SizedBox(height: 32),
         
-        // Resume Section
         _buildSectionHeader('Documents', Icons.description_outlined),
         const SizedBox(height: 16),
         InkWell(

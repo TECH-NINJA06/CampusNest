@@ -211,7 +211,6 @@ class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
         ],
       ),
       child: Column(
-        // ... (the rest of your card's child Column remains exactly the same)
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
