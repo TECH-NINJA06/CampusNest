@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:frontend/chatbot.dart';
 import 'package:frontend/notifications.dart';
@@ -6,13 +7,34 @@ import 'package:frontend/student_screens/resume.dart';
 import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/student_screens/resume_preview.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart'; // Added import
+import 'package:url_launcher/url_launcher.dart'; 
 import '../custom_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart'; // Added import
+import 'package:intl/intl.dart'; 
 import '../screens/editProf_screen.dart';
 
+Future<void> saveSkillProficiencies(Map<String, double> proficiencies) async {
+  final prefs = await SharedPreferences.getInstance();
+  final Map<String, dynamic> serializableMap = proficiencies.map((key, value) => MapEntry(key, value));
+  final String jsonString = jsonEncode(serializableMap);
+  await prefs.setString('skill_proficiencies', jsonString);
+}
+
+Future<Map<String, double>> loadSkillProficiencies() async {
+  final prefs = await SharedPreferences.getInstance();
+  final String? jsonString = prefs.getString('skill_proficiencies');
+  if (jsonString != null) {
+    try {
+      final Map<String, dynamic> decodedMap = jsonDecode(jsonString);
+      return decodedMap.map((key, value) => MapEntry(key, (value as num).toDouble()));
+    } catch (e) {
+      print('Error decoding skill proficiencies: $e');
+      return {};
+    }
+  }
+  return {};
+}
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -24,7 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    fetchProfile();
+    _loadAndFetchProfile();
   }
 
   static const Color primaryColor = Color(0xFF5D9493);
@@ -36,12 +58,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? dashboardInfo;
   bool isLoading = true;
 
+  Map<String, double> skillProficiencies = {};
+  final Random _random = Random();
+
+  Future<void> _loadAndFetchProfile() async {
+    final loadedProficiencies = await loadSkillProficiencies();
+    if (mounted) {
+      setState(() {
+        skillProficiencies = loadedProficiencies;
+        if (profileData == null) {
+          isLoading = true; 
+        }
+      });
+    }
+
+    await fetchProfile();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: lightColor, 
       body: Container(
-        // The gradient background
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -77,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 24),
                           _statsCards(),
                           const SizedBox(height: 24),
-                          _resumeSection(), // This is now fixed
+                          _resumeSection(), 
                           const SizedBox(height: 24),
                           _skillsSection(),
                           const SizedBox(height: 24),
@@ -85,24 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 32),
                           _aiChatbotCard(),
                           const SizedBox(height: 20),
-                          Center(
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color.fromARGB(255, 231, 44, 30),
-                                padding: const EdgeInsets.symmetric(horizontal: 45, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                              ),
-                              onPressed: () => _logout(context),
-                              child: Text(
-                                'Logout',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
+                          _buildLogoutButton(),
                           const SizedBox(height: 65),
                         ],
                       ),
@@ -384,7 +405,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }
                     }
                   }
-                  // No 'delete' case
                 },
                 itemBuilder: (context) => [
                   const PopupMenuItem(value: 'view', child: Row(children: [Icon(Icons.open_in_new), SizedBox(width: 8), Text('View')])),
@@ -449,12 +469,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   
 Widget _skillEntry(String skill, double proficiency) {
     return Padding(
-      // Adds vertical spacing between each skill entry
       padding: const EdgeInsets.symmetric(vertical: 8.0), 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Skill Name
           Text(
             skill,
             overflow: TextOverflow.ellipsis,
@@ -465,22 +483,20 @@ Widget _skillEntry(String skill, double proficiency) {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 8), // Space between text and bar
+          const SizedBox(height: 8), 
           
-          // Proficiency Bar
           Container(
-            width: double.infinity, // Makes the bar take the full width
-            height: 6, // A bit thicker than before
+            width: double.infinity, 
+            height: 6,
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.3),
               borderRadius: BorderRadius.circular(3),
             ),
-            // This stack ensures the filled part of the bar is drawn on top
             child: Stack(
               children: [
                 FractionallySizedBox(
                   alignment: Alignment.centerLeft,
-                  widthFactor: proficiency.clamp(0.0, 1.0), // Ensure prof is between 0 and 1
+                  widthFactor: proficiency.clamp(0.0, 1.0),
                   child: Container(
                     decoration: BoxDecoration(
                       color: lightColor,
@@ -497,6 +513,8 @@ Widget _skillEntry(String skill, double proficiency) {
   }
 
   Widget _skillsSection() {
+    final List<dynamic> skillsList = (profileData?['skills'] as List<dynamic>? ?? []);
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -549,41 +567,28 @@ Widget _skillEntry(String skill, double proficiency) {
           ),
           const SizedBox(height: 16),
           
-          // --- CHANGED HERE ---
-          // Replaced Wrap with a Column
           Column(
             children: [
-              if (isLoading)
-                // Use new skill entry widget
+              if (isLoading && skillsList.isEmpty)
                 _skillEntry('Loading...', 0.5) 
-              else if ((profileData?['skills'] as List<dynamic>? ?? []).isEmpty)
-                // Use new skill entry widget
-                _skillEntry('No skills found', 0.0) 
+              else if (skillsList.isEmpty)
+                _skillEntry('No skills found', 0.0)
               else
-                ...((profileData?['skills'] as List<dynamic>? ?? [])
-                    .map<Widget>((s) {
-                  if (s is String) {
-                    // Use new skill entry widget
-                    return _skillEntry(s, 0.8);
+                ...skillsList.map<Widget>((skill) {
+                  String name = 'Unknown Skill';
+
+                  if (skill is String) {
+                    name = skill;
+                  } else if (skill is Map) {
+                    name = skill['name']?.toString() ?? 'Skill';
                   }
-                  if (s is Map) {
-                    final name = s['name']?.toString() ?? 'Skill';
-                    final raw = s['proficiency'];
-                    double prof = 0.8;
-                    if (raw is num) {
-                      prof = raw.toDouble();
-                      if (prof > 1) prof = (prof / 100).clamp(0.0, 1.0);
-                      prof = prof.clamp(0.0, 1.0);
-                    }
-                    // Use new skill entry widget
-                    return _skillEntry(name, prof);
-                  }
-                  return const SizedBox.shrink();
-                })
-                .toList()),
+                  
+                  double proficiency = skillProficiencies[name] ?? 0.5; 
+
+                  return _skillEntry(name, proficiency);
+                }).toList(),
             ],
           ),
-          // --- END OF CHANGE ---
 
           const SizedBox(height: 16),
           Container(
@@ -616,56 +621,7 @@ Widget _skillEntry(String skill, double proficiency) {
       ),
     );
   }
-  // Widget _skillChip(String skill, double proficiency) {
-  //   return ConstrainedBox(
-  //     constraints: BoxConstraints(maxWidth: 160), // prevent overflow
-  //     child: Container(
-  //       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-  //       decoration: BoxDecoration(
-  //         color: Colors.white.withOpacity(0.2),
-  //         borderRadius: BorderRadius.circular(20),
-  //         border: Border.all(color: Colors.white.withOpacity(0.3)),
-  //       ),
-  //       child: Row(
-  //         mainAxisSize: MainAxisSize.min,
-  //         children: [
-  //           Flexible(
-  //             child: Text(
-  //               skill,
-  //               overflow: TextOverflow.ellipsis,
-  //               softWrap: false,
-  //               style: GoogleFonts.montserrat(
-  //                 color: lightColor,
-  //                 fontSize: 13,
-  //                 fontWeight: FontWeight.w600,
-  //               ),
-  //             ),
-  //           ),
-  //           const SizedBox(width: 8),
-  //           Container(
-  //             width: 30,
-  //             height: 4,
-  //             decoration: BoxDecoration(
-  //               color: Colors.white.withOpacity(0.3),
-  //               borderRadius: BorderRadius.circular(2),
-  //             ),
-  //             child: FractionallySizedBox(
-  //               alignment: Alignment.centerLeft,
-  //               widthFactor: proficiency,
-  //               child: Container(
-  //                 decoration: BoxDecoration(
-  //                   color: lightColor,
-  //                   borderRadius: BorderRadius.circular(2),
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-
+  
   Widget _achievementsSection() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -829,6 +785,75 @@ Widget _skillEntry(String skill, double proficiency) {
     );
   }
 
+  Widget _buildLogoutButton() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: ElevatedButton(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(
+                'Logout',
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.bold),
+              ),
+              content: Text(
+                'Are you sure you want to logout?',
+                style: GoogleFonts.montserrat(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Cancel',
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFF7F8C8D),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _logout(context);
+                  },
+                  child: Text(
+                    'Logout',
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFFE74C3C),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF2C3E50),
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
+          elevation: 2,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Logout',
+              style: GoogleFonts.montserrat(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.logout, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<String> getRole() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getString('user_role') ?? '';
@@ -852,7 +877,14 @@ Widget _skillEntry(String skill, double proficiency) {
     final urlDashboard = Uri.parse(
       'https://campusnest-backend-lkue.onrender.com/api/v1/dashboard/$role',
     );
+
     try {
+      Map<String, double> savedProficiencies = await loadSkillProficiencies();
+
+      Map<String, dynamic>? newProfileData;
+      Map<String, dynamic>? newDashboardInfo;
+      Map<String, double> newProficiencies = {}; 
+
       final responseProfile = await http.get(
         urlProfile,
         headers: {
@@ -864,14 +896,53 @@ Widget _skillEntry(String skill, double proficiency) {
       if (responseProfile.statusCode == 200) {
         final data = jsonDecode(responseProfile.body);
         print('Data: $data');
+        newProfileData = data; 
 
-        setState(() {
-          profileData = data; 
-          isLoading = false;
-        });
+        final List<dynamic> apiSkills = (data?['skills'] as List<dynamic>? ?? []);
+        
+        Set<String> apiSkillNames = {};
+
+        for (final skill in apiSkills) {
+          String name;
+          double? apiProficiency;
+
+          if (skill is String) {
+            name = skill;
+          } else if (skill is Map) {
+            name = skill['name']?.toString() ?? 'Skill';
+            final raw = skill['proficiency'];
+            if (raw is num) {
+              apiProficiency = raw.toDouble();
+              if (apiProficiency > 1) apiProficiency = (apiProficiency / 100).clamp(0.0, 1.0);
+              apiProficiency = apiProficiency.clamp(0.0, 1.0);
+            }
+          } else {
+            continue; 
+          }
+
+          apiSkillNames.add(name); 
+
+          if (apiProficiency != null) {
+            newProficiencies[name] = apiProficiency;
+          } else if (savedProficiencies.containsKey(name)) {
+            newProficiencies[name] = savedProficiencies[name]!;
+          } else {
+            double newProf = 0.3 + (_random.nextDouble() * 0.7);
+            newProficiencies[name] = newProf.clamp(0.0, 1.0);
+          }
+        }
+
+        savedProficiencies.keys.where((skillName) => !apiSkillNames.contains(skillName))
+          .toList() 
+          .forEach((removedSkill) {
+            savedProficiencies.remove(removedSkill);
+          });
+
+        await saveSkillProficiencies(newProficiencies);
+
       } else {
         print('Failed to load profile: ${responseProfile.body}');
-        if (mounted) setState(() => isLoading = false);
+        newProficiencies = savedProficiencies;
       }
 
       final responseDashboard = await http.get(
@@ -885,13 +956,24 @@ Widget _skillEntry(String skill, double proficiency) {
       if (responseDashboard.statusCode == 200) {
         final dashboardData = jsonDecode(responseDashboard.body);
         print('Dashboard Data: $dashboardData');
-
-        setState(() {
-          dashboardInfo = dashboardData;
-        });
+        newDashboardInfo = dashboardData;
       } else {
         print('Failed to load dashboard: ${responseDashboard.body}');
       }
+      
+      if (mounted) {
+        setState(() {
+          if (newProfileData != null) {
+            profileData = newProfileData;
+          }
+          if (newDashboardInfo != null) {
+            dashboardInfo = newDashboardInfo;
+          }
+          skillProficiencies = newProficiencies; 
+          isLoading = false;
+        });
+      }
+
     } catch (e) {
       print('Error fetching profile: $e');
       if (mounted) setState(() => isLoading = false);
