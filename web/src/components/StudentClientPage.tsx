@@ -4,27 +4,25 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { UserPlus, Upload, School, TrendingUp, Users } from "lucide-react";
 
-// --- Main Client Component ---
 export default function StudentClientPage({ allStudents, stats }: { allStudents: any[], stats: any }) {
+  console.log(allStudents);
+  console.log(stats)
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
 
-  const placementRate = (stats.totalStudents > 0) 
-    ? (stats.placedStudents / stats.totalStudents * 100).toFixed(1) 
+  const placementRate = (stats.totalReturned > 0) 
+    ? (stats.placed / stats.totalReturned * 100).toFixed(1) 
     : 0;
 
-  // Memoized function to filter the list based on state
   const filteredStudents = useMemo(() => {
     let filtered = allStudents;
 
-    // 1. Filter by status (chip)
     if (selectedFilter === 'Placed') {
       filtered = filtered.filter((s) => s.placementStatus?.toLowerCase() === 'placed');
     } else if (selectedFilter === 'Unplaced') {
       filtered = filtered.filter((s) => s.placementStatus?.toLowerCase() !== 'placed');
     }
 
-    // 2. Filter by search query
     const query = searchQuery.toLowerCase();
     if (query) {
       filtered = filtered.filter((s) => {
@@ -41,7 +39,6 @@ export default function StudentClientPage({ allStudents, stats }: { allStudents:
   // --- UI ---
   return (
     <div className="flex flex-col h-full gap-4">
-      {/* 1. Header with Stats */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-4">
           <div>
@@ -61,14 +58,13 @@ export default function StudentClientPage({ allStudents, stats }: { allStudents:
         </div>
         
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatBox icon={School} title="Total Students" value={stats.totalStudents || 0} color="text-purple-500" />
+          <StatBox icon={School} title="Total Students" value={stats.totalReturned || 0} color="text-purple-500" />
           <StatBox icon={TrendingUp} title="Placement Rate" value={`${placementRate}%`} color="text-green-500" />
-          <StatBox icon={Users} title="Placed" value={stats.placedStudents || 0} color="text-primary" />
-          <StatBox icon={Users} title="Unplaced" value={stats.unplacedStudents || 0} color="text-red-500" />
+          <StatBox icon={Users} title="Placed" value={stats.placed || 0} color="text-primary" />
+          <StatBox icon={Users} title="Unplaced" value={stats.totalReturned - stats.placed || 0} color="text-red-500" />
         </div>
       </div>
 
-      {/* 2. Search and Filter Bar */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
         <input
           type="text"
@@ -88,8 +84,6 @@ export default function StudentClientPage({ allStudents, stats }: { allStudents:
           ))}
         </div>
       </div>
-
-      {/* 3. Student List */}
       <div className="flex-1 overflow-y-auto space-y-4">
         {filteredStudents.length > 0 ? (
           filteredStudents.map((student) => (
@@ -104,8 +98,6 @@ export default function StudentClientPage({ allStudents, stats }: { allStudents:
     </div>
   );
 }
-
-// --- Reusable Components ---
 
 function StatBox({ icon: Icon, title, value, color }: { icon: React.ElementType, title: string, value: string | number, color: string }) {
   return (

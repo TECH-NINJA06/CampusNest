@@ -10,7 +10,7 @@ class RecruiterFormFields {
   firstName: string;
   lastName: string;
   email: string;
-  password?: string; // Password is now part of this class
+  password?: string; 
 
   constructor() {
     this.id = Date.now();
@@ -79,7 +79,6 @@ export default function OnboardCompanyForm({
   return (
     <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Mode Toggle */}
         <div className="flex p-1 bg-gray-100 rounded-lg">
           <button
             type="button"
@@ -105,7 +104,6 @@ export default function OnboardCompanyForm({
           </button>
         </div>
 
-        {/* Company Fields */}
         {mode === OnboardMode.newCompany ? (
           <div className="space-y-4">
             <FormInput name="companyName" label="Company Name" required />
@@ -125,7 +123,6 @@ export default function OnboardCompanyForm({
 
         <hr className="my-6 border-gray-200" />
 
-        {/* Recruiter Fields */}
         <h3 className="text-lg font-semibold text-[#21464E]">
           Recruiters to Add
         </h3>
@@ -174,7 +171,6 @@ export default function OnboardCompanyForm({
                 }
                 required
               />
-              {/* --- ADDED PASSWORD FIELD --- */}
               <FormInput
                 name={`r_password_${index}`}
                 label={`Recruiter ${index + 1} Password`}
@@ -199,7 +195,6 @@ export default function OnboardCompanyForm({
 
         <hr className="my-6 border-gray-200" />
 
-        {/* Error/Success Messages */}
         {error && (
           <div className="bg-red-100 border border-red-200 text-red-700 p-3 rounded-lg text-sm">
             {error}
@@ -211,7 +206,6 @@ export default function OnboardCompanyForm({
           </div>
         )}
 
-        {/* Submit Button */}
         <button
           type="submit"
           disabled={isPending}
@@ -229,7 +223,6 @@ export default function OnboardCompanyForm({
   );
 }
 
-// --- Reusable Form Field Components ---
 function FormInput({
   name,
   label,
@@ -260,7 +253,7 @@ function FormInput({
         value={value}
         onChange={onChange}
         required={required}
-        className="block w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5D9493]"
+        className="block w-full px-3 py-2 text-black bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5D9493]"
       />
     </div>
   );
@@ -292,14 +285,14 @@ function FormSelect({
         id={name}
         defaultValue={defaultValue || ""}
         required={required}
-        className="block w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5D9493]"
+        className="block w-full px-3 py-2 text-black bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5D9493]"
       >
         <option value="" disabled>
           Select a company...
         </option>
         {options.map((option) => (
-          <option key={option._id} value={option._id}>
-            {option.name}
+          <option key={option.ID} value={option.ID} className="text-black">
+            {option.Name}
           </option>
         ))}
       </select>
