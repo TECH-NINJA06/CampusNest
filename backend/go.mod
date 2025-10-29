@@ -9,8 +9,6 @@ require (
 	go.mongodb.org/mongo-driver v1.17.4
 )
 
-require github.com/jung-kurt/gofpdf v1.16.2
-
 require (
 	github.com/bytedance/sonic v1.13.3 // indirect
 	github.com/bytedance/sonic/loader v0.2.4 // indirect
