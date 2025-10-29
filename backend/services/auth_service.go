@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"context"
@@ -62,7 +62,7 @@ func (as *AuthServiceImpl) Login(email, password string) (*LoginResponse, error)
 }
 
 func (as *AuthServiceImpl) ValidateToken(token string) (*TokenClaims, error) {
-	// Implementation for token validation
-	// This can be used for middleware validation if needed
+
+
 	return nil, errors.New("not implemented")
 }

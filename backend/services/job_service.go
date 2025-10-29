@@ -1,4 +1,4 @@
-package services
+﻿package services
 
 import (
 	"backend/models"
@@ -29,10 +29,10 @@ func (js *JobServiceImpl) GetAvailableJobs(page, limit int) ([]*JobResponse, err
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Calculate skip value for pagination
+
 	skip := (page - 1) * limit
 
-	// Find options with pagination
+
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
@@ -56,10 +56,10 @@ func (js *JobServiceImpl) GetAvailableJobs(page, limit int) ([]*JobResponse, err
 			Position:            job.Position,
 			CompanyName:         job.CompanyName.Name,
 			Description:         job.Description,
-			Requirements:        job.Eligibility.Skills, // Map eligibility skills to requirements
-			Salary:              nil,                    // Job model uses SalaryRange string, not float64
+			Requirements:        job.Eligibility.Skills,
+			Salary:              nil,
 			Location:            job.Location,
-			JobType:             job.Status, // Use status as job type
+			JobType:             job.Status,
 			ApplicationDeadline: job.ApplicationDeadline.Format(time.RFC3339),
 			PostedBy:            job.PostedBy,
 			CreatedAt:           job.CreatedAt.Format(time.RFC3339),
@@ -98,16 +98,16 @@ func (js *JobServiceImpl) ApplyForJob(studentID, jobID primitive.ObjectID, resum
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Check if already applied
+
 	count, _ := js.applicationCollection.CountDocuments(ctx, bson.M{
 		"student_id": studentID,
 		"job_id":     jobID,
 	})
 	if count > 0 {
-		return mongo.ErrNoDocuments // Use as "already applied" error
+		return mongo.ErrNoDocuments
 	}
 
-	// Create application
+
 	application := models.Application{
 		ID:        primitive.NewObjectID(),
 		StudentID: studentID,
