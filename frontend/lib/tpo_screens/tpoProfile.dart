@@ -67,15 +67,17 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
     }
   }
 
-  Future<void> logout() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => LoginScreen()),
-      );
-    }
-  }
+Future<void> _logout(BuildContext context) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('auth_token');
+  await prefs.remove('user_role');
+
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (context) => const LoginScreen()),
+    (Route<dynamic> route) => false,
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -246,17 +248,72 @@ class _TPOProfileScreenState extends State<TPOProfileScreen> {
   }
 
   Widget _buildLogoutButton() {
-    return ElevatedButton.icon(
-      onPressed: logout,
-      icon: Icon(Icons.logout, color: Colors.red.shade400, size: 20),
-      label: Text('Logout', style: GoogleFonts.montserrat(color: Colors.red.shade400, fontWeight: FontWeight.w600, fontSize: 16)),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.red.withOpacity(0.1),
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        minimumSize: const Size(double.infinity, 50),
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: ElevatedButton(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(
+                'Logout',
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.bold),
+              ),
+              content: Text(
+                'Are you sure you want to logout?',
+                style: GoogleFonts.montserrat(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Cancel',
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFF7F8C8D),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _logout(context);
+                  },
+                  child: Text(
+                    'Logout',
+                    style: GoogleFonts.montserrat(
+                      color: const Color(0xFFE74C3C),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF2C3E50),
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
+          elevation: 2,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Logout',
+              style: GoogleFonts.montserrat(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.logout, size: 20),
+          ],
+        ),
       ),
     );
   }
+
 }
