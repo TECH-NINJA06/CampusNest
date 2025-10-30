@@ -1,9 +1,8 @@
-// components/admin/Sidebar.tsx
 "use client";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
@@ -14,8 +13,8 @@ import {
   Download,
   LogOut,
 } from "lucide-react";
+import Router from "next/navigation";
 
-// TODO: Place your logo in the /public folder
 const logoSrc = "/campusnest_logo.png";
 
 const navItems = [
@@ -30,6 +29,20 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      const res = await fetch("/api/logout", { method: "POST" });
+      if (!res.ok) {
+        console.error("Logout failed", await res.text());
+      }
+    } catch (err) {
+      console.error("Logout error", err);
+    } finally {
+      router.push("/login");
+    }
+  };
 
   return (
     <nav className="w-64 h-full bg-white text-black flex flex-col p-4 shadow-lg border-r border-gray-200">
@@ -55,7 +68,7 @@ export default function Sidebar() {
                   flex items-center gap-3 px-3 py-3 rounded-lg transition-all
                   ${
                     isActive
-                      ? "bg-[#5D9493] text-white shadow-md" // Primary color
+                      ? "bg-[#5D9493] text-white shadow-md" 
                       : "text-gray-500 hover:bg-gray-100 hover:text-black"
                   }
                 `}
@@ -68,15 +81,9 @@ export default function Sidebar() {
         })}
       </ul>
 
-      {/* Logout Button */}
-      <div className="mt-auto">
-        <Link
-          href="/login" // Or your logout action
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-red-500 hover:bg-red-500/10"
-        >
+      <div className="mt-auto" onClick={handleLogout}>
           <LogOut size={20} />
           <span className="font-semibold">Logout</span>
-        </Link>
       </div>
     </nav>
   );
