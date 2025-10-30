@@ -17,11 +17,6 @@ class JobDriveDetailsPage extends StatefulWidget {
 }
 
 class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTickerProviderStateMixin {
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color secondaryColor = const Color(0xFF8CA1A4);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
 
   bool _isLoading = true;
   Map<String, dynamic>? _jobDriveData;
@@ -124,9 +119,9 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(color: lightColor, strokeWidth: 3),
+                            CircularProgressIndicator(color: CustomPallete.lightColor, strokeWidth: 3),
                             const SizedBox(height: 16),
-                            Text("Loading job details...", style: GoogleFonts.montserrat(color: lightColor)),
+                            Text("Loading job details...", style: GoogleFonts.montserrat(color: CustomPallete.lightColor)),
                           ],
                         ),
                       )
@@ -148,18 +143,18 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [darkColor.withOpacity(0.3), Colors.transparent],
+          colors: [CustomPallete.darkColor.withOpacity(0.3), Colors.transparent],
         ),
       ),
       child: Row(
         children: [
           Container(
             decoration: BoxDecoration(
-              color: lightColor.withOpacity(0.2),
+              color: CustomPallete.lightColor.withOpacity(0.2),
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: Icon(Icons.arrow_back_rounded, color: lightColor),
+              icon: Icon(Icons.arrow_back_rounded, color: CustomPallete.lightColor),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -173,7 +168,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                   style: GoogleFonts.montserrat(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: lightColor,
+                    color: CustomPallete.lightColor,
                     letterSpacing: -0.5,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -183,7 +178,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                     _jobDriveData?['company']?['Name'] ?? '',
                     style: GoogleFonts.montserrat(
                       fontSize: 14,
-                      color: lightColor.withOpacity(0.8),
+                      color: CustomPallete.lightColor.withOpacity(0.8),
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -201,7 +196,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
         margin: const EdgeInsets.all(32),
         padding: const EdgeInsets.all(32),
         decoration: BoxDecoration(
-          color: lightColor,
+          color: CustomPallete.lightColor,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
@@ -210,10 +205,10 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: primaryColor.withOpacity(0.1),
+                color: CustomPallete.primaryColor.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.error_outline_rounded, size: 64, color: primaryColor),
+              child: Icon(Icons.error_outline_rounded, size: 64, color: CustomPallete.primaryColor),
             ),
             const SizedBox(height: 24),
             Text(
@@ -221,13 +216,13 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
               style: GoogleFonts.montserrat(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: darkColor,
+                color: CustomPallete.darkColor,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               "This job drive may have been removed",
-              style: GoogleFonts.montserrat(color: grayColor),
+              style: GoogleFonts.montserrat(color: CustomPallete.grayColor),
               textAlign: TextAlign.center,
             ),
           ],
@@ -292,11 +287,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: lightColor,
+        color: CustomPallete.lightColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: darkColor.withOpacity(0.15),
+            color: CustomPallete.darkColor.withOpacity(0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           )
@@ -311,11 +306,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [primaryColor, primaryColor.withOpacity(0.7)],
+                    colors: [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.7)],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.business_rounded, color: lightColor, size: 24),
+                child: Icon(Icons.business_rounded, color: CustomPallete.lightColor, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -326,7 +321,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       'Company Details',
                       style: GoogleFonts.montserrat(
                         fontSize: 14,
-                        color: grayColor,
+                        color: CustomPallete.grayColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -335,7 +330,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                       style: GoogleFonts.montserrat(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: darkColor,
+                        color: CustomPallete.darkColor,
                       ),
                     ),
                   ],
@@ -361,11 +356,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: lightColor,
+        color: CustomPallete.lightColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: darkColor.withOpacity(0.15),
+            color: CustomPallete.darkColor.withOpacity(0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           )
@@ -376,14 +371,14 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
         children: [
           Row(
             children: [
-              Icon(Icons.analytics_outlined, color: primaryColor, size: 24),
+              Icon(Icons.analytics_outlined, color: CustomPallete.primaryColor, size: 24),
               const SizedBox(width: 12),
               Text(
                 'Application Statistics',
                 style: GoogleFonts.montserrat(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: darkColor,
+                  color: CustomPallete.darkColor,
                 ),
               ),
             ],
@@ -391,7 +386,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
           const SizedBox(height: 24),
           Row(
             children: [
-              Expanded(child: _statTile('Total', _statistics!['totalApplications']?.toString() ?? '0', Icons.people_rounded, primaryColor)),
+              Expanded(child: _statTile('Total', _statistics!['totalApplications']?.toString() ?? '0', Icons.people_rounded, CustomPallete.primaryColor)),
               const SizedBox(width: 12),
               Expanded(child: _statTile('Shortlisted', _statistics!['shortlisted']?.toString() ?? '0', Icons.star_rounded, Colors.orange)),
             ],
@@ -413,11 +408,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: lightColor,
+        color: CustomPallete.lightColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: darkColor.withOpacity(0.15),
+            color: CustomPallete.darkColor.withOpacity(0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           )
@@ -431,14 +426,14 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
             children: [
               Row(
                 children: [
-                  Icon(Icons.group_outlined, color: primaryColor, size: 24),
+                  Icon(Icons.group_outlined, color: CustomPallete.primaryColor, size: 24),
                   const SizedBox(width: 12),
                   Text(
                     'Candidates',
                     style: GoogleFonts.montserrat(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: darkColor,
+                      color: CustomPallete.darkColor,
                     ),
                   ),
                 ],
@@ -446,14 +441,14 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.15),
+                  color: CustomPallete.primaryColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${_candidates.length}',
                   style: GoogleFonts.montserrat(
                     fontWeight: FontWeight.bold,
-                    color: primaryColor,
+                    color: CustomPallete.primaryColor,
                   ),
                 ),
               ),
@@ -466,12 +461,12 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Column(
                   children: [
-                    Icon(Icons.inbox_outlined, size: 48, color: grayColor.withOpacity(0.5)),
+                    Icon(Icons.inbox_outlined, size: 48, color: CustomPallete.grayColor.withOpacity(0.5)),
                     const SizedBox(height: 16),
                     Text(
                       "No applications yet",
                       style: GoogleFonts.montserrat(
-                        color: grayColor,
+                        color: CustomPallete.grayColor,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -518,7 +513,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: grayColor.withOpacity(0.15)),
+          border: Border.all(color: CustomPallete.grayColor.withOpacity(0.15)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -535,14 +530,14 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
               height: 50,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [primaryColor, primaryColor.withOpacity(0.7)],
+                  colors: [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.7)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: primaryColor.withOpacity(0.3),
+                    color: CustomPallete.primaryColor.withOpacity(0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -568,7 +563,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                     "${student['firstName']} ${student['lastName']}",
                     style: GoogleFonts.montserrat(
                       fontWeight: FontWeight.w600,
-                      color: darkColor,
+                      color: CustomPallete.darkColor,
                       fontSize: 16,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -600,12 +595,12 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.school_outlined, size: 14, color: grayColor),
+                      Icon(Icons.school_outlined, size: 14, color: CustomPallete.grayColor),
                       const SizedBox(width: 4),
                       Flexible( 
                         child: Text(
                           student['department'] ?? 'N/A',
-                          style: GoogleFonts.montserrat(color: grayColor, fontSize: 13),
+                          style: GoogleFonts.montserrat(color: CustomPallete.grayColor, fontSize: 13),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -614,11 +609,11 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.stars_rounded, size: 14, color: grayColor),
+                      Icon(Icons.stars_rounded, size: 14, color: CustomPallete.grayColor),
                       const SizedBox(width: 4),
                       Text(
                         "CGPA: ${student['cgpa'] ?? 'N/A'}",
-                        style: GoogleFonts.montserrat(color: grayColor, fontSize: 13),
+                        style: GoogleFonts.montserrat(color: CustomPallete.grayColor, fontSize: 13),
                       ),
                     ],
                   ),
@@ -648,14 +643,14 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
             style: GoogleFonts.montserrat(
               fontWeight: FontWeight.bold,
               fontSize: 24,
-              color: darkColor,
+              color: CustomPallete.darkColor,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.montserrat(
-              color: grayColor,
+              color: CustomPallete.grayColor,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -674,10 +669,10 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1),
+              color: CustomPallete.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: primaryColor, size: 20),
+            child: Icon(icon, color: CustomPallete.primaryColor, size: 20),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -687,7 +682,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 Text(
                   label,
                   style: GoogleFonts.montserrat(
-                    color: grayColor,
+                    color: CustomPallete.grayColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -696,7 +691,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
                 Text(
                   text,
                   style: GoogleFonts.montserrat(
-                    color: darkColor,
+                    color: CustomPallete.darkColor,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -716,7 +711,7 @@ class _JobDriveDetailsPageState extends State<JobDriveDetailsPage> with SingleTi
       case 'selected': return Colors.green;
       case 'applied':
       default:
-        return primaryColor;
+        return CustomPallete.primaryColor;
     }
   }
 
@@ -748,13 +743,6 @@ class _ApplicantDetailsSheet extends StatefulWidget {
 }
 
 class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with SingleTickerProviderStateMixin {
-  // Theme
-  final Color primaryColor = const Color(0xFF5D9493);
-  final Color darkColor = const Color(0xFF21464E);
-  final Color lightColor = const Color(0xFFF8F9F9);
-  final Color grayColor = const Color(0xFFA1B5B7);
-
-  // State
   bool _isLoading = true;
   Map<String, dynamic>? _details;
   late AnimationController _fadeController;
@@ -805,7 +793,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: lightColor,
+        color: CustomPallete.lightColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
@@ -823,7 +811,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
               width: 50,
               height: 5,
               decoration: BoxDecoration(
-                color: grayColor.withOpacity(0.3),
+                color: CustomPallete.grayColor.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
@@ -834,9 +822,9 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(color: primaryColor, strokeWidth: 3),
+                        CircularProgressIndicator(color: CustomPallete.primaryColor, strokeWidth: 3),
                         const SizedBox(height: 16),
-                        Text("Loading profile...", style: GoogleFonts.montserrat(color: grayColor)),
+                        Text("Loading profile...", style: GoogleFonts.montserrat(color: CustomPallete.grayColor)),
                       ],
                     ),
                   )
@@ -845,14 +833,14 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.error_outline_rounded, size: 64, color: grayColor),
+                            Icon(Icons.error_outline_rounded, size: 64, color: CustomPallete.grayColor),
                             const SizedBox(height: 16),
                             Text(
                               "Could not load applicant details",
                               style: GoogleFonts.montserrat(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: darkColor,
+                                color: CustomPallete.darkColor,
                               ),
                             ),
                           ],
@@ -890,14 +878,14 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                 height: 90,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [primaryColor, primaryColor.withOpacity(0.7)],
+                    colors: [CustomPallete.primaryColor, CustomPallete.primaryColor.withOpacity(0.7)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: primaryColor.withOpacity(0.4),
+                      color: CustomPallete.primaryColor.withOpacity(0.4),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -920,7 +908,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                 style: GoogleFonts.montserrat(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: darkColor,
+                  color: CustomPallete.darkColor,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -929,7 +917,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                 student['department'] ?? 'N/A',
                 style: GoogleFonts.montserrat(
                   fontSize: 16,
-                  color: grayColor,
+                  color: CustomPallete.grayColor,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -940,7 +928,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
 
         Row(
           children: [
-            Expanded(child: _infoChip("CGPA: ${student['cgpa']}", Icons.stars_rounded, primaryColor)),
+            Expanded(child: _infoChip("CGPA: ${student['cgpa']}", Icons.stars_rounded, CustomPallete.primaryColor)),
             const SizedBox(width: 12),
             Expanded(child: _infoChip("Status: ${application['status']}", Icons.flag_outlined, _getStatusColor(application['status']))),
           ],
@@ -953,13 +941,13 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: grayColor.withOpacity(0.1),
+              color: CustomPallete.grayColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Center(
               child: Text(
                 "No skills listed",
-                style: GoogleFonts.montserrat(color: grayColor),
+                style: GoogleFonts.montserrat(color: CustomPallete.grayColor),
               ),
             ),
           )
@@ -971,15 +959,15 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [primaryColor.withOpacity(0.15), primaryColor.withOpacity(0.05)],
+                  colors: [CustomPallete.primaryColor.withOpacity(0.15), CustomPallete.primaryColor.withOpacity(0.05)],
                 ),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: primaryColor.withOpacity(0.3)),
+                border: Border.all(color: CustomPallete.primaryColor.withOpacity(0.3)),
               ),
               child: Text(
                 skill.toString(),
                 style: GoogleFonts.montserrat(
-                  color: primaryColor,
+                  color: CustomPallete.primaryColor,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -1005,10 +993,10 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: primaryColor.withOpacity(0.3)),
+              border: Border.all(color: CustomPallete.primaryColor.withOpacity(0.3)),
               boxShadow: [
                 BoxShadow(
-                  color: primaryColor.withOpacity(0.08),
+                  color: CustomPallete.primaryColor.withOpacity(0.08),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -1033,7 +1021,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                         "Resume",
                         style: GoogleFonts.montserrat(
                           fontWeight: FontWeight.w600,
-                          color: darkColor,
+                          color: CustomPallete.darkColor,
                           fontSize: 16,
                         ),
                       ),
@@ -1041,14 +1029,14 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                       Text(
                         "Tap to view PDF",
                         style: GoogleFonts.montserrat(
-                          color: grayColor,
+                          color: CustomPallete.grayColor,
                           fontSize: 13,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios_rounded, color: primaryColor, size: 18),
+                Icon(Icons.arrow_forward_ios_rounded, color: CustomPallete.primaryColor, size: 18),
               ],
             ),
           ),
@@ -1062,13 +1050,13 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: grayColor.withOpacity(0.1),
+              color: CustomPallete.grayColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Center(
               child: Text(
                 "No other applications found",
-                style: GoogleFonts.montserrat(color: grayColor),
+                style: GoogleFonts.montserrat(color: CustomPallete.grayColor),
               ),
             ),
           )
@@ -1086,10 +1074,10 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: primaryColor.withOpacity(0.15),
+            color: CustomPallete.primaryColor.withOpacity(0.15),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: primaryColor, size: 20),
+          child: Icon(icon, color: CustomPallete.primaryColor, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1101,7 +1089,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                 style: GoogleFonts.montserrat(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: darkColor,
+                  color: CustomPallete.darkColor,
                 ),
               ),
               if (subtitle != null) ...[
@@ -1110,7 +1098,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                   subtitle,
                   style: GoogleFonts.montserrat(
                     fontSize: 12,
-                    color: grayColor,
+                    color: CustomPallete.grayColor,
                   ),
                 ),
               ],
@@ -1132,7 +1120,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: grayColor.withOpacity(0.2)),
+        border: Border.all(color: CustomPallete.grayColor.withOpacity(0.2)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -1146,10 +1134,10 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1),
+              color: CustomPallete.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.work_outline_rounded, color: primaryColor, size: 24),
+            child: Icon(Icons.work_outline_rounded, color: CustomPallete.primaryColor, size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1160,7 +1148,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                   job['position'],
                   style: GoogleFonts.montserrat(
                     fontWeight: FontWeight.w600,
-                    color: darkColor,
+                    color: CustomPallete.darkColor,
                     fontSize: 15,
                   ),
                 ),
@@ -1168,7 +1156,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
                 Text(
                   job['company_name']['name'],
                   style: GoogleFonts.montserrat(
-                    color: grayColor,
+                    color: CustomPallete.grayColor,
                     fontSize: 13,
                   ),
                 ),
@@ -1204,7 +1192,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
       case 'selected': return Colors.green;
       case 'applied':
       default:
-        return primaryColor;
+        return CustomPallete.primaryColor;
     }
   }
   
@@ -1226,7 +1214,7 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
             child: Text(
               text,
               style: GoogleFonts.montserrat(
-                color: darkColor,
+                color: CustomPallete.darkColor,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),

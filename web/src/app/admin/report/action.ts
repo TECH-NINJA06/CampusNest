@@ -3,7 +3,6 @@
 
 import { cookies } from "next/headers";
 
-// This Server Action will be called by your client component
 export async function getReportData() {
   try {
     const token = (await cookies()).get("auth_token")?.value;
@@ -25,7 +24,6 @@ export async function getReportData() {
         const errorData = await res.json();
         errorMessage = errorData.message || "Unknown API error";
       } else {
-        // The error was not JSON (e.g., "Not Found" or a server crash HTML)
         errorMessage = await res.text();
       }
       

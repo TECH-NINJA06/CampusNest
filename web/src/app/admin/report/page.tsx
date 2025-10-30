@@ -1,7 +1,6 @@
 import { Download, FileText, Calendar, Users } from "lucide-react";
 import ReportDownloader from "@/components/ReportDownloader"; 
 
-// This is your main Server Component page
 export default function ReportPage() {
   return (
     <div className="flex flex-col gap-6 p-6 max-w-5xl mx-auto">
@@ -88,7 +87,6 @@ export default function ReportPage() {
           </ul>
         </div>
 
-        {/* This is your button component, which does all the work */}
         <ReportDownloader />
 
         <p className="text-xs text-gray-500 text-center mt-4">
