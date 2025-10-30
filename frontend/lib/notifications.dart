@@ -706,18 +706,6 @@ class NotificationDetailPage extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              // Notch
-              Container(
-                width: 150,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                ),
-              ),
               // Header
               Container(
                 padding: const EdgeInsets.all(20),

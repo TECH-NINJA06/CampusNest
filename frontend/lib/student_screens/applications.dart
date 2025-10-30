@@ -382,11 +382,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen>
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [lightColor, grayColor.withOpacity(0.5)],
-        ),
+        color: lightColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
