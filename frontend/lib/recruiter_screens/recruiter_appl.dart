@@ -576,7 +576,7 @@ class _RecruiterApplicationsScreenState
                                 if (raw.contains('information') || raw == 'it') return 'IT';
                                 if (raw.contains('civil')) return 'Civil';
                                 return student['department'].toString();
-                              }())
+                              }()),
                               style: GoogleFonts.montserrat(
                                 color: grayColor,
                                 fontSize: 13,
