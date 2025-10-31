@@ -169,7 +169,7 @@ class _ResumeReviewPageState extends State<ResumeReviewPage> {
         children: [
           _buildAtsScoreCard(atsScore),
           const SizedBox(height: 20),
-          _buildSuggestionsCard("Suggestions for Improvement", suggestions, Icons.lightbulb_outline, Colors.orange),
+          _buildSuggestionsCard("Suggestions", suggestions, Icons.lightbulb_outline, Colors.orange),
           const SizedBox(height: 20),
           _buildSuggestionsCard("Missing Keywords", missingKeywords, Icons.search_off_outlined, Colors.red),
         ],

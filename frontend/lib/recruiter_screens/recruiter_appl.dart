@@ -567,7 +567,16 @@ class _RecruiterApplicationsScreenState
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              student['department'] ?? 'N/A',
+                              (() {
+                                final raw = (student['department'] ?? '').toString().toLowerCase().trim();
+                                if (raw.isEmpty) return 'N/A';
+                                if (raw.contains('computer') && raw.contains('science') || raw == 'cs') return 'CS';
+                                if (raw.contains('mechan') || raw == 'mech') return 'Mech';
+                                if (raw.contains('elect') || raw == 'ece') return 'ECE';
+                                if (raw.contains('information') || raw == 'it') return 'IT';
+                                if (raw.contains('civil')) return 'Civil';
+                                return student['department'].toString();
+                              }())
                               style: GoogleFonts.montserrat(
                                 color: grayColor,
                                 fontSize: 13,
