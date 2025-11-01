@@ -8,7 +8,7 @@ A comprehensive full-stack placement management system designed for colleges to 
 - **Go 1.23** + Gin Framework v1.10.1: RESTful API server
 - **MongoDB v1.17**: Database for users, jobs, applications, companies
 - **JWT Authentication**: Role-based access control (jwt/v5)
-- **Deployment**: https://your-render-url.onrender.com
+- **Deployment**: https://campusnest-backend-lkue.onrender.com
 
 ### Frontend
 1. **Flutter Mobile App** (`/frontend`) - Mobile interface for students and TPO

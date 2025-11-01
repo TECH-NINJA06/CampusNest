@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 try:
-    client = Groq(api_key=os.getenv("GROQ_API_KEY", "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"))
+    client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 except Exception as e:
     print(f"Error initializing Groq client: {e}")
     client = None
