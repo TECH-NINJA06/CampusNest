@@ -195,7 +195,7 @@ class _ChatbotPageState extends State<ChatbotPage>
     return sections.isEmpty ? [text] : sections;
   }
   Future<String> _getGeminiResponse() async {
-    final apiKey = dotenv.env['GEMINI_API_KEY'];
+    final apiKey = String.fromEnvironment('GEMINI_API_KEY');
     final apiUrl =
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=$apiKey';
 
