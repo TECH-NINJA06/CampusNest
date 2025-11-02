@@ -35,7 +35,6 @@ class _ChatbotPageState extends State<ChatbotPage>
   bool _isLoading = false;
   final FocusNode _textFieldFocus = FocusNode();
 
-  // CampusNest color scheme
   static const Color primaryTeal = Color(0xFF5F8D8E);
   static const Color lightTeal = Color(0xFF7FA8A9);
   static const Color backgroundGray = Color(0xFFE8EDED);
