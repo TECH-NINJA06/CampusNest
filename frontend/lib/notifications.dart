@@ -132,7 +132,6 @@ class _NotificationsPageState extends State<NotificationsPage>
           _notifications = notificationList
               .map((json) => NotificationItem.fromJson(json))
               .toList();
-          // Sort by date (newest first)
           _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         });
       } else {
