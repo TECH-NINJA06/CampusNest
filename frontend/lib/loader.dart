@@ -6,14 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 class CustomLoader extends StatefulWidget {
   final Color primaryColor;
   final Color darkColor;
-  final Color lightColor; // Added lightColor for more theme control
+  final Color lightColor;
   final String? loadingText;
 
   const CustomLoader({
     Key? key,
     required this.primaryColor,
     required this.darkColor,
-    required this.lightColor, // Make sure to pass this from your usage
+    required this.lightColor, 
     this.loadingText,
   }) : super(key: key);
 
@@ -34,11 +34,10 @@ class _CustomLoaderState extends State<CustomLoader> with TickerProviderStateMix
   void initState() {
     super.initState();
     
-    // Pulse animation for logo
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
-    )..repeat(reverse: true); // Repeats back and forth
+    )..repeat(reverse: true); 
 
     _scaleAnimation = Tween<double>(begin: 0.85, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
@@ -48,9 +47,8 @@ class _CustomLoaderState extends State<CustomLoader> with TickerProviderStateMix
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // Rotation animation for outer ring / progress
     _rotateController = AnimationController(
-      duration: const Duration(milliseconds: 2500), // Slightly slower rotation
+      duration: const Duration(milliseconds: 2500),
       vsync: this,
     )..repeat();
 
@@ -58,7 +56,6 @@ class _CustomLoaderState extends State<CustomLoader> with TickerProviderStateMix
       CurvedAnimation(parent: _rotateController, curve: Curves.linear),
     );
 
-    // Dots animation for loading text
     _dotsController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
@@ -80,34 +77,33 @@ class _CustomLoaderState extends State<CustomLoader> with TickerProviderStateMix
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 140, // Slightly larger container
+            width: 140,
             height: 140,
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Outer rotating gradient ring
                 AnimatedBuilder(
                   animation: _rotateController,
                   builder: (context, child) {
                     return Transform.rotate(
-                      angle: _rotationAnimation.value * 2 * 3.14159, // Full rotation
+                      angle: _rotationAnimation.value * 2 * 3.14159,
                       child: Container(
-                        width: 130, // Slightly smaller than SizedBox to show container BG
+                        width: 130, 
                         height: 130,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: SweepGradient(
                             colors: [
-                              widget.primaryColor.withOpacity(0.0), // Start transparent
+                              widget.primaryColor.withOpacity(0.0),
                               widget.primaryColor.withOpacity(0.8),
                               widget.darkColor.withOpacity(0.6),
-                              widget.primaryColor.withOpacity(0.0), // End transparent
+                              widget.primaryColor.withOpacity(0.0), 
                             ],
                             stops: const [0.0, 0.3, 0.6, 1.0],
                           ),
-                          border: Border.all(color: widget.primaryColor.withOpacity(0.1), width: 2), // Subtle border
+                          border: Border.all(color: widget.primaryColor.withOpacity(0.1), width: 2),
                         ),
-                        child: Align( // A subtle "blip" to indicate progress
+                        child: Align( 
                           alignment: FractionalOffset(
                             (_rotationAnimation.value * 2) % 1.0, 
                             (_rotationAnimation.value * 2) % 1.0,
