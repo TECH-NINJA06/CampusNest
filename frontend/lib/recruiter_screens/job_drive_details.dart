@@ -869,7 +869,6 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
       children: [
-        // Profile Header
         Center(
           child: Column(
             children: [
@@ -1042,8 +1041,6 @@ class _ApplicantDetailsSheetState extends State<_ApplicantDetailsSheet> with Sin
           ),
         ),
         const SizedBox(height: 32),
-
-        // Other Applications Section
         _buildSectionHeader('Application History', Icons.history_rounded, subtitle: '${otherApplications.length} other applications'),
         const SizedBox(height: 16),
         if (otherApplications.isEmpty)

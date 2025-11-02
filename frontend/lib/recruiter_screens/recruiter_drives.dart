@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:frontend/custom_header.dart'; // Assuming this is the correct path
+import 'package:frontend/custom_header.dart';
 import 'package:frontend/custom_pallete.dart';
-import 'package:frontend/notifications.dart'; // Assuming this is the correct path
+import 'package:frontend/notifications.dart';
 import 'package:frontend/recruiter_screens/job_drive_details.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -17,7 +17,6 @@ class RecruiterDrivesScreen extends StatefulWidget {
 }
 
 class _RecruiterDrivesScreenState extends State<RecruiterDrivesScreen> {
-  // --- State & Theme ---
   int _selectedIndex = 1;
   final Color primaryColor = const Color(0xFF5D9493);
   final Color secondaryColor = const Color(0xFF8CA1A4);

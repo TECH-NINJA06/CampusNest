@@ -549,7 +549,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
         Center(
           child: TextButton(
             onPressed: () {
-              // Navigate to job drives screen
               setState(() => _selectedIndex = 1);
             },
             child: Text(
@@ -570,7 +569,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen>
   Widget _buildRecentActivities() {
     final activities = dashboardData['recentActivities'] as List? ?? [];
     
-    // Default activities if no backend data
     final defaultActivities = [
       {
         'title': 'New application received for Software Engineer',

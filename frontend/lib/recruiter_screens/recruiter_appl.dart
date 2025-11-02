@@ -763,26 +763,26 @@ class _RecruiterApplicationsScreenState
     );
   }
 
-  Widget _actionButton(
-    String label,
-    Color color,
-    IconData icon,
-    VoidCallback onPressed,
-  ) {
-    return ElevatedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 18),
-      label: Text(
-        label,
-        style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        elevation: 0,
-      ),
-    );
-  }
+  // Widget _actionButton(
+  //   String label,
+  //   Color color,
+  //   IconData icon,
+  //   VoidCallback onPressed,
+  // ) {
+  //   return ElevatedButton.icon(
+  //     onPressed: onPressed,
+  //     icon: Icon(icon, size: 18),
+  //     label: Text(
+  //       label,
+  //       style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
+  //     ),
+  //     style: ElevatedButton.styleFrom(
+  //       backgroundColor: color,
+  //       foregroundColor: Colors.white,
+  //       shape: const StadiumBorder(),
+  //       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+  //       elevation: 0,
+  //     ),
+  //   );
+  // }
 }
